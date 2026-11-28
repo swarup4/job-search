@@ -46,6 +46,7 @@ export {
 export { getStatus } from "./status";
 export { getTierSettings, listCareerSources, updateCareerSource } from "./discovery";
 export { getPreferences, savePreferences } from "./preference";
+export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
 export { followRun, startRun } from "./runs";
 export { tailorResume } from "./tailoring";
 export { clearErrorLog, getErrorLog } from "./errorLog";
