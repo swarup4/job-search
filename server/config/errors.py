@@ -16,6 +16,10 @@ class Unauthorized(DomainError):
     status = 401
 
 
+class Forbidden(DomainError):
+    status = 403
+
+
 class NotFound(DomainError):
     status = 404
 

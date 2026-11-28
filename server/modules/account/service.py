@@ -1,12 +1,18 @@
 """Signup, login, refresh, and this module's queries."""
 
+from datetime import UTC, datetime
+
 from beanie import PydanticObjectId
+from beanie.odm.queries.find import FindMany
 
 from config.errors import Conflict, NotFound, Unauthorized
 from modules.account.models import (
     Account,
     AccountRead,
     AccountUpdate,
+    ApiToken,
+    ApiTokenCreate,
+    ApiTokenCreated,
     Login,
     LoginResult,
     Refresh,
@@ -14,10 +20,12 @@ from modules.account.models import (
 )
 from modules.account.security import (
     ACCESS,
+    MAX_LIVE_API_TOKENS,
     REFRESH,
     create_token,
     decode_token,
     hash_password,
+    new_api_token,
     verify_password,
 )
 
@@ -86,3 +94,35 @@ async def update_account(account_id: PydanticObjectId, payload: AccountUpdate) -
         setattr(account, field, value)
     await account.save()
     return account
+
+
+def _live_tokens(account_id: PydanticObjectId) -> FindMany[ApiToken]:
+    return ApiToken.find(ApiToken.userId == account_id, ApiToken.revokedAt == None)
+
+
+async def create_api_token(
+    account_id: PydanticObjectId, payload: ApiTokenCreate
+) -> ApiTokenCreated:
+    if await _live_tokens(account_id).count() >= MAX_LIVE_API_TOKENS:
+        raise Conflict(f"at most {MAX_LIVE_API_TOKENS} live tokens; revoke one first")
+
+    secret, token_hash = new_api_token()
+    stored = ApiToken(userId=account_id, name=payload.name.strip(), tokenHash=token_hash)
+    await stored.insert()
+    return ApiTokenCreated(**stored.model_dump(exclude={"tokenHash"}), token=secret)
+
+
+async def list_api_tokens(account_id: PydanticObjectId) -> list[ApiToken]:
+    return await _live_tokens(account_id).sort(-ApiToken.createdAt).to_list()
+
+
+async def revoke_api_token(account_id: PydanticObjectId, token_id: PydanticObjectId) -> None:
+    """Kept, not deleted, so a revoked token stays refused rather than unknown."""
+    stored = await ApiToken.find_one(
+        ApiToken.id == token_id,
+        ApiToken.userId == account_id,
+        ApiToken.revokedAt == None,
+    )
+    if stored is None:
+        raise NotFound(f"token {token_id} not found")
+    await stored.set({ApiToken.revokedAt: datetime.now(UTC)})

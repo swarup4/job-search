@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Literal
 
 import pymongo
 from beanie import Document, PydanticObjectId
@@ -62,3 +63,51 @@ class LoginResult(BaseModel):
     accessToken: str
     refreshToken: str
     account: AccountRead
+
+
+TokenScope = Literal["read"]
+
+
+class ApiToken(Document):
+    """A personal access token for a client with no dashboard to forward a JWT, such
+    as the MCP server. Only the SHA-256 of the secret is stored."""
+
+    userId: PydanticObjectId
+    name: str
+    tokenHash: str
+    scope: TokenScope = "read"
+    createdAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    lastUsedAt: datetime | None = None
+    revokedAt: datetime | None = None
+
+    class Settings:
+        name = "api_tokens"
+        indexes = [
+            pymongo.IndexModel([("tokenHash", pymongo.ASCENDING)], unique=True),
+            pymongo.IndexModel([("userId", pymongo.ASCENDING)]),
+        ]
+
+
+class ApiTokenCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class ApiTokenRead(BaseModel):
+    """Never carries the secret."""
+
+    id: PydanticObjectId
+    name: str
+    scope: TokenScope
+    createdAt: datetime
+    lastUsedAt: datetime | None
+
+
+class ApiTokenCreated(BaseModel):
+    """The only response that carries the secret, and only once."""
+
+    id: PydanticObjectId
+    name: str
+    scope: TokenScope
+    createdAt: datetime
+    lastUsedAt: datetime | None
+    token: str
