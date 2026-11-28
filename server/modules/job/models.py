@@ -224,6 +224,8 @@ class JobDetailRead(BaseModel):
     # The caller's own: null before they analyze it, false before they shortlist it.
     match: DetailMatch | None = None
     shortlisted: bool = False
+    # Where your application stands; null without one, or once withdrawn.
+    applicationStatus: str | None = None
 
 
 class JobCreated(BaseModel):

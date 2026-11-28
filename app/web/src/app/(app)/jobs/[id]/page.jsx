@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { MatchScore } from "@/component/MatchScore";
 import { ExpiredBadge, SetAside } from "@/component/JobStatus";
+import { InterviewPrep, PREP_STAGES } from "@/component/InterviewPrep";
 import { Signal } from "@/component/Signal";
 import { Badge } from "@/component/ui/badge";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
@@ -269,6 +270,10 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             )}
                         </PanelBody>
                     </Panel>
+
+                    {match && !gated && PREP_STAGES.has(job.applicationStatus) ? (
+                        <InterviewPrep jobId={jobId} />
+                    ) : null}
                 </div>
 
                 {/* company rail — adapted from the reference's employer-details page */}

@@ -217,11 +217,16 @@ async def get_job_detail(job_id: PydanticObjectId, user_id: PydanticObjectId) ->
                     # Shortlisted means a row of yours that you have not withdrawn.
                     "pipeline": [
                         {"$match": {"userId": user_id, "status": {"$ne": "withdrawn"}}},
-                        {"$project": {"_id": 1}},
+                        {"$project": {"_id": 1, "status": 1}},
                     ],
                 }
             },
-            {"$addFields": {"shortlisted": {"$gt": [{"$size": "$application"}, 0]}}},
+            {
+                "$addFields": {
+                    "shortlisted": {"$gt": [{"$size": "$application"}, 0]},
+                    "applicationStatus": {"$arrayElemAt": ["$application.status", 0]},
+                }
+            },
             {"$project": {"dedupHash": 0, "application": 0}},
         ]
     ).to_list()

@@ -96,7 +96,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | ⬜ not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
-| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | 🚧 eligibility gate built; the rest not started |
+| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | 🚧 gates, expiry, outcomes, Insights and interview prep built; language gate and resume checks open |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
 guardrail tasks — so you can see at a glance that a phase's backend is done while its screens are
@@ -1679,7 +1679,8 @@ loses nothing, and no fabricated content appears in any tailored resume.
 ---
 
 ## 18. Phase 17 — Before and after the match
-🚧 **started 2026-11-28** (`P17-01`). Matching is solid; what surrounds it is thin. This phase adds the filters that
+🚧 **mostly built 2026-11-28/29.** Open: `P17-02` (language gate), `P17-10` and `P17-11`
+(resume layout checks, after `P15-05`) and `P17-18`'s remaining tests. Matching is solid; what surrounds it is thin. This phase adds the filters that
 should run before a posting is scored, the checks that should run on a tailored resume before you
 send it, and the record of what happens after you apply. *Planned 2026-11-28 from a review of the
 open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
@@ -1819,7 +1820,12 @@ added to a resume without your approval.
   source and skill gaps, each row labelled with its value and a hover tooltip with the full
   figure (a skill gap's tooltip names its near misses); median days as figures; the quiet
   applications as a table. The dashboard builds; not yet looked at in a browser*
-- ⬜ `P17-17` Interview prep tab on Job details for applications at screening or later
+- ✅ `P17-17` Interview prep tab on Job details for applications at screening or later.
+  *Built 2026-11-29 as a panel under the match findings (the page has no tabs), shown when
+  your application is at screening, interview or offer and the job was compared. Job details
+  now carry `applicationStatus`. Prepare builds the pack; it is stored, so a revisit loads it,
+  and Rebuild makes a new one. Stories show the profile line they rest on. 1 server test; the
+  dashboard builds, not yet clicked through*
 
 **Tests**
 - ⬜ `P17-18` Gate tests: a posting that requires clearance fails; one that is silent comes back

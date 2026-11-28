@@ -48,3 +48,12 @@ async def test_a_pack_not_built_yet_is_404(signed_in: AsyncClient) -> None:
     job = await add_job(signed_in, "r1", "Engineer")
     await signed_in.post(f"/application/shortlist/{job}")
     assert (await signed_in.get(f"/application/prep/{job}")).status_code == 404
+
+
+async def test_job_details_carry_the_application_status(signed_in: AsyncClient) -> None:
+    job = await add_job(signed_in, "r1", "Engineer")
+    assert (await signed_in.get(f"/job/getJobDetails/{job}")).json()["applicationStatus"] is None
+
+    await signed_in.post(f"/application/shortlist/{job}")
+    detail = (await signed_in.get(f"/job/getJobDetails/{job}")).json()
+    assert detail["applicationStatus"] == "shortlisted"
