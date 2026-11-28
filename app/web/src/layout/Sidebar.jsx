@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import {
+    ChartNoAxesColumn,
     Columns3, FileText, ListFilter, Search, Send, Settings2, UserRound, Database, Cpu,
 } from "lucide-react";
 import { SidebarIdentity } from "@/component/SidebarIdentity";
@@ -18,6 +19,7 @@ const ICON = {
     search: Search,
     shortlist: ListFilter,
     applications: Send,
+    insights: ChartNoAxesColumn,
     profile: UserRound,
     resume: FileText,
     settings: Settings2,

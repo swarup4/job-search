@@ -1802,8 +1802,13 @@ added to a resume without your approval.
   the row) and What you sent (the pinned resume `.tex` and the posting as submitted). The
   resume column shows the version sent; "No response" dims a row like rejected. The dashboard
   builds; not yet clicked through*
-- ⬜ `P17-16` **Insights screen:** funnel, response rate by source, days in stage, the quiet
-  applications list, and the skill-gap list from `P17-09`
+- ✅ `P17-16` **Insights screen:** funnel, response rate by source, days in stage, the quiet
+  applications list, and the skill-gap list from `P17-09`. *Built 2026-11-29 at `/insights`,
+  in the sidebar after Applications. Four stat cards (submitted, reply rate, interviews,
+  quiet), then single-series horizontal bars in the primary color for the funnel, replies by
+  source and skill gaps, each row labelled with its value and a hover tooltip with the full
+  figure (a skill gap's tooltip names its near misses); median days as figures; the quiet
+  applications as a table. The dashboard builds; not yet looked at in a browser*
 - ⬜ `P17-17` Interview prep tab on Job details for applications at screening or later
 
 **Tests**
