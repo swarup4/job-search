@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | JobPilot — Agentic AI Job Search Platform |
 | **Owner** | Swarup Saha |
-| **Status** | v2.0 — **the one roadmap.** Sixteen phases, application first then agents. Phases 1, 5 and 6 done; everything runs locally on open-source parts (Phase 13); model calls per posting cut from four to two (Phase 14); nothing measured yet |
-| **Updated** | 2026-11-19 — doc 10 (Context Engineering Launch Plan) and doc 12 (AI Roadmap) merged in and deleted. Their tasks are Phases 13–16 and new tasks in Phases 1, 7, 8 and 10, each marked *(was `OS-07`)* and so on |
+| **Status** | v2.1 — **the one roadmap.** Seventeen phases, application first then agents. Phases 1, 5 and 6 done; everything runs locally on open-source parts (Phase 13); model calls per posting cut from four to two (Phase 14); nothing measured yet |
+| **Updated** | 2026-11-28 — `P7-01` un-parked as a read-only MCP server for Claude Code, with personal access tokens (`P7-07`…`P7-13`). Phase 17 added: gates before scoring, resume checks before sending, outcomes after applying. 2026-11-19 — doc 10 (Context Engineering Launch Plan) and doc 12 (AI Roadmap) merged in and deleted. Their tasks are Phases 13–16 and new tasks in Phases 1, 7, 8 and 10, each marked *(was `OS-07`)* and so on |
 | **Also** | [docs/08](docs/08-Career-Page-Scraping.md) is the company registry behind Phase 12 — reference data, not a plan |
 
 ---
@@ -17,7 +17,8 @@ product a person can use by hand. Phase 5 adds the first LLM, called straight fr
 6–11 turn that into the agentic system: retrieval, tools, agents, the extension, and the evals that
 prove it behaves. Phase 12 pulls postings from career pages. Phases 13–16 came later: run on a
 local open-source stack, fit every model call into a budget, add the features a new tester needs,
-then move to a server for invited users.
+then move to a server for invited users. Phase 17 fills in what surrounds the match: filters before
+it, resume checks after it, and outcomes once you have applied.
 
 The order is deliberate. An agent writing into a half-built app cannot be judged, and a broken
 pipeline is far harder to debug with an LLM in the middle of it — so the plumbing is finished before
@@ -36,8 +37,14 @@ alongside.
    `P10-10` near misses in the runner, then `P14-10`.
 4. **Features** (Phase 15). `P15-01`…`P15-05`, about two weeks.
 5. **Graph** (Phases 7–8). `P8-05` pipeline graph, `P8-09` checkpoints, `P8-06` approval
-   interrupts with `P8-08` on screen, and `P7-02` if open decision 5 keeps it. About 1.5 weeks.
+   interrupts with `P8-08` on screen. About 1.5 weeks.
 6. **Server for invited users** (Phase 16), about 2–3 weeks.
+
+**Alongside** (Phase 7), the MCP server for Claude Code: token first (`P7-10`, `P7-11`), then the
+server and its tools (`P7-07`, `P7-01`, `P7-08`), then `P7-09`, `P7-12`, `P7-13`. *All built 2026-11-28, and `P7-02` with them.*
+
+**Alongside** (Phase 17), task by task: the gates (`P17-01`…`P17-05`) first, since they need no
+new screen to pay off; then outcomes and Insights; then the resume checks once `P15-05` lands.
 
 Steps 1–5 are about 5 to 6 weeks for one or two developers.
 
@@ -51,7 +58,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 - **D4 LangGraph stays, kept small.** A fixed pipeline graph with two approval interrupts
   (Phase 8), built to a context budget: adding it must not make any model call larger.
 - **D5 No chat for now** (2026-11-16). The resume chat, its router, tools a model would choose
-  from, and reranking are parked (§21). Nothing else depended on them.
+  from, and reranking are parked (§22). Nothing else depended on them.
 - **D6 Open source only**, because this is a community project (2026-11-16). Generation and
   embeddings run on Ollama with open-weights models; no hosted model or paid API.
 - **D7 No Atlas cluster** (2026-11-16). Vector search is plain code in the server, so any MongoDB
@@ -67,8 +74,9 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
    rewrite. Recorded by `P13-06`.
 3. **A `LICENSE` file** for the repository (`P13-06`).
 4. **Personal data in the repository** (`P16-12`): before Phase 16, or now?
-5. **Whether the `latex` MCP server (`P7-02`) is still wanted.** With no model choosing tools, a
-   plain function does the same job.
+5. ~~**Whether the `latex` MCP server (`P7-02`) is still wanted.**~~ *Settled 2026-11-28: yes,
+   for Claude Code, as four tools on `jobpilot` rather than a server of its own. The graph
+   (Phase 8) still calls the server's render and compile directly.*
 
 | Phase | Name | Delivers | State |
 |---|---|---|---|
@@ -78,7 +86,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [4](#5-phase-4--applications--settings) | Applications & Settings | Tracking what you applied to, and the preferences driving it | 🚧 per-user pipeline, board, badges and Applications screen live; follow-ups and sheet sync open |
 | [5](#6-phase-5--llm-integration--resume-rectification) | LLM integration & resume rectification | A resume rectified against a specific job | ✅ done; runs on a local Ollama model since 2026-11-18 |
 | [6](#7-phase-6--rag--retrieval) | RAG & retrieval | Retrieval over your own resume | ✅ done; exact cosine in the server, `bge-m3` embeddings, no reranker |
-| [7](#8-phase-7--mcp-tool-servers) | MCP tool servers | The tool servers agents reach the world through | ⬜ not started; narrowed to `latex`, and that one is an open question |
+| [7](#8-phase-7--mcp-tool-servers) | MCP tool servers | The tool servers agents reach the world through | ✅ done; `jobpilot_api` MCP server with resume tools, personal tokens and their Settings panel |
 | [8](#9-phase-8--agents--orchestration) | Agents & orchestration | A fixed LangGraph pipeline with approval interrupts | ⬜ not started |
 | [9](#10-phase-9--application-agent--chrome-extension) | Application agent & Chrome extension | Form autofill in your own browser session | 🚧 extension fills and captures; the two LLM tasks wait on `ai/` |
 | [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; nothing measured yet |
@@ -88,6 +96,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | ⬜ not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
+| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ⬜ not started |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
 guardrail tasks — so you can see at a glance that a phase's backend is done while its screens are
@@ -105,7 +114,7 @@ screen exists but still reads a JSON fixture, the wiring is listed as its own un
 
 Each task appears once, under the phase that delivers it, and carries an id: `P1-06` is the sixth
 task of Phase 1, counting through that phase's **API**, **UI** and other sections in order.
-Cross-cutting tasks (§18) use `CC-`. The id is for referring to a task in a commit message or a
+Cross-cutting tasks (§19) use `CC-`. The id is for referring to a task in a commit message or a
 conversation — nothing outside this document generates or validates them. A task moved here from
 another plan keeps its old id beside the new one — *(was `OS-07`)* — so old commit messages still
 trace.
@@ -821,26 +830,98 @@ threshold compares.
 ---
 
 ## 8. Phase 7 — MCP tool servers
-⬜ **not started, and mostly not wanted now.** With the chat parked (D5), no model
-chooses a tool, so an MCP server adds tool definitions and no ability. Code calls the scrapers
-and the API client directly.
+✅ **done 2026-11-28.** `jobpilot_api` with its resume tools (`P7-02`) and its Settings panel; the rest are left out or superseded. Inside the app no model chooses a tool (D5), so the pipeline keeps calling
+the scrapers and the API client directly. **`jobpilot_api` is un-parked (2026-11-28)** for a
+different client: Claude Code or Claude Desktop, reading your own jobs, matches and applications
+over MCP. That is the "another client" this phase was waiting for. It is read-only, runs over stdio,
+and wraps the existing HTTP client, so the API stays the one validation boundary.
+
+**Authentication for an MCP client.** An MCP server started by Claude Code has no dashboard to
+forward a JWT, and the access token lasts 60 minutes. So `server/` issues a **personal access
+token**: long-lived, read-only, revocable, and stored only as a hash. You create it in Settings and
+export it in the shell Claude Code starts from. This is the one exception to "the AI tier holds no
+credentials": the token lives in Claude Code's MCP config, not in the AI tier's own `.env`, it can
+only read, and revoking it in Settings cuts off access.
 
 **AI tier**
-- ⬜ `P7-01` `jobpilot_api` — the one way agents read and write structural data, over HTTP.
-  *(was `MC-01`) Parked with the chat (§21). The plain HTTP client in
-  `mcp_servers/jobpilot_api/client.py` already does this job for code*
-- ⬜ `P7-02` `latex` — render a tailored `.tex` from a template and a profile. *(was `MC-02`)
-  Render and compile, called from the graph's code; a failed compile returns the first error
-  line only. Open decision 5 (§1): a plain function does the same job while no model chooses
-  tools*
-- ⛔ `P7-03` `job_search` — Google CSE / SerpAPI behind one tool interface. *Left out (§21),
+- ✅ `P7-01` `jobpilot_api` — **an MCP server over the existing client.** *(was `MC-01`)
+  Un-parked 2026-11-28.* `mcp_servers/jobpilot_api/server.py` on the standalone **`fastmcp`**
+  package (4.2, stdio transport), chosen 2026-11-28 over the official SDK's `MCPServer` for its
+  simpler API. Each tool is a plain `@mcp.tool(annotations=READ_ONLY)` calling a function in
+  `client.py`, so no HTTP code is repeated. FastMCP passes an exception's message to the model,
+  so a refusal arrives as the server's own text ("server returned 401: token is invalid or has
+  been revoked"). With the API down the model sees httpx's "All connection attempts failed".
+  Tools are listed in `P7-08`
+- ✅ `P7-02` `latex` — render a tailored `.tex` from a template and a profile. *(was `MC-02`)
+  Settled 2026-11-28 (open decision 5): four more tools on `jobpilot`, not a separate server, so
+  one token and one `.mcp.json` entry cover both. The server already renders and compiles, so
+  no LaTeX code moved: `templates_list`, `resume_render(template_id)`, `resume_get(job_id)` and
+  `resume_pdf(job_id?)`, which compiles the tailored resume, or the base one with no job, saves
+  it under `JOBPILOT_PDF_DIR` (default `~/Downloads/jobpilot`), and returns the path and page
+  count rather than the PDF. It is the one tool not marked read-only, since it writes a local
+  file. A failed compile reaches the model as pdflatex's first error line. 6 more tests in
+  `ai/tests/test_mcp_server.py`*
+- ⛔ `P7-03` `job_search` — Google CSE / SerpAPI behind one tool interface. *Left out (§22),
   and paid search is deferred anyway*
-- ⛔ `P7-04` `indeed` and `linkedin` source servers. *Left out (§21): discovery sources
+- ⛔ `P7-04` `indeed` and `linkedin` source servers. *Left out (§22): discovery sources
   are called from code. Revisit if another client needs them*
 - ⛔ `P7-05` `browser` — Playwright, for discovery only. *Left out for the same reason;
   Playwright stays as `P12-29`'s fallback*
 - ⛔ `P7-06` MongoDB MCP Server. *Superseded: agents go through `jobpilot_api` over HTTP
   instead, so there is one validation boundary and no DB credentials in the agent process*
+- ✅ `P7-07` **The MCP server's config.** `fastmcp` added to `ai/pyproject.toml` with
+  `uv add fastmcp`. The token is read once in `ai/config` from `JOBPILOT_PAT` and handed to
+  `client.set_token` when the server starts. If it is missing, the server refuses to start with a
+  clear message instead of failing on the first call. *As built: `server.main()` reads
+  `JOBPILOT_PAT` and refuses anything that isn't a `jp_pat_` token. It is not in `ai/.env` or
+  `.env.example`, because the token belongs to Claude Code's environment, not the AI tier's*
+- ✅ `P7-08` **Seven read-only tools, shaped around tasks, not endpoints:** `job_search`
+  (filters, paged), `job_get`, `match_get` (score, present/missing with quotes, risks),
+  `shortlist`, `applications` (tracker rows by stage), `status` (every count, straight from
+  `/api/status`) and `profile_get`. Each list is paged with a `limit` cap and returns `total`,
+  so the model never counts rows itself. Each tool gets a one-line description. Write tools
+  (`write_match`, `store_resume`, …) stay out
+- ✅ `P7-09` **Register it with Claude Code.** A project-scoped `.mcp.json` at the repo root
+  runs `uv --directory ai run python -m mcp_servers.jobpilot_api.server`, with
+  `JOBPILOT_PAT` taken from your shell environment, never written into the file. The README
+  gets the `claude mcp add` line and the "create a token in Settings" step. *As built: the
+  README's "Your data in Claude Code" section creates the token from Settings (`P7-12`). Smoke-tested over stdio: handshake, the seven tools listed, and an error that carries its reason when
+  the API is down*
+
+**API**
+- ✅ `P7-10` **`api_tokens` collection, in the account module.** A token is `jp_pat_` plus 32 random
+  bytes, shown once at creation and stored only as a SHA-256 hash. Each row holds `userId`, a
+  name, `scope: "read"`, `createdAt`, `lastUsedAt` and `revokedAt`. Routes: `POST /api/account/token`
+  (create, returns the token once), `GET /api/account/token` (yours, never the secret), and
+  `DELETE /api/account/token/{id}` (revoke; the row is kept). At most 5 live tokens per account.
+  *Planned as its own `token` module; built inside `account`, because `verify_token` lives there
+  and a separate module would import it in a cycle*
+- ✅ `P7-11` **`verify_token` accepts a personal token.** A bearer token starting with `jp_pat_`
+  is looked up by its hash, must be live, and updates `lastUsedAt`. A read token is refused on
+  any method other than `GET`, plus the few `POST` reads such as `/job/search`, which are listed
+  by name. Token routes themselves need a JWT, so a leaked token can't mint more. Every other
+  route is unchanged and gets the same `user_id`. *As built: a write gets 403 (new `Forbidden`
+  error); the token routes use a session-only `SessionUser` guard; `lastUsedAt` is written at most
+  once a minute*
+
+**UI**
+- ✅ `P7-12` **Settings → API tokens.** Create a named token, copied once from a dialog that
+  says it won't be shown again. The list shows name, created and last used, each with a Revoke
+  button. *As built: `component/ApiTokens.jsx` in the Settings rail, over `services/apiToken.js`.
+  The dialog also shows the `export JOBPILOT_PAT=…` line, and Revoke asks for a second click.
+  The dashboard builds; the panel has not been clicked through in a browser yet*
+
+**Tests**
+- ✅ `P7-13` **Server:** a read token reads your data; it is refused on a write route, on the
+  token routes and once revoked; another account's token never sees your jobs. **AI tier**
+  (`ai/tests/test_mcp_server.py`): the server lists exactly the `P7-08` tools, each calls the
+  right client function with the API faked, a refused call surfaces the server's message, and
+  the server won't start without `JOBPILOT_PAT`. *10 tests in `server/tests/test_api_tokens.py`,
+  9 in `ai/tests/test_mcp_server.py`, all passing*
+
+**Check** (not yet run against a live server)**:** in a new Claude Code session, "which shortlisted jobs ask for Kubernetes?" is answered
+from your own data through `jobpilot`, and revoking the token in Settings makes the next call fail
+with 401.
 
 ---
 
@@ -856,15 +937,15 @@ message list.*
   graph (`sources.run_all`); the schedule is still `P3-07`*
 - ⬜ `P8-02` JD Match & Score agent — extraction, diff, scoring over RAG. *Nodes of `P8-05`'s
   graph: `ensure_brief`, `ensure_inventory`, `compare`, `flag_near_misses`*
-- ⬜ `P8-03` Resume Tailor agent — selected keywords only, rendering through the `latex` server.
-  *Nodes of `P8-05`'s graph: `plan_placements`, `review`, `apply`; the `latex` server is
-  `P7-02`*
+- ⬜ `P8-03` Resume Tailor agent — selected keywords only. *Nodes of `P8-05`'s graph:
+  `plan_placements`, `review`, `apply`. It renders and compiles through the server's own routes;
+  the `P7-02` MCP tools are for Claude Code, not the graph*
 - ⬜ `P8-04` Tracking & Follow-up agent — status transitions and interval drafts. *Moved to
   Phase 11 as `P11-05` (was doc 10's `AG-05`): needs real usage first*
 - ⬜ `P8-05` *(was `AG-01`)* **Pipeline graph.** The existing functions become LangGraph nodes
   with fixed edges and unchanged prompts. State holds user, job and run ids and structured
   results, never a message list. Replaces "a supervisor wiring all agents"; a model-driven
-  supervisor is left out (§21)
+  supervisor is left out (§22)
 - ⬜ `P8-06` *(was `AG-03`)* **Human-approval interrupts** at keyword selection after scoring, and
   before an application is marked applied. The server keeps its own checks
   (`SelectionGateNotPassed`, `Fabrication`, `SubmitNotConfirmed`), so the guarantee does not
@@ -975,7 +1056,7 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
 
 **Eval**
 - ⛔ `P10-01` Ragas suite: **faithfulness** (the automated no-fabrication check), context
-  precision and recall. *Left out (§21): the runner in `P10-08` answers the same questions for
+  precision and recall. *Left out (§22): the runner in `P10-08` answers the same questions for
   now. Ragas is open source, so it can come back*
 - ⬜ `P10-02` *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
   for requirements, the four details, present/missing verdicts and true near misses. Grow it
@@ -1007,11 +1088,11 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   (`pytest -m llm`). Run them, and fix or record what fails. The hostile requirement label test
   passes with the model faked (`P14-01`)*
 - ⬜ `P10-05` No-auto-submit test cases
-- 🟡 `P10-06` The API test suite *(also in §18 — it blocks every phase, not just this one)*.
+- 🟡 `P10-06` The API test suite *(also in §19 — it blocks every phase, not just this one)*.
   *See `CC-04`: the server suite has not run since PR #58*
 
 **Observability**
-- ⛔ `P10-07` Langfuse or Phoenix, self-hosted. *Left out (§21) in favour of `P10-12`*
+- ⛔ `P10-07` Langfuse or Phoenix, self-hosted. *Left out (§22) in favour of `P10-12`*
 - ✅ `P10-12` *(was `EV-01`)* **Usage log per model call** (PR #58): step, model, prompt version,
   attempt, prompt / cached / completion tokens and time, posted when a run ends to the
   `llm_usage` module and summarised at `GET /api/llm-usage/summary`. `Match.modelName` and the
@@ -1384,7 +1465,9 @@ measuring half of `P13-05`, then `P13-06`.
   `test_experience.py`, and `P13-01`'s 5 API tests. Then the 7 live-model tests in `ai/`
   (`pytest -m llm`, `P10-04`). *2026-11-19: MongoDB is installed and listening on
   `127.0.0.1:27017`, and `qwen3.5:9b` is pulled. `bge-m3` is not in `ollama list` and has to be
-  pulled again.* **This is the next task**
+  pulled again.* *2026-11-28: **the whole server suite ran: 235 passed, none failing**, with
+  `test_api_tokens.py` included. The live-model tests in `ai/` are still to run.* **This is the
+  next task**
 - ✅ `P13-08` *(was `OS-08`)* **Setup documents brought in line.**
   [doc 11](docs/11-Local-Setup-Windows.md) rewritten for a local MongoDB and Ollama; the README's
   stack, prerequisites, settings and "what leaves your machine" sections corrected
@@ -1503,7 +1586,7 @@ once per profile.
 ## 16. Phase 15 — Features on the same contract
 ⬜ **not started.** The features a new tester needs, each built inside the budgets of Phase 14.
 *Was step 5 of the AI roadmap (doc 12) and step A5 of the launch plan (doc 10). The resume chat
-(`FE-03`) is parked (§21).*
+(`FE-03`) is parked (§22).*
 
 **AI tier**
 - ⬜ `P15-01` *(was `FE-01`)* **Resume import.** PDF or DOCX to markdown, one schema-constrained
@@ -1529,8 +1612,8 @@ once per profile.
 
 **Verification**
 - ⬜ `P15-05` *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
-  extracted text holds the contact details and every keyword you selected. A tailored resume has
-  no PDF route yet (only `GET /resume/base/pdf`), so that comes first. The text-extraction
+  extracted text holds the contact details and every keyword you selected. Both PDF routes
+  exist: `GET /resume/base/pdf` and, for a tailored resume, `GET /resume/pdf/{jobId}`. The text-extraction
   library must be open source (D6)
 
 **Check:** a new tester goes from an uploaded resume to a tailored PDF without typing a profile.
@@ -1594,7 +1677,86 @@ loses nothing, and no fabricated content appears in any tailored resume.
 
 ---
 
-## 18. Cross-cutting — true of every phase
+## 18. Phase 17 — Before and after the match
+⬜ **not started.** Matching is solid; what surrounds it is thin. This phase adds the filters that
+should run before a posting is scored, the checks that should run on a tailored resume before you
+send it, and the record of what happens after you apply. *Planned 2026-11-28 from a review of the
+open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
+
+Already planned elsewhere, so not repeated here: the posting guard (`P14-11`, built), gates on
+location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`),
+follow-up drafts (`P4-03`, `P11-05`), cover letters (`P11-04`) and resume import (`P15-01`). Left
+out after the same review: §22.
+
+**Rules for every task here.** Gates stay in code, not in a model call. Anything that changes the
+brief bumps its prompt version and gets a row in the Phase 14 budget table. Nothing is cut from or
+added to a resume without your approval.
+
+**AI tier — before the score**
+- ⬜ `P17-01` **Eligibility gate.** The brief records what the posting says about citizenship,
+  permanent residency, security clearance and visa sponsorship, each with its quote. A requirement
+  you don't meet fails the gate in `gates.py`; a posting that says nothing is a risk marked
+  "unverified", never a pass. Needs a work-authorization field in Search targets (`P17-05`)
+- ⬜ `P17-02` **Language gate.** The brief records required languages and their stated level. A
+  language missing from your profile fails; a stated level above yours becomes a risk flag. Needs a
+  languages list on the profile (`P17-06`)
+- ⬜ `P17-03` **Deal-breakers.** A short list of phrases in preferences ("on-call", "relocation
+  required", "night shift"), matched in code against the cleaned posting. A hit gates the job with
+  the matched line as its reason. No model call
+- ⬜ `P17-04` **Expired postings.** Each discovery run marks a job `expired` when its source no
+  longer lists it; a stated application deadline is stored on the job. Expired jobs leave the board
+  and Search by default; shortlisted and applied ones keep their row
+
+**API**
+- ⬜ `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need
+  sponsorship) and `dealBreakers`. Unsaved accounts read back empty lists, which gate nothing
+- ⬜ `P17-06` Profile gains `languages` (name, level). Indexed for retrieval like skills
+- ⬜ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
+  interview rounds, offer, rejected, withdrawn, no response. Each change is stored with its date
+  and an optional note. On submit, the application keeps the tailored resume version and the posting
+  text as they were, so a later edit can't change what you sent
+- ⬜ `P17-08` **Analytics endpoint.** Per user: the funnel by stage, response rate by source,
+  median days in each stage, and applications with no change for 10+ days. Aggregated in MongoDB,
+  no model
+- ⬜ `P17-09` **Skill-gap endpoint.** Missing keywords counted across all your scored jobs, with
+  how many of your shortlisted jobs ask for each. No model; reads `matches`
+
+**AI tier — resume and interviews**
+- ⬜ `P17-10` **Layout check on the tailored PDF.** Extends `P15-05`: the page count matches the
+  template's target and no section heading sits alone at the bottom of a page. A failure is shown
+  on the preview, not fixed silently
+- ⬜ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
+  is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
+  offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never
+  offered
+- ⬜ `P17-12` **Interview prep pack**, one model call per application. From the brief, the
+  resume version you sent and retrieved profile chunks: likely questions, a STAR outline for each
+  requirement, and an honest answer for each gap. Every story cites the profile line it rests on,
+  checked by the same evidence rule as matching. Its own budget row
+
+**UI**
+- ⬜ `P17-13` My Details: languages. Settings → Search targets: work authorization and
+  deal-breakers
+- ⬜ `P17-14` Gated jobs show their gate reason (eligibility, language, deal-breaker). Builds on
+  `P15-04`. Cards show a deadline badge when one is stored
+- ⬜ `P17-15` Applications: change stage after submitting, see the history, open the archived
+  resume and posting
+- ⬜ `P17-16` **Insights screen:** funnel, response rate by source, days in stage, the quiet
+  applications list, and the skill-gap list from `P17-09`
+- ⬜ `P17-17` Interview prep tab on Job details for applications at screening or later
+
+**Tests**
+- ⬜ `P17-18` Gate tests: a posting that requires clearance fails; one that is silent comes back
+  "unverified"; a deal-breaker phrase gates; an empty preference gates nothing. Evidence tests for
+  the prep pack: a story without a profile line is rejected
+
+**Check:** a posting requiring a clearance you lack never reaches the compare call, a tailored
+resume over its page target offers cuts instead of shipping three pages, and the Insights screen
+shows where applications stall.
+
+---
+
+## 19. Cross-cutting — true of every phase
 
 - ✅ `CC-01` FastAPI app shell: thin `main.py`, localhost bind, CORS for web + extension
 - ✅ `CC-02` Beanie documents for every local collection, `ObjectId` keys
@@ -1637,7 +1799,7 @@ It goes green only once the server suite has passed locally (`CC-04`).
 
 ---
 
-## 19. Implementation status
+## 20. Implementation status
 
 The dashboard UI was built ahead of the backend. `server/` now has 15 modules, 83 endpoints and 20
 collections, every endpoint behind a bearer token; the AI tier (`ai/api/`, port 8001) adds
@@ -1713,7 +1875,7 @@ removed all auth overhead; that assumption no longer holds — see deviation 3.
 
 ---
 
-## 20. Definition of Done (per story, general)
+## 21. Definition of Done (per story, general)
 
 - Functionality works end-to-end against real (or realistic test) data — and against the local
   LLM from Phase 5 onward, where one is involved
@@ -1725,7 +1887,7 @@ removed all auth overhead; that assumption no longer holds — see deviation 3.
 
 ---
 
-## 21. Parked, left out, and stretch
+## 22. Parked, left out, and stretch
 
 ### Parked with the chat (D5)
 
@@ -1740,9 +1902,8 @@ These come back together when the chat does; the design is kept here so it is no
   you accept or reject. The review screen's panel (`P2-17`) is where it lands
 - **Chat router** *(was `AG-06`)*. One small call sorting a message into a question about your
   data, a resume change, an action, or small talk; small talk gets no retrieval and no tools
-- **`jobpilot_api` as an MCP server** (`P7-01`, *was `MC-01`*): about seven read-only,
-  task-shaped tools (`job_search`, `job_get`, `match_get`, …) with paged results, counts from
-  `/status`, never added up by the model
+- ~~**`jobpilot_api` as an MCP server**~~ (`P7-01`) — **un-parked 2026-11-28** for Claude
+  Code as a client; see Phase 7
 - **Tool allow-list per node** *(was `MC-05`)*, with the two tool rows of the budget table, a
   budget test for tool definitions and results *(was `MC-06`)*, and a tool-selection check on
   the evaluation set *(was `MC-07`)*
@@ -1763,6 +1924,11 @@ These come back together when the chat does; the design is kept here so it is no
 - **Ragas, Langfuse or Phoenix** (`P10-01`, `P10-07`) — the runner and the usage log answer the
   same questions for now. Both are open source, so they fit D6 if wanted later
 - **A code sandbox for the model** — totals come from server endpoints
+- **Company research by web search** — needs a search API, which D6 and the paid-discovery
+  deferral rule out. Considered for Phase 17 on 2026-11-28
+- **A weighted multi-dimension fit score** (technical, experience, culture, career) — four
+  model-guessed numbers are harder to defend than one comparison where every "present" is traced to
+  a profile line. Considered for Phase 17 on 2026-11-28
 - **Billing, public signup, a public Chrome Web Store listing, Google sign-in, account deletion
   and export, a privacy policy and terms** — the audience is a small invited group (D2, D3);
   revisit before any wider release
@@ -1775,4 +1941,6 @@ These come back together when the chat does; the design is kept here so it is no
 - Cover letter generation — carried in Phase 11
 - LinkedIn Easy Apply full support — Phase 9 fills the open step; multi-step navigation still open
 - A2A-based Application Agent as an independently scalable service
+- Gmail read-only sync that proposes application status changes for you to approve — after
+  `P17-07` gives it stages to propose. Reading personal mail needs its own privacy decision (D2)
 - Multi-device sync (if ever needed — would mean pointing several machines at one shared MongoDB)

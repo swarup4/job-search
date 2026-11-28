@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "jobpilot": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["--directory", "ai", "run", "python", "-m", "mcp_servers.jobpilot_api.server"],
+      "env": {
+        "JOBPILOT_PAT": "${JOBPILOT_PAT}"
+      }
+    }
+  }
+}
