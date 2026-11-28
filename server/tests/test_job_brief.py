@@ -105,3 +105,22 @@ async def test_a_brief_for_a_missing_description_is_404(signed_in: AsyncClient) 
         "/job-description/storeBrief/0123456789abcdef01234567", json=BRIEF
     )
     assert response.status_code == 404
+
+
+async def test_authorization_statements_are_stored_with_the_brief(signed_in: AsyncClient) -> None:
+    description_id = await capture(signed_in)
+    rule = {"kind": "no_sponsorship", "evidence": "We are unable to sponsor visas."}
+    stored = await signed_in.put(
+        f"/job-description/storeBrief/{description_id}", json=BRIEF | {"authorization": [rule]}
+    )
+    assert stored.status_code == 200, stored.text
+
+    body = (await signed_in.get(f"/job-description/{description_id}")).json()
+    assert body["brief"]["authorization"] == [rule]
+
+
+async def test_an_unknown_authorization_kind_is_refused(signed_in: AsyncClient) -> None:
+    description_id = await capture(signed_in)
+    bad = BRIEF | {"authorization": [{"kind": "residency", "evidence": "x"}]}
+    response = await signed_in.put(f"/job-description/storeBrief/{description_id}", json=bad)
+    assert response.status_code == 422

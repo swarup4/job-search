@@ -46,7 +46,7 @@ from agents.evidence import (
     slug,
     verified_span,
 )
-from agents.gates import Gate, check_gates
+from agents.gates import Gate, authorization_unverified, check_gates
 from agents.inventory import KIND_RULE, Inventory, ensure_inventory, render_candidate
 from config.llm import BRIEF, MATCH, UNTRUSTED_RULE, as_document, generate
 from mcp_servers import jobpilot_api
@@ -58,7 +58,8 @@ MAX_JD_CHARS = POSTING_CHARS
 
 # Bumped when BRIEF_SYSTEM or the brief's shape changes, so stored briefs are re-read.
 # 2: the brief also carries experience, salary and job type, read from cleaned text.
-BRIEF_VERSION = 2
+# 3: the brief also carries work-authorization statements, for the eligibility gate.
+BRIEF_VERSION = 3
 
 # Bumped when COMPARE_SYSTEM, the comparison prompt's layout or its shape changes. It
 # is stored on every match, so a score can be traced to the prompt that produced it.
@@ -66,6 +67,17 @@ BRIEF_VERSION = 2
 COMPARE_VERSION = 2
 
 Kind = Literal["tech", "qualification", "practice"]
+AuthorizationKind = Literal[
+    "citizenship", "permanent_residency", "security_clearance", "no_sponsorship"
+]
+
+# Shared by the brief and capture prompts, which both fill a brief.
+AUTHORIZATION_RULE = """`authorization` — what it requires of the candidate's legal right to work, stated outright. One entry per statement, at most 4:
+  - `citizenship`: a required citizenship, e.g. "Must be a U.S. citizen".
+  - `permanent_residency`: a required permanent residency or green card.
+  - `security_clearance`: a required (or obtainable) government security clearance.
+  - `no_sponsorship`: it will not sponsor a visa, or requires existing authorization to work without sponsorship.
+  `evidence` is the sentence copied VERBATIM. Empty when it says nothing about these; never infer them from the location."""
 
 
 # Length caps on everything the model writes. Ollama compiles the schema into a
@@ -82,6 +94,11 @@ class ExtractedKeyword(BaseModel):
     evidence: str = Field(max_length=QUOTE)
 
 
+class AuthorizationDraft(BaseModel):
+    kind: AuthorizationKind
+    evidence: str = Field(max_length=QUOTE)
+
+
 class BriefDraft(BaseModel):
     requirements: list[ExtractedKeyword] = Field(max_length=25)
     seniority: str | None = Field(max_length=40)
@@ -91,6 +108,16 @@ class BriefDraft(BaseModel):
     experience: str | None = Field(max_length=SHORT)
     salary: str | None = Field(max_length=SHORT)
     jobType: JobType | None
+    # A default only so the capture parser's draft can omit it; a strict schema still
+    # makes the model answer it.
+    authorization: list[AuthorizationDraft] = Field(default_factory=list, max_length=4)
+
+
+class AuthorizationRule(BaseModel):
+    """A work-authorization requirement the posting states, with its own words."""
+
+    kind: AuthorizationKind
+    evidence: str
 
 
 class Requirement(BaseModel):
@@ -118,6 +145,7 @@ class Brief(BaseModel):
     experience: str | None = None
     salary: str | None = None
     jobType: JobType | None = None
+    authorization: list[AuthorizationRule] = Field(default_factory=list)
     # Lines of the posting that read as instructions to a model — see cleaning.py.
     flagged: list[str] = Field(default_factory=list)
 
@@ -177,7 +205,9 @@ Constraints — null unless the description states it outright:
 - `locationRule`: its location or relocation requirement, copied verbatim.
 - `workMode`: on_site, hybrid or remote.
 - `experience` and `salary`: copied verbatim, the exact words it uses, e.g. "6-10 years", "Minimum 8 years of experience", "₹40–55 LPA". Never compute, convert, round or combine figures.
-- `jobType`: full_time, contract, part_time or internship. Never inferred from seniority."""
+- `jobType`: full_time, contract, part_time or internship. Never inferred from seniority.
+
+{AUTHORIZATION_RULE}"""
 
 COMPARE_SYSTEM = f"""You compare a job's requirements with a candidate's skill inventory, and flag mismatches a human should see before applying.
 
@@ -228,12 +258,17 @@ async def rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:
 
     # Decided in code, before anything more is paid for: a posting outside the user's
     # own search targets gets a match that says so, and the compare call is never made.
-    gate = check_gates(brief, job, await jobpilot_api.get_preferences())
+    preferences = await jobpilot_api.get_preferences()
+    gate = check_gates(brief, job, preferences)
     if gate is not None:
         return await jobpilot_api.write_match(_gated(job_id, gate))
 
     inventory = await ensure_inventory(profile)
     present, missing, risks = await compare(brief, inventory, profile, job)
+    # Decided in code, like the gates, and shown first: it can matter more than any skill.
+    unverified = authorization_unverified(brief, job, preferences)
+    if unverified is not None:
+        risks = [Risk(key=unverified.key, title=unverified.title, detail=unverified.detail), *risks]
     # Chunks the user edited since the last run have no vector yet, so the near-miss
     # check would quietly come back empty. One GET when there is nothing to do.
     await embed_pending()
@@ -366,6 +401,7 @@ def verified_brief(draft: BriefDraft, jd_text: str, flagged: list[str] | None = 
     )
     return Brief(
         requirements=requirements,
+        authorization=_verified_authorization(draft.authorization, haystack),
         seniority=seniority if seniority and occurrences(seniority, haystack) else None,
         minYears=draft.minYears if _states_years(draft.minYears, jd_text) else None,
         locationRule=location[:200] if location else None,
@@ -375,6 +411,19 @@ def verified_brief(draft: BriefDraft, jd_text: str, flagged: list[str] | None = 
         jobType=details.jobType,
         flagged=list(flagged or []),
     )
+
+
+def _verified_authorization(
+    drafts: list[AuthorizationDraft], haystack: str
+) -> list[AuthorizationRule]:
+    """One rule per kind, each quoting the posting. An unquotable one is dropped: it can
+    fail a job outright, so it has to be something the posting said."""
+    rules: dict[str, AuthorizationRule] = {}
+    for draft in drafts:
+        evidence = verified_span(draft.evidence, haystack)
+        if evidence and draft.kind not in rules:
+            rules[draft.kind] = AuthorizationRule(kind=draft.kind, evidence=evidence[:QUOTE])
+    return list(rules.values())
 
 
 def _states_years(years: int | None, text: str) -> bool:

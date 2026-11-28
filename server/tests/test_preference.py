@@ -78,3 +78,36 @@ async def test_skills_are_optional_and_saved_tidied(signed_in: AsyncClient) -> N
 
     cleared = await signed_in.put("/preference", json=TARGETS)
     assert cleared.json()["skills"] == []
+
+
+async def test_work_authorization_is_saved_as_canonical_countries(signed_in: AsyncClient) -> None:
+    saved = await signed_in.put(
+        "/preference",
+        json=TARGETS
+        | {
+            "citizenships": ["india", "IN"],
+            "workCountries": ["USA", "United States of America"],
+            "securityClearance": False,
+        },
+    )
+    assert saved.status_code == 200, saved.text
+
+    body = (await signed_in.get("/preference")).json()
+    assert body["citizenships"] == ["India"]
+    assert body["workCountries"] == ["United States"]
+    assert body["securityClearance"] is False
+
+
+async def test_work_authorization_defaults_to_nothing(signed_in: AsyncClient) -> None:
+    body = (await signed_in.get("/preference")).json()
+    assert (body["citizenships"], body["workCountries"], body["securityClearance"]) == (
+        [],
+        [],
+        None,
+    )
+
+
+async def test_a_name_that_is_no_country_is_refused(signed_in: AsyncClient) -> None:
+    response = await signed_in.put("/preference", json=TARGETS | {"citizenships": ["Narnia"]})
+    assert response.status_code == 422
+    assert "Narnia" in response.text

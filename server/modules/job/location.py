@@ -135,6 +135,11 @@ def parse_location(location: str) -> tuple[str | None, list[str]]:
     return country, cities
 
 
+def known_country(value: str) -> str | None:
+    """The canonical name of a country a person typed, or None when it names none."""
+    return _country_of(value.strip()) if value and value.strip() else None
+
+
 def _country_of(value: str) -> str | None:
     return COUNTRY_CODES.get(value) or COUNTRY_NAMES.get(value.lower())
 

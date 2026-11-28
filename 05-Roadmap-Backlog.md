@@ -96,7 +96,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | ⬜ not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
-| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ⬜ not started |
+| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | 🚧 eligibility gate built; the rest not started |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
 guardrail tasks — so you can see at a glance that a phase's backend is done while its screens are
@@ -1678,7 +1678,7 @@ loses nothing, and no fabricated content appears in any tailored resume.
 ---
 
 ## 18. Phase 17 — Before and after the match
-⬜ **not started.** Matching is solid; what surrounds it is thin. This phase adds the filters that
+🚧 **started 2026-11-28** (`P17-01`). Matching is solid; what surrounds it is thin. This phase adds the filters that
 should run before a posting is scored, the checks that should run on a tailored resume before you
 send it, and the record of what happens after you apply. *Planned 2026-11-28 from a review of the
 open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
@@ -1693,10 +1693,21 @@ brief bumps its prompt version and gets a row in the Phase 14 budget table. Noth
 added to a resume without your approval.
 
 **AI tier — before the score**
-- ⬜ `P17-01` **Eligibility gate.** The brief records what the posting says about citizenship,
+- ✅ `P17-01` **Eligibility gate.** The brief records what the posting says about citizenship,
   permanent residency, security clearance and visa sponsorship, each with its quote. A requirement
   you don't meet fails the gate in `gates.py`; a posting that says nothing is a risk marked
-  "unverified", never a pass. Needs a work-authorization field in Search targets (`P17-05`)
+  "unverified", never a pass. Needs a work-authorization field in Search targets (`P17-05`). *Built 2026-11-28.
+  The brief gains `authorization`: one statement per kind (`citizenship`,
+  `permanent_residency`, `security_clearance`, `no_sponsorship`), each with a quote checked
+  against the posting; an unquotable one is dropped. `gates._eligibility` runs after location.
+  A citizenship rule checks `citizenships`; residency and no-sponsorship check those plus
+  `workCountries`; a clearance fails only when `securityClearance` is false. The job's country
+  comes from the server's own location parsing. `authorization_unverified` adds a risk, shown
+  first, when a posting in a country you can't work in says nothing about sponsorship, or
+  states a rule but its country couldn't be read. The capture parser reads it too
+  (`PARSE_VERSION` 3), since it stores briefs as current. **`BRIEF_VERSION` is now 3, so every
+  stored brief is read again on its next scoring: one model call per job**. 11 new AI tests,
+  5 new server tests*
 - ⬜ `P17-02` **Language gate.** The brief records required languages and their stated level. A
   language missing from your profile fails; a stated level above yours becomes a risk flag. Needs a
   languages list on the profile (`P17-06`)
@@ -1708,8 +1719,12 @@ added to a resume without your approval.
   and Search by default; shortlisted and applied ones keep their row
 
 **API**
-- ⬜ `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need
-  sponsorship) and `dealBreakers`. Unsaved accounts read back empty lists, which gate nothing
+- 🟡 `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need
+  sponsorship) and `dealBreakers`. Unsaved accounts read back empty lists, which gate nothing.
+  *Work authorization built 2026-11-28 with `P17-01`, as three flat fields: `citizenships`,
+  `workCountries` (sponsorship is needed anywhere not listed) and `securityClearance`
+  (true, false or unset). Country names are saved in the server's canonical spelling, and a
+  name that is no country is refused. `dealBreakers` is still open (`P17-03`)*
 - ⬜ `P17-06` Profile gains `languages` (name, level). Indexed for retrieval like skills
 - ⬜ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
   interview rounds, offer, rejected, withdrawn, no response. Each change is stored with its date
