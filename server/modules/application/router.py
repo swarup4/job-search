@@ -18,6 +18,7 @@ from modules.application.models import (
     BoardCard,
     ShortlistRow,
     StatusTransition,
+    SubmittedRecord,
     Tracker,
 )
 
@@ -87,6 +88,14 @@ async def record_fill(
     application_id: PydanticObjectId, payload: ApplicationFill, user_id: CurrentUser
 ) -> Application:
     return await service.record_fill(user_id, application_id, payload)
+
+
+@router.get("/submitted/{application_id}", response_model=SubmittedRecord)
+async def submitted_record(
+    application_id: PydanticObjectId, user_id: CurrentUser
+) -> SubmittedRecord:
+    """The resume and posting as they were when you confirmed you submitted."""
+    return await service.submitted_record(user_id, application_id)
 
 
 @router.patch("/status/{application_id}", response_model=ApplicationRead)

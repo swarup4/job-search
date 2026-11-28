@@ -1742,10 +1742,16 @@ added to a resume without your approval.
   *Built 2026-11-28 on the `profile` document: a level of basic, conversational,
   professional, fluent or native; at most 20; replaced whole on update, like `links`. Each
   is one `language` chunk, "English (fluent)". 5 tests*
-- ⬜ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
+- ✅ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
   interview rounds, offer, rejected, withdrawn, no response. Each change is stored with its date
   and an optional note. On submit, the application keeps the tailored resume version and the posting
-  text as they were, so a later edit can't change what you sent
+  text as they were, so a later edit can't change what you sent. *Built 2026-11-28.
+  Statuses gain `screening` and `no_response` (the user's call, never inferred); `screening`
+  counts in the Applied column. Every `PATCH /application/status` appends a dated `history`
+  entry with an optional note and interview `round`. The first confirmed submit pins the
+  newest tailored resume (id and version, since versions are never rewritten) and copies the
+  posting text; `GET /application/submitted/{id}` returns both. Offer, rejected, withdrawn and
+  no response clear the follow-up date. The tracker rows carry the history. 6 tests*
 - ⬜ `P17-08` **Analytics endpoint.** Per user: the funnel by stage, response rate by source,
   median days in each stage, and applications with no change for 10+ days. Aggregated in MongoDB,
   no model

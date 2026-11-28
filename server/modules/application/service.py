@@ -19,7 +19,9 @@ from modules.application.models import (
     BoardColumn,
     BoardCounts,
     ShortlistRow,
+    StageChange,
     StatusTransition,
+    SubmittedRecord,
     Tracker,
     TrackerRow,
 )
@@ -143,7 +145,8 @@ async def board_counts(user_id: PydanticObjectId) -> BoardCounts:
         shortlisted=by_status.get(ApplicationStatus.SHORTLISTED, 0),
         staged=by_status.get(ApplicationStatus.STAGED, 0),
         applied=by_status.get(ApplicationStatus.APPLIED, 0)
-        + by_status.get(ApplicationStatus.VIEWED, 0),
+        + by_status.get(ApplicationStatus.VIEWED, 0)
+        + by_status.get(ApplicationStatus.SCREENING, 0),
         interview=by_status.get(ApplicationStatus.INTERVIEW, 0),
     )
 
@@ -152,7 +155,7 @@ async def board_counts(user_id: PydanticObjectId) -> BoardCounts:
 BOARD_COLUMNS: dict[str, list[ApplicationStatus]] = {
     "shortlisted": [ApplicationStatus.SHORTLISTED],
     "staged": [ApplicationStatus.STAGED],
-    "applied": [ApplicationStatus.APPLIED, ApplicationStatus.VIEWED],
+    "applied": [ApplicationStatus.APPLIED, ApplicationStatus.VIEWED, ApplicationStatus.SCREENING],
     "interview": [ApplicationStatus.INTERVIEW],
 }
 
@@ -304,17 +307,70 @@ async def set_status(
     application.status = payload.status
     application.lastActivityAt = now
     application.lastActivityNote = payload.note
+    application.history.append(
+        StageChange(status=payload.status, at=now, note=payload.note, round=payload.round)
+    )
 
     if payload.status is ApplicationStatus.APPLIED:
         application.approvedByUser = True
         application.submittedAt = now
         application.followUpDueAt = now + timedelta(days=follow_up_days)
+        # Only the first submit is recorded: re-marking it applied must not swap what
+        # the record says was sent.
+        if application.submittedResumeId is None:
+            await _record_submission(application)
 
-    if payload.status in (ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN):
+    if payload.status in CLOSED:
         application.followUpDueAt = None
 
     await application.save()
     return application
+
+
+# Nothing left to follow up on.
+CLOSED = (
+    ApplicationStatus.OFFER,
+    ApplicationStatus.REJECTED,
+    ApplicationStatus.WITHDRAWN,
+    ApplicationStatus.NO_RESPONSE,
+)
+
+
+async def _record_submission(application: Application) -> None:
+    """Pins the newest tailored resume and copies the posting's text. Read from their
+    collections directly: the resume module imports this one, so importing it back
+    would be a cycle."""
+    db = Application.get_pymongo_collection().database
+    resume = await db.resumes.find_one(
+        {"userId": application.userId, "jobId": application.jobId}, sort=[("version", -1)]
+    )
+    if resume is not None:
+        application.submittedResumeId = resume["_id"]
+        application.submittedResumeVersion = resume.get("version")
+    description = await db.job_descriptions.find_one(
+        {"jobId": application.jobId}, projection={"jdText": 1}
+    )
+    if description is not None:
+        application.submittedPostingText = description["jdText"]
+
+
+async def submitted_record(
+    user_id: PydanticObjectId, application_id: PydanticObjectId
+) -> SubmittedRecord:
+    application = await get_application(user_id, application_id)
+    tex = None
+    if application.submittedResumeId is not None:
+        db = Application.get_pymongo_collection().database
+        resume = await db.resumes.find_one(
+            {"_id": application.submittedResumeId, "userId": user_id}, projection={"tex": 1}
+        )
+        tex = resume["tex"] if resume else None
+    return SubmittedRecord(
+        submittedAt=application.submittedAt,
+        resumeVersion=application.submittedResumeVersion,
+        resumeTex=tex,
+        postingText=application.submittedPostingText,
+    )
 
 
 async def due_for_follow_up(
@@ -508,6 +564,8 @@ _STORED = (
     "lastActivityNote",
     "followUpDueAt",
     "followUpSentAt",
+    "history",
+    "submittedResumeVersion",
 )
 
 

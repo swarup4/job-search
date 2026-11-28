@@ -13,10 +13,13 @@ class ApplicationStatus(StrEnum):
     STAGED = "staged"
     APPLIED = "applied"
     VIEWED = "viewed"
+    SCREENING = "screening"
     INTERVIEW = "interview"
     OFFER = "offer"
     REJECTED = "rejected"
     WITHDRAWN = "withdrawn"
+    # The user's call that the employer went quiet, not something inferred from time.
+    NO_RESPONSE = "no_response"
 
 
 class AtsPlatform(StrEnum):
@@ -53,6 +56,16 @@ class ApplicationStage(BaseModel):
     applyUrl: HttpUrl | None = None
 
 
+class StageChange(BaseModel):
+    """One move of an application, as the user recorded it."""
+
+    status: ApplicationStatus
+    at: datetime
+    note: str | None = Field(default=None, max_length=500)
+    # Which interview this is, when the user numbered it.
+    round: int | None = Field(default=None, ge=1, le=20)
+
+
 class Application(Document):
     """Where one user stands with one job. `jobs` is shared, so this row — created on
     shortlist, or by tailoring a job never shortlisted — is the only per-user record."""
@@ -80,6 +93,14 @@ class Application(Document):
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
     followUpSentAt: datetime | None = None
+    # Every status change, oldest first.
+    history: list[StageChange] = Field(default_factory=list)
+    # Fixed when the user confirms they submitted, so a later re-tailor or re-capture
+    # cannot change what the record says was sent. Resume versions are never rewritten,
+    # so the id and version are enough; the posting text is copied.
+    submittedResumeId: PydanticObjectId | None = None
+    submittedResumeVersion: int | None = None
+    submittedPostingText: str | None = None
 
     class Settings:
         name = "applications"
@@ -216,7 +237,8 @@ class ApplicationFill(BaseModel):
 
 class StatusTransition(BaseModel):
     status: ApplicationStatus
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=500)
+    round: int | None = Field(default=None, ge=1, le=20)
     # Moving to APPLIED is the user confirming they pressed Submit themselves.
     confirmedByUser: bool = False
 
@@ -242,6 +264,9 @@ class ApplicationRead(BaseModel):
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
     followUpSentAt: datetime | None = None
+    history: list[StageChange] = Field(default_factory=list)
+    submittedResumeId: PydanticObjectId | None = None
+    submittedResumeVersion: int | None = None
 
     @computed_field
     @property
@@ -364,6 +389,17 @@ class TrackerRow(BaseModel):
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
     followUpSentAt: datetime | None = None
+    history: list[StageChange] = Field(default_factory=list)
+    submittedResumeVersion: int | None = None
+
+
+class SubmittedRecord(BaseModel):
+    """What was sent: the resume as submitted and the posting as it read then."""
+
+    submittedAt: datetime | None = None
+    resumeVersion: int | None = None
+    resumeTex: str | None = None
+    postingText: str | None = None
 
 
 class Tracker(BaseModel):
