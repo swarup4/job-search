@@ -259,7 +259,9 @@ async def rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:
     # Decided in code, before anything more is paid for: a posting outside the user's
     # own search targets gets a match that says so, and the compare call is never made.
     preferences = await jobpilot_api.get_preferences()
-    gate = check_gates(brief, job, preferences)
+    # Cleaned but never trimmed: a deal-breaker in the last paragraph still counts.
+    posting = clean_posting(_jd_text(description), budget_chars=1_000_000).text
+    gate = check_gates(brief, job, preferences, posting)
     if gate is not None:
         return await jobpilot_api.write_match(_gated(job_id, gate))
 

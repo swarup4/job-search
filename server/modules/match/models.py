@@ -69,8 +69,8 @@ class MatchWrite(BaseModel):
     # The comparison prompt's version in the AI tier, so a score traces to its prompt.
     promptVersion: int | None = Field(default=None, ge=1)
     # Set when the posting failed a pass/fail check against the user's search targets
-    # and was never compared: "gate-location", "gate-eligibility", "gate-work-mode",
-    # "gate-experience".
+    # and was never compared: "gate-location", "gate-eligibility", "gate-deal-breaker",
+    # "gate-work-mode", "gate-experience".
     # The reason is the match's one risk. Null on a scored match.
     gate: str | None = Field(default=None, max_length=40)
 

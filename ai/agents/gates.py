@@ -12,6 +12,8 @@ a judgement, so a model has no business making it. Each gate compares what the p
 | eligibility| the brief's authorization statements | it requires a citizenship, residency|
 |            | and the job's country                | or clearance you don't hold, or     |
 |            |                                      | won't sponsor where you need it     |
+| deal-breaker| the cleaned posting text            | it names one of your deal-breakers, |
+|            |                                      | as a whole word                     |
 | work mode  | the mode the brief or the board gave | it differs from the one you saved   |
 | experience | the brief's minimum years            | it is below your minimum            |
 
@@ -31,7 +33,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Protocol
 
-from agents.evidence import flatten, occurrences
+from agents.evidence import flatten, occurrences, sentence_with
 
 MODE_NAMES = {"on_site": "on-site", "hybrid": "hybrid", "remote": "remote"}
 
@@ -63,13 +65,18 @@ class Gate:
 
 
 def check_gates(
-    brief: Constraints, job: dict[str, Any], preferences: dict[str, Any] | None
+    brief: Constraints,
+    job: dict[str, Any],
+    preferences: dict[str, Any] | None,
+    posting: str = "",
 ) -> Gate | None:
-    """The first gate the posting fails, or None when it passes them all."""
+    """The first gate the posting fails, or None when it passes them all. `posting` is
+    the cleaned text, so a deal-breaker hidden from the reader cannot trigger."""
     preferences = preferences or {}
     return (
         _location(job, preferences.get("locations") or [])
         or _eligibility(brief.authorization, job.get("country"), preferences)
+        or _deal_breaker(posting, preferences.get("dealBreakers") or [])
         or _work_mode(brief.workMode or job.get("workMode"), preferences.get("workMode"))
         or _experience(brief.minYears, preferences.get("minExperience"))
     )
@@ -168,6 +175,24 @@ def _eligibility(
                 f"Needs the right to work in {country}",
                 rule,
                 f"your search targets list {', '.join(work)} as where you can work",
+            )
+    return None
+
+
+def _deal_breaker(posting: str, terms: list[str]) -> Gate | None:
+    flat = flatten(posting)
+    if not flat:
+        return None
+    for term in terms:
+        if term.strip() and occurrences(term, flat):
+            line = sentence_with(term, posting) or term
+            return Gate(
+                key="gate-deal-breaker",
+                title=f"Deal-breaker: {term}"[:80],
+                detail=(
+                    f'The posting says "{line[:160]}", which names your deal-breaker '
+                    f'"{term}". It was not compared with your profile.'
+                ),
             )
     return None
 

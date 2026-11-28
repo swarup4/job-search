@@ -157,6 +157,28 @@ def test_a_stated_rule_with_no_country_is_flagged_as_unchecked() -> None:
     assert authorization_unverified(brief(authorization=[CLEARANCE]), unknown, prefs) is None
 
 
+# --- deal-breakers ----------------------------------------------------------
+
+POSTING = "You will build agents. The role includes a weekly on-call rotation. Hybrid in Pune."
+
+
+def test_a_deal_breaker_in_the_posting_gates_it_with_the_line() -> None:
+    gate = check_gates(brief(), INDIA, {"dealBreakers": ["night shift", "on-call"]}, POSTING)
+
+    assert gate.key == "gate-deal-breaker" and gate.title == "Deal-breaker: on-call"
+    assert "weekly on-call rotation" in gate.detail
+
+
+def test_a_deal_breaker_matches_whole_words_only() -> None:
+    assert check_gates(brief(), INDIA, {"dealBreakers": ["call"]}, "Recall the callback.") is None
+    assert check_gates(brief(), INDIA, {"dealBreakers": ["agent"]}, POSTING) is None
+
+
+def test_no_deal_breakers_or_no_text_gate_nothing() -> None:
+    assert check_gates(brief(), INDIA, {"dealBreakers": []}, POSTING) is None
+    assert check_gates(brief(), INDIA, {"dealBreakers": ["on-call"]}) is None
+
+
 # --- a gated posting is never compared ----------------------------------------
 
 
@@ -259,3 +281,21 @@ async def test_an_unverified_authorization_is_the_first_risk(
 
 async def refuse_model(*args: Any, **kwargs: Any) -> None:
     raise AssertionError("the model was called for a gated posting")
+
+
+async def test_rectify_gates_on_a_deal_breaker_in_the_description(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = FakeApi(INDIA, {"dealBreakers": ["on-call"]})
+
+    async def description(job_id: str) -> dict[str, Any]:
+        return {"id": "d1", "jdText": POSTING}
+
+    api.get_description_for_job = description
+    monkeypatch.setattr(matching, "jobpilot_api", api)
+    monkeypatch.setattr(matching, "generate", refuse_model)
+
+    match = await matching.rectify("j1", brief())
+
+    assert match["gate"] == "gate-deal-breaker"
+    assert not api.asked_for_inventory

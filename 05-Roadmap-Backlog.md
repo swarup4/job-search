@@ -1711,9 +1711,12 @@ added to a resume without your approval.
 - ⬜ `P17-02` **Language gate.** The brief records required languages and their stated level. A
   language missing from your profile fails; a stated level above yours becomes a risk flag. Needs a
   languages list on the profile (`P17-06`)
-- ⬜ `P17-03` **Deal-breakers.** A short list of phrases in preferences ("on-call", "relocation
+- ✅ `P17-03` **Deal-breakers.** A short list of phrases in preferences ("on-call", "relocation
   required", "night shift"), matched in code against the cleaned posting. A hit gates the job with
-  the matched line as its reason. No model call
+  the matched line as its reason. No model call. *Built 2026-11-28, ahead of the
+  screen that sets them (`P17-13`), so saved deal-breakers take effect. `gates._deal_breaker`
+  runs after eligibility on the cleaned, untrimmed posting, as `gate-deal-breaker`, and
+  quotes the posting's sentence. 4 tests*
 - ⬜ `P17-04` **Expired postings.** Each discovery run marks a job `expired` when its source no
   longer lists it; a stated application deadline is stored on the job. Expired jobs leave the board
   and Search by default; shortlisted and applied ones keep their row
