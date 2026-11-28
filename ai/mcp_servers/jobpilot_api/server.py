@@ -1,13 +1,16 @@
 """The jobpilot MCP server: read-only tools over your own JobPilot data, on stdio.
 
 It acts as whoever owns `JOBPILOT_PAT`, a read token made in Settings. The API refuses
-that token on every write, so no tool here can change anything even by mistake.
+that token on every write, so no tool here can change your JobPilot data even by
+mistake. The one local side effect is `resume_pdf` saving a PDF into `PDF_DIR`.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import sys
+from pathlib import Path
 from typing import Any, Literal
 
 from fastmcp import FastMCP
@@ -20,10 +23,27 @@ MAX_LIMIT = 50
 
 Stage = Literal["shortlisted", "staged", "submitted"]
 
+# Where resume_pdf saves what it compiles. The tool returns the path, not the PDF, so a
+# compile costs a few tokens of context instead of the whole document.
+PDF_DIR = Path(os.environ.get("JOBPILOT_PDF_DIR", "~/Downloads/jobpilot")).expanduser()
+
 READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}
+# Reads the API but writes a local file, which it overwrites on a repeat call.
+SAVES_FILE = {
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
+
+_PAGE = re.compile(rb"/Type\s*/Page(?!s)")
 
 mcp = FastMCP(
-    "jobpilot", instructions="Read-only access to your own JobPilot jobs, matches and applications."
+    "jobpilot",
+    instructions=(
+        "Read-only access to your own JobPilot jobs, matches, applications and resumes. "
+        "resume_pdf saves a compiled PDF locally and returns its path."
+    ),
 )
 
 
@@ -97,6 +117,36 @@ async def status() -> dict[str, Any]:
 async def profile_get() -> dict[str, Any]:
     """Your profile: identity, experience, education, skills and certifications."""
     return await client.get_profile()
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def templates_list() -> dict[str, Any]:
+    """The resume templates you can render into: id, name and style of each."""
+    templates = await client.list_templates()
+    return {"total": len(templates), "items": templates}
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def resume_render(template_id: str) -> dict[str, Any]:
+    """Your profile rendered into one template, as LaTeX source. Nothing is saved."""
+    return await client.render_template(template_id)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def resume_get(job_id: str) -> dict[str, Any]:
+    """The tailored resume for a job: its LaTeX, the keywords it took in and declined, and its version."""
+    return await client.get_resume(job_id)
+
+
+@mcp.tool(annotations=SAVES_FILE)
+async def resume_pdf(job_id: str | None = None) -> dict[str, Any]:
+    """Compile a resume to PDF and save it locally: the tailored one for job_id, or your base resume without it. Returns the file path and page count."""
+    pdf, filename = await client.resume_pdf(job_id)
+    # `.name` keeps a server-supplied filename from pointing outside the folder.
+    path = PDF_DIR / Path(filename or f"resume-{job_id or 'base'}.pdf").name
+    PDF_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(pdf)
+    return {"path": str(path), "pages": len(_PAGE.findall(pdf)), "bytes": len(pdf)}
 
 
 def main() -> None:

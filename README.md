@@ -286,10 +286,12 @@ NEXT_PUBLIC_AI_URL=http://127.0.0.1:8001/api
 
 ### Your data in Claude Code (MCP)
 
-`ai/mcp_servers/jobpilot_api/server.py` is a read-only MCP server over your own jobs, matches
-and applications, with seven tools: `job_search`, `job_get`, `match_get`, `shortlist`,
-`applications`, `status` and `profile_get`. It signs in with a **personal access token**: read-only,
-revocable, and shown only once.
+`ai/mcp_servers/jobpilot_api/server.py` is an MCP server over your own jobs, matches,
+applications and resumes, with eleven tools: `job_search`, `job_get`, `match_get`, `shortlist`,
+`applications`, `status`, `profile_get`, `templates_list`, `resume_render`, `resume_get` and
+`resume_pdf`. It signs in with a **personal access token**: read-only, revocable, and shown only
+once, so no tool can change your JobPilot data. `resume_pdf` saves the compiled PDF under
+`~/Downloads/jobpilot` (set `JOBPILOT_PDF_DIR` to change it) and returns the path.
 
 1. In the dashboard, open **Settings → API tokens → New token**, name it, and copy the token.
    It is shown only once.

@@ -37,11 +37,11 @@ alongside.
    `P10-10` near misses in the runner, then `P14-10`.
 4. **Features** (Phase 15). `P15-01`…`P15-05`, about two weeks.
 5. **Graph** (Phases 7–8). `P8-05` pipeline graph, `P8-09` checkpoints, `P8-06` approval
-   interrupts with `P8-08` on screen, and `P7-02` if open decision 5 keeps it. About 1.5 weeks.
+   interrupts with `P8-08` on screen. About 1.5 weeks.
 6. **Server for invited users** (Phase 16), about 2–3 weeks.
 
 **Alongside** (Phase 7), the MCP server for Claude Code: token first (`P7-10`, `P7-11`), then the
-server and its tools (`P7-07`, `P7-01`, `P7-08`), then `P7-09`, `P7-12`, `P7-13`. *All built 2026-11-28.*
+server and its tools (`P7-07`, `P7-01`, `P7-08`), then `P7-09`, `P7-12`, `P7-13`. *All built 2026-11-28, and `P7-02` with them.*
 
 **Alongside** (Phase 17), task by task: the gates (`P17-01`…`P17-05`) first, since they need no
 new screen to pay off; then outcomes and Insights; then the resume checks once `P15-05` lands.
@@ -74,8 +74,9 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
    rewrite. Recorded by `P13-06`.
 3. **A `LICENSE` file** for the repository (`P13-06`).
 4. **Personal data in the repository** (`P16-12`): before Phase 16, or now?
-5. **Whether the `latex` MCP server (`P7-02`) is still wanted.** With no model choosing tools, a
-   plain function does the same job.
+5. ~~**Whether the `latex` MCP server (`P7-02`) is still wanted.**~~ *Settled 2026-11-28: yes,
+   for Claude Code, as four tools on `jobpilot` rather than a server of its own. The graph
+   (Phase 8) still calls the server's render and compile directly.*
 
 | Phase | Name | Delivers | State |
 |---|---|---|---|
@@ -85,7 +86,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [4](#5-phase-4--applications--settings) | Applications & Settings | Tracking what you applied to, and the preferences driving it | 🚧 per-user pipeline, board, badges and Applications screen live; follow-ups and sheet sync open |
 | [5](#6-phase-5--llm-integration--resume-rectification) | LLM integration & resume rectification | A resume rectified against a specific job | ✅ done; runs on a local Ollama model since 2026-11-18 |
 | [6](#7-phase-6--rag--retrieval) | RAG & retrieval | Retrieval over your own resume | ✅ done; exact cosine in the server, `bge-m3` embeddings, no reranker |
-| [7](#8-phase-7--mcp-tool-servers) | MCP tool servers | The tool servers agents reach the world through | 🚧 `jobpilot_api` MCP server, personal tokens and their Settings panel built; `latex` an open question |
+| [7](#8-phase-7--mcp-tool-servers) | MCP tool servers | The tool servers agents reach the world through | ✅ done; `jobpilot_api` MCP server with resume tools, personal tokens and their Settings panel |
 | [8](#9-phase-8--agents--orchestration) | Agents & orchestration | A fixed LangGraph pipeline with approval interrupts | ⬜ not started |
 | [9](#10-phase-9--application-agent--chrome-extension) | Application agent & Chrome extension | Form autofill in your own browser session | 🚧 extension fills and captures; the two LLM tasks wait on `ai/` |
 | [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; nothing measured yet |
@@ -829,7 +830,7 @@ threshold compares.
 ---
 
 ## 8. Phase 7 — MCP tool servers
-🚧 **`jobpilot_api` built 2026-11-28, with its Settings panel; `P7-02` (`latex`) is still an open question.** Inside the app no model chooses a tool (D5), so the pipeline keeps calling
+✅ **done 2026-11-28.** `jobpilot_api` with its resume tools (`P7-02`) and its Settings panel; the rest are left out or superseded. Inside the app no model chooses a tool (D5), so the pipeline keeps calling
 the scrapers and the API client directly. **`jobpilot_api` is un-parked (2026-11-28)** for a
 different client: Claude Code or Claude Desktop, reading your own jobs, matches and applications
 over MCP. That is the "another client" this phase was waiting for. It is read-only, runs over stdio,
@@ -851,10 +852,15 @@ only read, and revoking it in Settings cuts off access.
   so a refusal arrives as the server's own text ("server returned 401: token is invalid or has
   been revoked"). With the API down the model sees httpx's "All connection attempts failed".
   Tools are listed in `P7-08`
-- ⬜ `P7-02` `latex` — render a tailored `.tex` from a template and a profile. *(was `MC-02`)
-  Render and compile, called from the graph's code; a failed compile returns the first error
-  line only. Open decision 5 (§1): a plain function does the same job while no model chooses
-  tools*
+- ✅ `P7-02` `latex` — render a tailored `.tex` from a template and a profile. *(was `MC-02`)
+  Settled 2026-11-28 (open decision 5): four more tools on `jobpilot`, not a separate server, so
+  one token and one `.mcp.json` entry cover both. The server already renders and compiles, so
+  no LaTeX code moved: `templates_list`, `resume_render(template_id)`, `resume_get(job_id)` and
+  `resume_pdf(job_id?)`, which compiles the tailored resume, or the base one with no job, saves
+  it under `JOBPILOT_PDF_DIR` (default `~/Downloads/jobpilot`), and returns the path and page
+  count rather than the PDF. It is the one tool not marked read-only, since it writes a local
+  file. A failed compile reaches the model as pdflatex's first error line. 6 more tests in
+  `ai/tests/test_mcp_server.py`*
 - ⛔ `P7-03` `job_search` — Google CSE / SerpAPI behind one tool interface. *Left out (§22),
   and paid search is deferred anyway*
 - ⛔ `P7-04` `indeed` and `linkedin` source servers. *Left out (§22): discovery sources
@@ -931,9 +937,9 @@ message list.*
   graph (`sources.run_all`); the schedule is still `P3-07`*
 - ⬜ `P8-02` JD Match & Score agent — extraction, diff, scoring over RAG. *Nodes of `P8-05`'s
   graph: `ensure_brief`, `ensure_inventory`, `compare`, `flag_near_misses`*
-- ⬜ `P8-03` Resume Tailor agent — selected keywords only, rendering through the `latex` server.
-  *Nodes of `P8-05`'s graph: `plan_placements`, `review`, `apply`; the `latex` server is
-  `P7-02`*
+- ⬜ `P8-03` Resume Tailor agent — selected keywords only. *Nodes of `P8-05`'s graph:
+  `plan_placements`, `review`, `apply`. It renders and compiles through the server's own routes;
+  the `P7-02` MCP tools are for Claude Code, not the graph*
 - ⬜ `P8-04` Tracking & Follow-up agent — status transitions and interval drafts. *Moved to
   Phase 11 as `P11-05` (was doc 10's `AG-05`): needs real usage first*
 - ⬜ `P8-05` *(was `AG-01`)* **Pipeline graph.** The existing functions become LangGraph nodes
@@ -1606,8 +1612,8 @@ once per profile.
 
 **Verification**
 - ⬜ `P15-05` *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
-  extracted text holds the contact details and every keyword you selected. A tailored resume has
-  no PDF route yet (only `GET /resume/base/pdf`), so that comes first. The text-extraction
+  extracted text holds the contact details and every keyword you selected. Both PDF routes
+  exist: `GET /resume/base/pdf` and, for a tailored resume, `GET /resume/pdf/{jobId}`. The text-extraction
   library must be open source (D6)
 
 **Check:** a new tester goes from an uploaded resume to a tailored PDF without typing a profile.

@@ -39,8 +39,8 @@ def set_token(token: str) -> None:
     _token.set(token)
 
 
-async def _request(method: str, path: str, **kwargs: Any) -> Any:
-    """One round trip as the caller's user.
+async def _send(method: str, path: str, timeout: float, **kwargs: Any) -> httpx.Response:
+    """One round trip as the caller's user, raising on any refusal.
 
     A 401 is not retried: the tier has nothing to sign in with, and the refresh token
     belongs to whoever forwarded the JWT."""
@@ -48,7 +48,7 @@ async def _request(method: str, path: str, **kwargs: Any) -> Any:
     if not token:
         raise JobPilotApiError(401, "no JWT — call set_token() with the signed-in user's token")
 
-    async with httpx.AsyncClient(base_url=JOBPILOT_API_URL.rstrip("/"), timeout=30.0) as client:
+    async with httpx.AsyncClient(base_url=JOBPILOT_API_URL.rstrip("/"), timeout=timeout) as client:
         response = await client.request(
             method, path, headers={"Authorization": f"Bearer {token}"}, **kwargs
         )
@@ -59,7 +59,21 @@ async def _request(method: str, path: str, **kwargs: Any) -> Any:
         except ValueError:
             detail = response.text
         raise JobPilotApiError(response.status_code, str(detail)[:500])
+    return response
+
+
+async def _request(method: str, path: str, **kwargs: Any) -> Any:
+    response = await _send(method, path, 30.0, **kwargs)
     return None if response.status_code == 204 else response.json()
+
+
+async def _download(path: str) -> tuple[bytes, str | None]:
+    """A binary GET: the body, and the filename its Content-Disposition names, if any."""
+    # Longer than a JSON call: the server runs pdflatex before it answers.
+    response = await _send("GET", path, 60.0)
+    disposition = response.headers.get("content-disposition", "")
+    _, found, filename = disposition.partition('filename="')
+    return response.content, filename.rstrip('"') if found else None
 
 
 # --- the tool surface --------------------------------------------------------
@@ -260,6 +274,28 @@ async def write_match(payload: dict[str, Any]) -> dict[str, Any]:
 
 async def get_base_resume() -> dict[str, Any]:
     return await _request("GET", "/resume/base")
+
+
+async def get_resume(job_id: str) -> dict[str, Any]:
+    """The newest tailored resume for a job: its `.tex`, and the keywords it took in."""
+    return await _request("GET", f"/resume/getResume/{job_id}")
+
+
+async def list_templates() -> list[dict[str, Any]]:
+    """The templates the Resume screen's picker offers. No `.tex` in a listing."""
+    return await _request("GET", "/template", params={"status": "true"})
+
+
+async def render_template(template_id: str) -> dict[str, Any]:
+    """`{id, name, filename, tex}` — the caller's profile rendered into one template."""
+    return await _request("GET", f"/template/render/{template_id}")
+
+
+async def resume_pdf(job_id: str | None = None) -> tuple[bytes, str | None]:
+    """The stored `.tex` compiled by the server: the tailored resume for `job_id`, or
+    the base resume without one. A failed compile is a 422 carrying pdflatex's first
+    error line."""
+    return await _download(f"/resume/pdf/{job_id}" if job_id else "/resume/base/pdf")
 
 
 async def store_resume(payload: dict[str, Any]) -> dict[str, Any]:
