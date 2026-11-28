@@ -81,6 +81,32 @@ async def unscored_jobs(limit: int, relevant: bool = False) -> dict[str, Any]:
     return await _request("GET", "/match/unscored", params=params)
 
 
+async def get_job_details(job_id: str) -> dict[str, Any]:
+    """The posting as Job details shows it: listing, description and the caller's own
+    state on it."""
+    return await _request("GET", f"/job/getJobDetails/{job_id}")
+
+
+async def search_jobs(filters: dict[str, Any]) -> dict[str, Any]:
+    """`{indexed, total, jobs}` — one page of the Search screen's results, newest first,
+    each with the caller's match and shortlist state."""
+    return await _request("POST", "/job/search", json=filters)
+
+
+async def get_shortlist() -> list[dict[str, Any]]:
+    return await _request("GET", "/application/shortlist")
+
+
+async def get_tracker() -> dict[str, Any]:
+    """`{shortlisted, staged, submitted}` — the Applications screen, each newest first."""
+    return await _request("GET", "/application/tracker")
+
+
+async def get_status() -> dict[str, Any]:
+    """Every count the dashboard shows, in one read."""
+    return await _request("GET", "/status")
+
+
 async def update_job(job_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """A partial update — only the fields sent change."""
     return await _request("PATCH", f"/job/updateJob/{job_id}", json=payload)
