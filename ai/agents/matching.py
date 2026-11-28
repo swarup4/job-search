@@ -59,7 +59,8 @@ MAX_JD_CHARS = POSTING_CHARS
 # Bumped when BRIEF_SYSTEM or the brief's shape changes, so stored briefs are re-read.
 # 2: the brief also carries experience, salary and job type, read from cleaned text.
 # 3: the brief also carries work-authorization statements, for the eligibility gate.
-BRIEF_VERSION = 3
+# 4: and the application deadline, in the posting's words.
+BRIEF_VERSION = 4
 
 # Bumped when COMPARE_SYSTEM, the comparison prompt's layout or its shape changes. It
 # is stored on every match, so a score can be traced to the prompt that produced it.
@@ -108,6 +109,7 @@ class BriefDraft(BaseModel):
     experience: str | None = Field(max_length=SHORT)
     salary: str | None = Field(max_length=SHORT)
     jobType: JobType | None
+    deadline: str | None = Field(default=None, max_length=SHORT)
     # A default only so the capture parser's draft can omit it; a strict schema still
     # makes the model answer it.
     authorization: list[AuthorizationDraft] = Field(default_factory=list, max_length=4)
@@ -145,6 +147,7 @@ class Brief(BaseModel):
     experience: str | None = None
     salary: str | None = None
     jobType: JobType | None = None
+    deadline: str | None = None
     authorization: list[AuthorizationRule] = Field(default_factory=list)
     # Lines of the posting that read as instructions to a model — see cleaning.py.
     flagged: list[str] = Field(default_factory=list)
@@ -155,6 +158,7 @@ class Brief(BaseModel):
             salary=self.salary,
             workMode=self.workMode,
             jobType=self.jobType,
+            deadline=self.deadline,
         )
 
 
@@ -206,6 +210,7 @@ Constraints — null unless the description states it outright:
 - `workMode`: on_site, hybrid or remote.
 - `experience` and `salary`: copied verbatim, the exact words it uses, e.g. "6-10 years", "Minimum 8 years of experience", "₹40–55 LPA". Never compute, convert, round or combine figures.
 - `jobType`: full_time, contract, part_time or internship. Never inferred from seniority.
+- `deadline`: the last day to apply, copied verbatim, e.g. "Apply by 15 December 2026". Never a start date or posting date.
 
 {AUTHORIZATION_RULE}"""
 
@@ -398,6 +403,7 @@ def verified_brief(draft: BriefDraft, jd_text: str, flagged: list[str] | None = 
             salary=draft.salary,
             workMode=draft.workMode,
             jobType=draft.jobType,
+            deadline=draft.deadline,
         ),
         jd_text,
     )
@@ -411,6 +417,7 @@ def verified_brief(draft: BriefDraft, jd_text: str, flagged: list[str] | None = 
         experience=details.experience,
         salary=details.salary,
         jobType=details.jobType,
+        deadline=details.deadline,
         flagged=list(flagged or []),
     )
 

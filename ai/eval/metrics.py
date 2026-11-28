@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-from agents.details import DETAIL_FIELDS, JobDetails
+from agents.details import JobDetails
 from agents.evidence import slug
 
 
@@ -66,14 +66,15 @@ def requirement_counts(expected: list[str], found: list[str]) -> Counts:
     return Counts(required=len(wanted), found=len(got), found_right=len(wanted & got))
 
 
+# The details the evaluation set labels. The deadline is not labelled yet.
+SCORED_DETAILS = ("experience", "salary", "workMode", "jobType")
+
+
 def detail_counts(expected: JobDetails, found: JobDetails) -> Counts:
     """Exact after normalising whitespace and case. A detail the posting does not state
     is right only when the pipeline also reports nothing."""
-    right = sum(
-        _same(getattr(expected, name), getattr(found, name))
-        for name in ("experience", "salary", "workMode", "jobType")
-    )
-    return Counts(details=len(DETAIL_FIELDS), details_right=right)
+    right = sum(_same(getattr(expected, name), getattr(found, name)) for name in SCORED_DETAILS)
+    return Counts(details=len(SCORED_DETAILS), details_right=right)
 
 
 def _same(expected: str | None, found: str | None) -> bool:

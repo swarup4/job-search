@@ -1717,9 +1717,18 @@ added to a resume without your approval.
   screen that sets them (`P17-13`), so saved deal-breakers take effect. `gates._deal_breaker`
   runs after eligibility on the cleaned, untrimmed posting, as `gate-deal-breaker`, and
   quotes the posting's sentence. 4 tests*
-- ⬜ `P17-04` **Expired postings.** Each discovery run marks a job `expired` when its source no
+- ✅ `P17-04` **Expired postings.** Each discovery run marks a job `expired` when its source no
   longer lists it; a stated application deadline is stored on the job. Expired jobs leave the board
-  and Search by default; shortlisted and applied ones keep their row
+  and Search by default; shortlisted and applied ones keep their row. *Built 2026-11-28.
+  Discovery can't tell a removed posting from one outside today's search targets, so
+  `sources/expiry.py` sweeps instead, at the end of each run: up to 50 live Workday jobs not
+  checked for 3 days (`GET /job/expiryCheck`), asked at their own detail URL. A 404/410, or
+  `posted`/`canApply` false, sets `expiredAt`; any other failure leaves the job to be asked
+  again. Workday publishes no end date, so the deadline is read from the posting: the brief
+  quotes it (`BRIEF_VERSION` 4, `PARSE_VERSION` 4) and `parse_deadline` turns it into
+  `deadlineAt` only for "15 December 2026", "December 15, 2026" or "2026-12-15", never
+  "12/11/2026". Expired jobs leave Search (unless `includeExpired`), the New column and
+  scoring; an application keeps its row. 6 server tests, 11 AI tests*
 
 **API**
 - ✅ `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need

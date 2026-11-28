@@ -77,6 +77,11 @@ class Job(Document):
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
     applicantCount: int | None = None
+    # Set when the board stops listing the posting (an expiry sweep found it gone).
+    # An expired job leaves the board and Search; an application keeps its row.
+    expiredAt: datetime | None = None
+    # When the expiry sweep last asked the board about it. Null before the first check.
+    checkedAt: datetime | None = None
     # FR-1.4 — discovery hashes the normalized posting and refuses a repeat.
     dedupHash: str
     discoveredAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
@@ -101,6 +106,11 @@ class JobUpdate(BaseModel):
     experienceBand: str | None = Field(default=None, max_length=60)
     salaryText: str | None = Field(default=None, max_length=80)
     techStack: list[str] | None = Field(default=None, max_length=30)
+    # Read from the posting's own words by the AI tier; a date only when unambiguous.
+    deadlineAt: datetime | None = None
+    # Written by the expiry sweep.
+    expiredAt: datetime | None = None
+    checkedAt: datetime | None = None
 
 
 class JobRead(BaseModel):
@@ -128,6 +138,7 @@ class JobRead(BaseModel):
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
     applicantCount: int | None = None
+    expiredAt: datetime | None = None
     discoveredAt: datetime
 
 
@@ -205,6 +216,7 @@ class JobDetailRead(BaseModel):
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
     applicantCount: int | None = None
+    expiredAt: datetime | None = None
     discoveredAt: datetime
     description: JobDescriptionPart | None = None
     # The caller's own: null before they analyze it, false before they shortlist it.
@@ -234,6 +246,8 @@ class JobSearch(BaseModel):
     postedWithin: int | None = Field(default=None, ge=1, le=365)
     limit: int = Field(default=20, ge=1, le=100)
     skip: int = Field(default=0, ge=0)
+    # Expired postings are left out unless asked for.
+    includeExpired: bool = False
 
 
 class JobSearchHit(BaseModel):
@@ -262,6 +276,7 @@ class JobSearchHit(BaseModel):
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
     applicantCount: int | None = None
+    expiredAt: datetime | None = None
     discoveredAt: datetime
     # Null until the job is scored against the caller's resume.
     score: int | None = None
@@ -269,6 +284,13 @@ class JobSearchHit(BaseModel):
     presentCount: int = 0
     missingCount: int = 0
     shortlisted: bool = False
+
+
+class ExpiryCandidate(BaseModel):
+    """A stored job the expiry sweep should ask its board about."""
+
+    id: PydanticObjectId
+    listingUrl: HttpUrl
 
 
 class JobSearchResult(BaseModel):

@@ -51,7 +51,8 @@ MAX_STACK = 20
 # Bumped when PARSE_SYSTEM or the parsed shape changes. Recorded with the call's usage.
 # 2: the parse also returns the brief (requirements with evidence, and constraints).
 # 3: and the posting's work-authorization statements.
-PARSE_VERSION = 3
+# 4: and its application deadline.
+PARSE_VERSION = 4
 
 PARSE_SYSTEM = f"""You read a career page, captured as markdown, and pull out the posting it advertises.
 
@@ -85,6 +86,7 @@ Constraints and details — null unless the page states it outright:
 - `experience` and `salary`: copied verbatim — the exact words the page uses, e.g. "6-10 years",
   "Minimum 8 years of experience", "₹40–55 LPA". Never compute, convert, round or combine
   figures.
+- `deadline`: the last day to apply, copied verbatim, e.g. "Apply by 15 December 2026".
 
 {AUTHORIZATION_RULE}"""
 
@@ -103,6 +105,7 @@ class ParsedPosting(BaseModel):
     jobType: JobType | None = None
     experience: str | None = Field(default=None, max_length=SHORT)
     salary: str | None = Field(default=None, max_length=SHORT)
+    deadline: str | None = Field(default=None, max_length=SHORT)
     authorization: list[AuthorizationDraft] = Field(default_factory=list, max_length=4)
 
     def brief_draft(self) -> BriefDraft:
@@ -121,6 +124,7 @@ class ParsedPosting(BaseModel):
             experience=self.experience,
             salary=self.salary,
             jobType=self.jobType,
+            deadline=self.deadline,
             authorization=self.authorization,
         )
 

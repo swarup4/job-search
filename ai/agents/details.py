@@ -1,4 +1,4 @@
-"""The four facts a listing shows beside its title, and the check each one passes.
+"""The facts a listing shows beside its title, and the check each one passes.
 
 Experience, salary, work mode and job type are read by whichever call reads the
 posting — the brief for a scraped job, the parse for a captured page — and verified
@@ -9,6 +9,7 @@ posting verbatim is dropped, and a work mode or job type needs a word that says 
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel
@@ -17,7 +18,7 @@ WorkMode = Literal["on_site", "hybrid", "remote"]
 JobType = Literal["full_time", "contract", "part_time", "internship"]
 
 # The job fields these land in, in the order the listing shows them.
-DETAIL_FIELDS = ("experienceBand", "salaryText", "workMode", "jobType")
+DETAIL_FIELDS = ("experienceBand", "salaryText", "workMode", "jobType", "deadlineAt")
 
 # Words that have to appear in the posting before a work mode or job type is believed.
 MODE_WORDS = {
@@ -25,6 +26,30 @@ MODE_WORDS = {
     "hybrid": r"\bhybrid\b",
     "on_site": r"\bon[- ]?site\b|\bin[- ]office\b|work from office|\bwfo\b",
 }
+MONTHS = {
+    name: number
+    for number, names in enumerate(
+        [
+            ("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+            ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+            ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+            ("dec", "december"),
+        ],
+        start=1,
+    )
+    for name in names
+}  # fmt: skip
+_MONTH = "|".join(sorted(MONTHS, key=len, reverse=True))
+# "15 December 2026", "15th Dec, 2026", "December 15, 2026", "2026-12-15". Never
+# "12/11/2026": whether that is December or November is a guess.
+_DAY_MONTH = re.compile(
+    rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTH})\.?,?\s+(\d{{4}})\b", re.IGNORECASE
+)
+_MONTH_DAY = re.compile(
+    rf"\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}})\b", re.IGNORECASE
+)
+_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+
 TYPE_WORDS = {
     "full_time": r"\bfull[- ]time\b|\bpermanent\b",
     "part_time": r"\bpart[- ]time\b",
@@ -38,14 +63,18 @@ class JobDetails(BaseModel):
     salary: str | None = None
     workMode: WorkMode | None = None
     jobType: JobType | None = None
+    # The posting's own sentence. It reaches the job only as a date it states plainly.
+    deadline: str | None = None
 
     def as_job_fields(self) -> dict[str, str]:
         """The stated details under the names the job row stores them by."""
+        day = parse_deadline(self.deadline)
         fields = {
             "experienceBand": self.experience,
             "salaryText": self.salary,
             "workMode": self.workMode,
             "jobType": self.jobType,
+            "deadlineAt": day.isoformat() if day else None,
         }
         return {name: value for name, value in fields.items() if value is not None}
 
@@ -57,7 +86,26 @@ def verify_details(proposed: JobDetails, text: str) -> JobDetails:
         salary=proposed.salary if _verbatim(proposed.salary, flat) else None,
         workMode=proposed.workMode if _said(MODE_WORDS, proposed.workMode, text) else None,
         jobType=proposed.jobType if _said(TYPE_WORDS, proposed.jobType, text) else None,
+        deadline=proposed.deadline if _verbatim(proposed.deadline, flat) else None,
     )
+
+
+def parse_deadline(text: str | None) -> date | None:
+    """The one date a deadline sentence states unambiguously, or None."""
+    if not text:
+        return None
+    if found := _ISO.search(text):
+        year, month, day = (int(part) for part in found.groups())
+    elif found := _DAY_MONTH.search(text):
+        day, month, year = int(found[1]), MONTHS[found[2].lower()], int(found[3])
+    elif found := _MONTH_DAY.search(text):
+        month, day, year = MONTHS[found[1].lower()], int(found[2]), int(found[3])
+    else:
+        return None
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
 
 
 def _verbatim(value: str | None, flat_text: str) -> bool:
@@ -79,3 +127,4 @@ if __name__ == "__main__":
             "We need 6-10 years of experience. Hybrid, Bengaluru.",
         )
     )
+    print(parse_deadline("Applications close on 15th December, 2026."))

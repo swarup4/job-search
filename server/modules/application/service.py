@@ -207,7 +207,7 @@ async def _new_cards(
 ) -> list[BoardCard]:
     rows = await Job.aggregate(
         [
-            {"$match": {"_id": {"$nin": started}}},
+            {"$match": {"_id": {"$nin": started}, "expiredAt": None}},
             {"$sort": {"discoveredAt": -1}},
             {"$skip": skip},
             {"$limit": limit},

@@ -122,7 +122,8 @@ def _query(
     exclude: list[PydanticObjectId] | None,
     targets: SearchTargets | None = None,
 ) -> dict[str, object]:
-    query: dict[str, object] = {}
+    # Missing matches null too, so a job stored before the field existed counts as live.
+    query: dict[str, object] = {"expiredAt": None}
     if company:
         query["company"] = company
     if exclude:
@@ -269,6 +270,8 @@ async def search_jobs(user_id: PydanticObjectId, filters: JobSearch) -> JobSearc
         conditions.append({"location": like(filters.location)})
     if filters.title:
         conditions.append({"title": like(filters.title)})
+    if not filters.includeExpired:
+        conditions.append({"expiredAt": None})
     if filters.postedWithin:
         since = datetime.now(UTC) - timedelta(days=filters.postedWithin)
         # A board that gave no posting date is judged by when discovery found the job.
@@ -327,6 +330,24 @@ def _hit(row: dict[str, Any]) -> JobSearchHit:
         presentCount=len(match["present"]) if match else 0,
         missingCount=len(match["missing"]) if match else 0,
         shortlisted=application is not None and application["status"] != "withdrawn",
+    )
+
+
+async def expiry_candidates(limit: int, stale_days: int) -> list[Job]:
+    """Live Workday jobs not asked about for `stale_days`, never-checked first. Workday
+    only: it is the one board whose detail URL answers 404 once a posting is taken down."""
+    cutoff = datetime.now(UTC) - timedelta(days=stale_days)
+    return (
+        await Job.find(
+            {
+                "expiredAt": None,
+                "listingUrl": {"$regex": r"^https://[^/]+\.myworkdayjobs\.com/"},
+                "$or": [{"checkedAt": None}, {"checkedAt": {"$lt": cutoff}}],
+            }
+        )
+        .sort(+Job.checkedAt)
+        .limit(limit)
+        .to_list()
     )
 
 

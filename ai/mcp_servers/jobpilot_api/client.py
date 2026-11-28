@@ -121,6 +121,13 @@ async def get_status() -> dict[str, Any]:
     return await _request("GET", "/status")
 
 
+async def expiry_candidates(limit: int = 50, stale_days: int = 3) -> list[dict[str, Any]]:
+    """`[{id, listingUrl}]` — live Workday jobs the sweep should ask their board about."""
+    return await _request(
+        "GET", "/job/expiryCheck", params={"limit": limit, "staleDays": stale_days}
+    )
+
+
 async def update_job(job_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """A partial update — only the fields sent change."""
     return await _request("PATCH", f"/job/updateJob/{job_id}", json=payload)

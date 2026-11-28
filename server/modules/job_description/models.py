@@ -91,6 +91,7 @@ class JobBriefWrite(BaseModel):
     experience: str | None = Field(default=None, max_length=120)
     salary: str | None = Field(default=None, max_length=120)
     jobType: JobType | None = None
+    deadline: str | None = Field(default=None, max_length=120)
     # Read for the eligibility gate. Optional: a brief stored before it existed has none.
     authorization: list[BriefAuthorization] = Field(default_factory=list, max_length=4)
     # Lines of the posting that read as instructions to a model. Kept in the text and
