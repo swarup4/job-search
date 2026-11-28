@@ -8,12 +8,15 @@ import { ApiError, createProfile, updateProfile } from "@/services";
 import { updateAccount } from "@/services/auth";
 import { userChanged } from "@/store/auth/authSlice";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
-import { Field, Input, Textarea } from "@/component/ui/field";
+import { Field, Input, Select, Textarea } from "@/component/ui/field";
 import { Button } from "@/component/ui/button";
 import { ProfileSaveBar } from "@/component/ProfileSaveBar";
 import { toast } from "@/component/ui/toast";
 import {
     identityChanged,
+    languageAdded,
+    languageLevelChanged,
+    languageRemoved,
     linkAdded,
     linkChanged,
     linkRemoved,
@@ -252,7 +255,115 @@ export function ProfileIdentity() {
                     <Textarea className="min-h-[124px]" {...bind("summary")} />
                 </PanelBody>
             </Panel>
+
+            <ProfileLanguages />
         </form>
+    );
+}
+
+const LEVELS = [
+    { value: "native", label: "Native" },
+    { value: "fluent", label: "Fluent" },
+    { value: "professional", label: "Professional" },
+    { value: "conversational", label: "Conversational" },
+    { value: "basic", label: "Basic" },
+];
+const MAX_LANGUAGES = 20;
+
+/**
+ * The languages you speak, saved with the personal details. Edited in the store
+ * directly rather than through Formik: each change is a whole-list edit, like a link
+ * being added or removed, and the save bar reads the store's diff.
+ */
+function ProfileLanguages() {
+    const { languages } = useSelector(selectIdentity);
+    const dispatch = useDispatch();
+    const [name, setName] = useState("");
+    const [level, setLevel] = useState("professional");
+
+    const trimmed = name.trim();
+    const taken = languages.some((l) => l.name.toLowerCase() === trimmed.toLowerCase());
+    const canAdd = trimmed && !taken && trimmed.length <= 40 && languages.length < MAX_LANGUAGES;
+
+    function add() {
+        if (!canAdd) return;
+        dispatch(languageAdded({ name: trimmed, level }));
+        setName("");
+    }
+
+    return (
+        <Panel>
+            <PanelHeader>
+                <PanelTitle>Languages</PanelTitle>
+            </PanelHeader>
+            <PanelBody className="flex flex-col gap-3 py-5">
+                <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+                    Used when a posting requires a language. Never written into the resume.
+                </p>
+
+                {languages.map((language, i) => (
+                    <div key={language.name} className="flex flex-wrap items-center gap-3">
+                        <span className="min-w-[120px] grow text-[14px]">{language.name}</span>
+                        <Select
+                            aria-label={`${language.name} level`}
+                            className="h-9 w-[170px] text-[13px]"
+                            value={language.level}
+                            onChange={(e) =>
+                                dispatch(languageLevelChanged({ index: i, level: e.target.value }))
+                            }
+                        >
+                            {LEVELS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </Select>
+                        <button
+                            type="button"
+                            aria-label={`Remove ${language.name}`}
+                            onClick={() => dispatch(languageRemoved(i))}
+                            className="grid size-9 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                        >
+                            <X className="size-[14px]" />
+                        </button>
+                    </div>
+                ))}
+
+                <div className="flex flex-wrap items-center gap-3">
+                    <Input
+                        className="h-9 min-w-[160px] grow text-[13px]"
+                        placeholder="Add a language, e.g. German"
+                        maxLength={40}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        onKeyDown={(e) => {
+                            // Enter would submit the whole personal-details form.
+                            if (e.key === "Enter") {
+                                e.preventDefault();
+                                add();
+                            }
+                        }}
+                    />
+                    <Select
+                        aria-label="Level"
+                        className="h-9 w-[170px] text-[13px]"
+                        value={level}
+                        onChange={(e) => setLevel(e.target.value)}
+                    >
+                        {LEVELS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </Select>
+                    <Button type="button" size="sm" variant="outline" onClick={add} disabled={!canAdd}>
+                        <Plus />
+                        Add
+                    </Button>
+                </div>
+                {taken ? <p className="text-[12px] text-risk-ink">{trimmed} is already listed.</p> : null}
+            </PanelBody>
+        </Panel>
     );
 }
 

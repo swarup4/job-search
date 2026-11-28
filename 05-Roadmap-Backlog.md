@@ -1757,8 +1757,12 @@ added to a resume without your approval.
   checked by the same evidence rule as matching. Its own budget row
 
 **UI**
-- ⬜ `P17-13` My Details: languages. Settings → Search targets: work authorization and
-  deal-breakers
+- ✅ `P17-13` My Details: languages. Settings → Search targets: work authorization and
+  deal-breakers. *Built 2026-11-28. Search targets gains an Eligibility group: citizenship and
+  "can work without sponsorship in" (token inputs with the location suggestions), a security
+  clearance choice of "I hold one" / "I don't" / unset, and deal-breakers. My Details gains a
+  Languages panel inside the personal-details form, saved by its one Save. The dashboard
+  builds; not yet clicked through in a browser*
 - ⬜ `P17-14` Gated jobs show their gate reason (eligibility, language, deal-breaker). Builds on
   `P15-04`. Cards show a deadline badge when one is stored
 - ⬜ `P17-15` Applications: change stage after submitting, see the history, open the archived
