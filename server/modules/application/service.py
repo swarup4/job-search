@@ -174,6 +174,7 @@ def _your_match(user_id: PydanticObjectId, job_field: str) -> list[dict[str, obj
                             "score": 1,
                             "reviewState": "$review.state",
                             "risk": {"$arrayElemAt": ["$risks.title", 0]},
+                            "gate": 1,
                         }
                     },
                 ],
@@ -194,6 +195,8 @@ def _card(
         location=job["location"],
         source=job["source"],
         discoveredAt=job["discoveredAt"],
+        deadlineAt=job.get("deadlineAt"),
+        expiredAt=job.get("expiredAt"),
         **(match or {}),
         texPath=application.get("texPath"),
         stagedAt=application.get("stagedAt"),
@@ -418,6 +421,8 @@ async def shortlisted_jobs(user_id: PydanticObjectId) -> list[ShortlistRow]:
                                 "riskCount": {"$size": "$risks"},
                                 "presentCount": {"$size": "$present"},
                                 "missingCount": {"$size": "$missing"},
+                                "gate": 1,
+                                "risk": {"$arrayElemAt": ["$risks.title", 0]},
                             }
                         },
                     ],
@@ -448,6 +453,8 @@ _SHORTLIST_JOB_FIELDS = (
     "salaryText",
     "postedAt",
     "discoveredAt",
+    "deadlineAt",
+    "expiredAt",
 )
 
 

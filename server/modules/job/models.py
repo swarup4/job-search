@@ -188,6 +188,8 @@ class DetailMatch(BaseModel):
     review: DetailReview
     modelName: str | None = None
     scoredAt: datetime
+    # Set when the job failed a gate and was never compared; the reason is its one risk.
+    gate: str | None = None
 
 
 class JobDetailRead(BaseModel):
@@ -284,6 +286,9 @@ class JobSearchHit(BaseModel):
     presentCount: int = 0
     missingCount: int = 0
     shortlisted: bool = False
+    gate: str | None = None
+    # The first risk's title, which for a gated job is why it was set aside.
+    risk: str | None = None
 
 
 class ExpiryCandidate(BaseModel):

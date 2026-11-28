@@ -330,6 +330,8 @@ def _hit(row: dict[str, Any]) -> JobSearchHit:
         presentCount=len(match["present"]) if match else 0,
         missingCount=len(match["missing"]) if match else 0,
         shortlisted=application is not None and application["status"] != "withdrawn",
+        gate=match.get("gate") if match else None,
+        risk=match["risks"][0]["title"] if match and match["risks"] else None,
     )
 
 

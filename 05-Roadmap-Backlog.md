@@ -1772,8 +1772,16 @@ added to a resume without your approval.
   clearance choice of "I hold one" / "I don't" / unset, and deal-breakers. My Details gains a
   Languages panel inside the personal-details form, saved by its one Save. The dashboard
   builds; not yet clicked through in a browser*
-- ⬜ `P17-14` Gated jobs show their gate reason (eligibility, language, deal-breaker). Builds on
-  `P15-04`. Cards show a deadline badge when one is stored
+- ✅ `P17-14` Gated jobs show their gate reason (eligibility, language, deal-breaker). Builds on
+  `P15-04`. Cards show a deadline badge when one is stored. *Built 2026-11-28. Board cards,
+  Search, Shortlist and match details now carry `gate` (and the reason, the match's one risk),
+  plus the job's `deadlineAt` and `expiredAt`. A gated job shows "Set aside" instead of a 0%
+  ring, with the reason, and offers no keyword review; its details page links to Search
+  targets. `component/JobStatus.jsx` adds the deadline badge (amber inside 7 days, struck
+  through once passed) and "No longer listed". Fixed on the way: a gated match was written
+  with its keyword review pending, so it counted toward the Applications badge and the review
+  banner opened it; it is now written skipped. Gated matches stored before this stay pending
+  until re-scored. 4 server tests; the dashboard builds, not yet clicked through*
 - ⬜ `P17-15` Applications: change stage after submitting, see the history, open the archived
   resume and posting
 - ⬜ `P17-16` **Insights screen:** funnel, response rate by source, days in stage, the quiet

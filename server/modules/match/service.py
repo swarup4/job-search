@@ -42,6 +42,11 @@ async def write_match(user_id: PydanticObjectId, payload: MatchWrite) -> Match:
         match.review = KeywordReview()
         match.scoredAt = datetime.now(UTC)
 
+    if payload.gate:
+        # A gated job was never compared, so it has no keywords to choose. Left pending,
+        # it would count as waiting on the user and the review banner would open it.
+        match.review = KeywordReview(state=ReviewState.SKIPPED)
+
     await match.save()
     return match
 

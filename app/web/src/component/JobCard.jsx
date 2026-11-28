@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, Clock, FileText, MapPin } from "lucide-react";
 import { MatchScore } from "@/component/MatchScore";
+import { DeadlineBadge, ExpiredBadge, SetAside } from "@/component/JobStatus";
 import { Signal } from "@/component/Signal";
 import { Tooltip } from "@/component/ui/tooltip";
 import { ROUTES } from "@/routes";
@@ -20,7 +21,11 @@ export function JobCard({ card, from = "board" }) {
                         </Tooltip>
                         <p className="mt-1 truncate text-[12.5px] text-muted-foreground">{card.company}</p>
                     </div>
-                    {card.match == null || card.scored === false ? null : <MatchScore value={card.match} size="sm" />}
+                    {card.gate ? (
+                        <SetAside />
+                    ) : card.match == null || card.scored === false ? null : (
+                        <MatchScore value={card.match} size="sm" />
+                    )}
                 </div>
     
                 {card.meta ? (
@@ -41,6 +46,13 @@ export function JobCard({ card, from = "board" }) {
                 {card.flag ? <div className="mt-3">
                     <Signal kind={card.flag.kind}>{card.flag.text}</Signal>
                 </div> : null}
+
+                {card.deadlineAt || card.expiredAt ? (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                        <ExpiredBadge expiredAt={card.expiredAt} />
+                        {card.expiredAt ? null : <DeadlineBadge deadlineAt={card.deadlineAt} />}
+                    </div>
+                ) : null}
     
                 {card.file ? (
                     <div className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-secondary px-2 py-1 font-mono text-[11px] text-muted-foreground">

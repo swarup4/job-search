@@ -8,6 +8,7 @@ import {
     Hash, Laptop, Loader2, MapPin, Sparkles, Users, Wallet,
 } from "lucide-react";
 import { MatchScore } from "@/component/MatchScore";
+import { ExpiredBadge, SetAside } from "@/component/JobStatus";
 import { Signal } from "@/component/Signal";
 import { Badge } from "@/component/ui/badge";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
@@ -107,6 +108,8 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
     const html = useMemo(() => (description?.jdText ? renderMarkdown(description.jdText) : ""), [description]);
     const analyzing = analysis.running && analysis.run?.jobIds.includes(jobId);
     const pending = match?.review?.state === "pending";
+    // Set aside by a gate before any comparison: no score, no keywords to choose.
+    const gated = Boolean(match?.gate);
     const host = hostOf(job.listingUrl ?? description?.url);
 
     return (
@@ -122,6 +125,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                         <h1 className="text-[26px] font-semibold leading-tight tracking-tight">{job.title}</h1>
                         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                             <p className="text-[15px] text-muted-foreground">{job.company}</p>
+                            <ExpiredBadge expiredAt={job.expiredAt} />
                             {job.jobType ? <Badge variant="soft">{JOB_TYPE[job.jobType]}</Badge> : null}
                             <Badge variant="source">{SOURCE[job.source] ?? job.source}</Badge>
                         </div>
@@ -137,19 +141,21 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                     </div>
 
                     <div className="flex shrink-0 flex-col items-center gap-3">
-                        {match ? (
+                        {gated ? (
+                            <SetAside size="lg" />
+                        ) : match ? (
                             <MatchScore value={match.score} size="lg" />
                         ) : (
                             <Tooltip content="Not compared with your resume yet" align="end">
                                 <MatchScore value={null} size="lg" />
                             </Tooltip>
                         )}
-                        <span className="text-[12px] text-muted-foreground">match</span>
+                        <span className="text-[12px] text-muted-foreground">{gated ? "not compared" : "match"}</span>
                     </div>
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
-                    {match ? (
+                    {gated ? null : match ? (
                         <Link href={ROUTES.keywords(jobId, from)} className={buttonVariants()}>
                             Review keywords
                             <ArrowRight />
@@ -240,7 +246,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                         <PanelHeader>
                             <PanelTitle>What the match agent found</PanelTitle>
                             <span className="grow" />
-                            {match ? (
+                            {match && !gated ? (
                                 <Link
                                     href={ROUTES.keywords(jobId, from)}
                                     className="text-[13px] font-medium text-primary hover:underline"
@@ -250,7 +256,9 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             ) : null}
                         </PanelHeader>
                         <PanelBody className="flex flex-col gap-5">
-                            {match ? (
+                            {gated ? (
+                                <SetAsideReason match={match} />
+                            ) : match ? (
                                 <MatchFindings match={match} />
                             ) : (
                                 <p className="text-[13.5px] leading-relaxed text-muted-foreground">
@@ -294,11 +302,17 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                         <PanelHeader><PanelTitle>Next step</PanelTitle></PanelHeader>
                         <PanelBody className="flex flex-col gap-3">
                             <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-                                {match
+                                {gated
+                                    ? "This job was set aside before scoring, so there are no keywords to choose. If the reason is wrong, change your search targets in Settings."
+                                    : match
                                     ? "Selecting keywords is the only way a resume gets tailored for this job. Nothing is written without your explicit choice."
                                     : "Analyze the job first: it is compared with your resume, and the keywords it is missing become yours to choose from."}
                             </p>
-                            {match ? (
+                            {gated ? (
+                                <Link href={ROUTES.settings} className={cn(buttonVariants({ variant: "outline" }), "w-full")}>
+                                    Open search targets
+                                </Link>
+                            ) : match ? (
                                 <Link href={ROUTES.keywords(jobId, from)} className={cn(buttonVariants(), "w-full")}>
                                     {pending
                                         ? `Review ${match.missing.length} missing keywords`
@@ -312,6 +326,19 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                 </div>
             </div>
         </>
+    );
+}
+
+/** Why a gated job was never compared: the gate's one risk, in full. */
+function SetAsideReason({ match }) {
+    const reason = match.risks[0];
+    return (
+        <div className="flex flex-col gap-2.5">
+            <Signal kind="risk" className="self-start">{reason?.title ?? "Set aside before scoring"}</Signal>
+            {reason?.detail ? (
+                <p className="text-[13.5px] leading-relaxed text-muted-foreground">{reason.detail}</p>
+            ) : null}
+        </div>
     );
 }
 

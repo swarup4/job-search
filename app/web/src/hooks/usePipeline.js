@@ -89,7 +89,9 @@ export function usePipeline() {
  */
 function toCard(key, card) {
     let flag = null;
-    if (card.reviewState === "pending") flag = { kind: "attention", text: "Keywords await you" };
+    // A gated job's one risk is why it was set aside; it has no keywords to choose.
+    if (card.gate) flag = { kind: "risk", text: card.risk ?? "Set aside" };
+    else if (card.reviewState === "pending") flag = { kind: "attention", text: "Keywords await you" };
     else if (card.risk) flag = { kind: "risk", text: card.risk };
 
     const when =
@@ -107,6 +109,9 @@ function toCard(key, card) {
         // 0 until the job has been compared with your resume; `scored` says which.
         match: card.score ?? 0,
         scored: card.score != null,
+        gate: card.gate ?? null,
+        deadlineAt: card.deadlineAt ?? null,
+        expiredAt: card.expiredAt ?? null,
         meta,
         flag,
         file: key === "staged" ? fileName(card.texPath) : null,

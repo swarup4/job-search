@@ -275,8 +275,11 @@ class BoardCard(BaseModel):
     # Your match, null until you analyze the job.
     score: int | None = None
     reviewState: str | None = None
-    # The first risk's title — a card has room for one.
+    # The first risk's title — a card has room for one. For a gated job, the reason.
     risk: str | None = None
+    gate: str | None = None
+    deadlineAt: datetime | None = None
+    expiredAt: datetime | None = None
     # From your application, null in New.
     texPath: str | None = None
     stagedAt: datetime | None = None
@@ -328,6 +331,11 @@ class ShortlistRow(BaseModel):
     riskCount: int = 0
     presentCount: int = 0
     missingCount: int = 0
+    gate: str | None = None
+    # The first risk's title, which for a gated job is why it was set aside.
+    risk: str | None = None
+    deadlineAt: datetime | None = None
+    expiredAt: datetime | None = None
 
 
 class TrackerRow(BaseModel):
