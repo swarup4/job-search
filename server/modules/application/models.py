@@ -402,6 +402,41 @@ class SubmittedRecord(BaseModel):
     postingText: str | None = None
 
 
+class FunnelStep(BaseModel):
+    stage: str
+    # Applications that ever reached this stage, not only the ones sitting in it now.
+    count: int
+
+
+class SourceRate(BaseModel):
+    source: str
+    submitted: int
+    # Got any answer: viewed, screening, interview, offer or rejected.
+    responded: int
+    rate: float | None = None
+
+
+class QuietApplication(BaseModel):
+    id: PydanticObjectId
+    jobId: PydanticObjectId
+    title: str
+    company: str
+    status: ApplicationStatus
+    daysQuiet: int
+
+
+class Insights(BaseModel):
+    """Where your applications go, and where they stall. Counted from your own rows."""
+
+    funnel: list[FunnelStep]
+    responseBySource: list[SourceRate]
+    # Median days an application stayed in each stage before its next move. Null for a
+    # stage nothing has left yet.
+    medianDays: dict[str, float | None]
+    quiet: list[QuietApplication]
+    quietAfterDays: int
+
+
 class Tracker(BaseModel):
     """The Applications screen, in the order an application moves: shortlisted (being
     prepared), staged (waiting on your submit), and submitted — each newest first."""

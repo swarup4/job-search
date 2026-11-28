@@ -16,6 +16,7 @@ from modules.application.models import (
     ApplicationStatus,
     Board,
     BoardCard,
+    Insights,
     ShortlistRow,
     StatusTransition,
     SubmittedRecord,
@@ -88,6 +89,12 @@ async def record_fill(
     application_id: PydanticObjectId, payload: ApplicationFill, user_id: CurrentUser
 ) -> Application:
     return await service.record_fill(user_id, application_id, payload)
+
+
+@router.get("/insights", response_model=Insights)
+async def insights(user_id: CurrentUser) -> Insights:
+    """Your funnel, response rate by source, days per stage and quiet applications."""
+    return await service.insights(user_id)
 
 
 @router.get("/submitted/{application_id}", response_model=SubmittedRecord)

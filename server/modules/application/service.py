@@ -1,5 +1,7 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
+from statistics import median
 from typing import Any
 
 from beanie import PydanticObjectId
@@ -18,7 +20,11 @@ from modules.application.models import (
     BoardCard,
     BoardColumn,
     BoardCounts,
+    FunnelStep,
+    Insights,
+    QuietApplication,
     ShortlistRow,
+    SourceRate,
     StageChange,
     StatusTransition,
     SubmittedRecord,
@@ -584,6 +590,116 @@ def _tracker_row(row: dict[str, Any]) -> TrackerRow:
             1 for answer in row.get("screeningAnswers", []) if not answer.get("answer")
         ),
     )
+
+
+# The funnel's stages, in order. Viewed counts as screening: both are the employer's
+# first sign of life. An application counts at every stage up to the furthest it reached.
+FUNNEL = ("shortlisted", "staged", "applied", "screening", "interview", "offer")
+_STAGE_OF = {"viewed": "screening"}
+RESPONSES = {
+    ApplicationStatus.VIEWED,
+    ApplicationStatus.SCREENING,
+    ApplicationStatus.INTERVIEW,
+    ApplicationStatus.OFFER,
+    ApplicationStatus.REJECTED,
+}
+QUIET_AFTER_DAYS = 10
+
+
+async def insights(
+    user_id: PydanticObjectId, now: datetime | None = None, quiet_after: int = QUIET_AFTER_DAYS
+) -> Insights:
+    """The funnel, response rate by source, median days per stage and the applications
+    gone quiet, from one read of your applications joined to their jobs."""
+    moment = now or datetime.now(UTC)
+    rows = await Application.aggregate(
+        [
+            {"$match": {"userId": user_id}},
+            {
+                "$lookup": {
+                    "from": "jobs",
+                    "localField": "jobId",
+                    "foreignField": "_id",
+                    "as": "job",
+                    "pipeline": [{"$project": {"title": 1, "company": 1, "source": 1}}],
+                }
+            },
+            {"$unwind": "$job"},
+        ]
+    ).to_list()
+
+    reached = dict.fromkeys(FUNNEL, 0)
+    by_source: dict[str, list[int]] = {}
+    days: dict[str, list[float]] = {stage: [] for stage in FUNNEL}
+    quiet: list[QuietApplication] = []
+
+    for row in rows:
+        timeline = _timeline(row)
+        furthest = max(
+            (FUNNEL.index(stage) for stage, _ in timeline if stage in FUNNEL), default=-1
+        )
+        for stage in FUNNEL[: furthest + 1]:
+            reached[stage] += 1
+        for (stage, start), (_, end) in pairwise(timeline):
+            if stage in days:
+                days[stage].append((end - start).total_seconds() / 86_400)
+
+        if row.get("submittedAt") is None:
+            continue
+        responded = any(
+            ApplicationStatus(entry["status"]) in RESPONSES for entry in row.get("history", [])
+        )
+        counts = by_source.setdefault(row["job"]["source"], [0, 0])
+        counts[0] += 1
+        counts[1] += int(responded)
+
+        status = ApplicationStatus(row["status"])
+        last = _utc(row.get("lastActivityAt") or row["submittedAt"])
+        idle = (moment - last).days
+        if status not in CLOSED and idle >= quiet_after:
+            quiet.append(
+                QuietApplication(
+                    id=row["_id"],
+                    jobId=row["jobId"],
+                    title=row["job"]["title"],
+                    company=row["job"]["company"],
+                    status=status,
+                    daysQuiet=idle,
+                )
+            )
+
+    return Insights(
+        funnel=[FunnelStep(stage=stage, count=reached[stage]) for stage in FUNNEL],
+        responseBySource=[
+            SourceRate(
+                source=source,
+                submitted=submitted,
+                responded=responded,
+                rate=round(responded / submitted, 3) if submitted else None,
+            )
+            for source, (submitted, responded) in sorted(by_source.items())
+        ],
+        medianDays={
+            stage: round(median(spans), 1) if spans else None for stage, spans in days.items()
+        },
+        quiet=sorted(quiet, key=lambda row: row.daysQuiet, reverse=True),
+        quietAfterDays=quiet_after,
+    )
+
+
+def _timeline(row: dict[str, Any]) -> list[tuple[str, datetime]]:
+    """(stage, when it began), oldest first, from the row's dates and its history."""
+    events = [("shortlisted", _utc(row.get("shortlistedAt")))]
+    if row.get("stagedAt"):
+        events.append(("staged", _utc(row["stagedAt"])))
+    history = row.get("history", [])
+    # A row submitted before history existed has its submit date and nothing else.
+    if row.get("submittedAt") and not any(entry["status"] == "applied" for entry in history):
+        events.append(("applied", _utc(row["submittedAt"])))
+    events.extend(
+        (_STAGE_OF.get(entry["status"], entry["status"]), _utc(entry["at"])) for entry in history
+    )
+    return sorted(events, key=lambda event: event[1])
 
 
 def _utc(moment: datetime | None) -> datetime:

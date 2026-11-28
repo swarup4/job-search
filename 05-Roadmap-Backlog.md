@@ -1752,9 +1752,14 @@ added to a resume without your approval.
   newest tailored resume (id and version, since versions are never rewritten) and copies the
   posting text; `GET /application/submitted/{id}` returns both. Offer, rejected, withdrawn and
   no response clear the follow-up date. The tracker rows carry the history. 6 tests*
-- ⬜ `P17-08` **Analytics endpoint.** Per user: the funnel by stage, response rate by source,
+- ✅ `P17-08` **Analytics endpoint.** Per user: the funnel by stage, response rate by source,
   median days in each stage, and applications with no change for 10+ days. Aggregated in MongoDB,
-  no model
+  no model. *Built 2026-11-28 as
+  `GET /application/insights`: one aggregation joins your applications to their jobs, and
+  the arithmetic runs in Python. The funnel counts an application at every stage up to the
+  furthest it reached (viewed counts as screening); a reply is viewed, screening, interview,
+  offer or rejected; median days run from shortlist, stage, submit and history dates to the
+  next move; quiet means open, submitted and unchanged for 10+ days. 5 tests*
 - ⬜ `P17-09` **Skill-gap endpoint.** Missing keywords counted across all your scored jobs, with
   how many of your shortlisted jobs ask for each. No model; reads `matches`
 
