@@ -1729,7 +1729,10 @@ added to a resume without your approval.
   (true, false or unset). Country names are saved in the server's canonical spelling, and a
   name that is no country is refused. `dealBreakers` added the same day: up to 20 phrases of
   at most 60 characters, trimmed, repeats dropped ignoring case. 6 tests in all*
-- ⬜ `P17-06` Profile gains `languages` (name, level). Indexed for retrieval like skills
+- ✅ `P17-06` Profile gains `languages` (name, level). Indexed for retrieval like skills.
+  *Built 2026-11-28 on the `profile` document: a level of basic, conversational,
+  professional, fluent or native; at most 20; replaced whole on update, like `links`. Each
+  is one `language` chunk, "English (fluent)". 5 tests*
 - ⬜ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
   interview rounds, offer, rejected, withdrawn, no response. Each change is stored with its date
   and an optional note. On submit, the application keeps the tailored resume version and the posting
