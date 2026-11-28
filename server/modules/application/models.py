@@ -66,6 +66,39 @@ class StageChange(BaseModel):
     round: int | None = Field(default=None, ge=1, le=20)
 
 
+class PrepStory(BaseModel):
+    requirement: str = Field(max_length=80)
+    situation: str = Field(max_length=200)
+    action: str = Field(max_length=300)
+    result: str = Field(max_length=200)
+    # The profile line the story rests on, checked against the profile by the AI tier.
+    evidence: str = Field(max_length=400)
+
+
+class PrepGap(BaseModel):
+    requirement: str = Field(max_length=80)
+    answer: str = Field(max_length=300)
+
+
+class InterviewPrepWrite(BaseModel):
+    """An interview prep pack, written by the AI tier."""
+
+    questions: list[str] = Field(default_factory=list, max_length=8)
+    stories: list[PrepStory] = Field(default_factory=list, max_length=6)
+    gaps: list[PrepGap] = Field(default_factory=list, max_length=6)
+    modelName: str = Field(min_length=1, max_length=200)
+    promptVersion: int = Field(ge=1)
+
+
+class InterviewPrep(BaseModel):
+    questions: list[str] = Field(default_factory=list)
+    stories: list[PrepStory] = Field(default_factory=list)
+    gaps: list[PrepGap] = Field(default_factory=list)
+    modelName: str
+    promptVersion: int
+    builtAt: datetime
+
+
 class Application(Document):
     """Where one user stands with one job. `jobs` is shared, so this row — created on
     shortlist, or by tailoring a job never shortlisted — is the only per-user record."""
@@ -101,6 +134,7 @@ class Application(Document):
     submittedResumeId: PydanticObjectId | None = None
     submittedResumeVersion: int | None = None
     submittedPostingText: str | None = None
+    interviewPrep: InterviewPrep | None = None
 
     class Settings:
         name = "applications"

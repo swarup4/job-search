@@ -22,6 +22,8 @@ from modules.application.models import (
     BoardCounts,
     FunnelStep,
     Insights,
+    InterviewPrep,
+    InterviewPrepWrite,
     QuietApplication,
     ShortlistRow,
     SourceRate,
@@ -377,6 +379,29 @@ async def submitted_record(
         resumeTex=tex,
         postingText=application.submittedPostingText,
     )
+
+
+async def store_prep(
+    user_id: PydanticObjectId, job_id: PydanticObjectId, payload: InterviewPrepWrite
+) -> InterviewPrep:
+    application = await _application_for_job(user_id, job_id)
+    application.interviewPrep = InterviewPrep(**payload.model_dump(), builtAt=datetime.now(UTC))
+    await application.save()
+    return application.interviewPrep
+
+
+async def get_prep(user_id: PydanticObjectId, job_id: PydanticObjectId) -> InterviewPrep:
+    prep = (await _application_for_job(user_id, job_id)).interviewPrep
+    if prep is None:
+        raise NotFound(f"no interview prep for job {job_id} yet")
+    return prep
+
+
+async def _application_for_job(user_id: PydanticObjectId, job_id: PydanticObjectId) -> Application:
+    application = await get_for_job(user_id, job_id)
+    if application is None:
+        raise NotFound(f"you have no application for job {job_id}")
+    return application
 
 
 async def due_for_follow_up(

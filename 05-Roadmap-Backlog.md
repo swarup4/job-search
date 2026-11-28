@@ -1519,6 +1519,7 @@ rest. They are starting values, replaced by measured ones after `P10-11`.
 | Reserved for a retry | 650 | enforced |
 | Candidate block (skill inventory and profile digest) | 3,000 | enforced: `inventory.render_candidate` |
 | Posting text, after cleaning | 3,000 | enforced: `cleaning.clean_posting` |
+| Interview prep reply (`P17-12`) | 3,072 | enforced: `interview.PREP_REPLY_TOKENS`, and `test_the_interview_prompt_fits_at_its_largest` |
 | Tool definitions in any call | 1,600 (10%) | parked with the chat: no call has tools. Pinned in `config/llm.py` |
 | One tool result | 1,000, paged beyond that | parked with the chat |
 
@@ -1774,10 +1775,19 @@ added to a resume without your approval.
   is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
   offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never
   offered
-- ⬜ `P17-12` **Interview prep pack**, one model call per application. From the brief, the
+- ✅ `P17-12` **Interview prep pack**, one model call per application. From the brief, the
   resume version you sent and retrieved profile chunks: likely questions, a STAR outline for each
   requirement, and an honest answer for each gap. Every story cites the profile line it rests on,
-  checked by the same evidence rule as matching. Its own budget row
+  checked by the same evidence rule as matching. Its own budget row. *Built 2026-11-29 in
+  `agents/interview.py`, called by `POST /api/interview/{jobId}` on the AI tier and stored on
+  your application (`PUT`/`GET /application/prep/{jobId}`). One call sees the candidate block
+  scoring uses, the job, and the match's present and missing requirements, and returns up to 6
+  questions, 5 STAR outlines and 4 gap answers. A story is kept only when its requirement is
+  one the job states and its quote is in the profile verbatim; a gap only when the match
+  reported it missing. **Deviation:** it reads the profile and its inventory, not the resume
+  `.tex` you sent, because a story must cite a profile line and the `.tex` would take the
+  candidate block's whole budget. Refused for an unscored or set-aside job. 3 server tests,
+  5 AI tests*
 
 **UI**
 - ✅ `P17-13` My Details: languages. Settings → Search targets: work authorization and

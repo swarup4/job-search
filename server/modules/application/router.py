@@ -17,6 +17,8 @@ from modules.application.models import (
     Board,
     BoardCard,
     Insights,
+    InterviewPrep,
+    InterviewPrepWrite,
     ShortlistRow,
     StatusTransition,
     SubmittedRecord,
@@ -89,6 +91,19 @@ async def record_fill(
     application_id: PydanticObjectId, payload: ApplicationFill, user_id: CurrentUser
 ) -> Application:
     return await service.record_fill(user_id, application_id, payload)
+
+
+@router.put("/prep/{job_id}", response_model=InterviewPrep)
+async def store_prep(
+    job_id: PydanticObjectId, payload: InterviewPrepWrite, user_id: CurrentUser
+) -> InterviewPrep:
+    """Written by the AI tier: the interview prep pack for your application to a job."""
+    return await service.store_prep(user_id, job_id, payload)
+
+
+@router.get("/prep/{job_id}", response_model=InterviewPrep)
+async def get_prep(job_id: PydanticObjectId, user_id: CurrentUser) -> InterviewPrep:
+    return await service.get_prep(user_id, job_id)
 
 
 @router.get("/insights", response_model=Insights)

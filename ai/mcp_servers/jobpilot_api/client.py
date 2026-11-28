@@ -279,6 +279,11 @@ async def write_match(payload: dict[str, Any]) -> dict[str, Any]:
     return await _request("POST", "/match/writeMatch", json=payload)
 
 
+async def store_prep(job_id: str, pack: dict[str, Any]) -> dict[str, Any]:
+    """The interview prep pack, stored on the caller's application to the job."""
+    return await _request("PUT", f"/application/prep/{job_id}", json=pack)
+
+
 async def get_base_resume() -> dict[str, Any]:
     return await _request("GET", "/resume/base")
 
