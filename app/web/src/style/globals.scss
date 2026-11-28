@@ -205,10 +205,12 @@ h1, h2, h3, h4, h5 {
 $statuses: (
   "applied":   (bg: var(--secondary),    fg: var(--muted-foreground)),
   "viewed":    (bg: var(--primary-tint), fg: var(--accent-foreground)),
+  "screening": (bg: var(--primary-tint), fg: var(--accent-foreground)),
   "interview": (bg: var(--attention),    fg: var(--attention-ink)),
   "offer":     (bg: var(--primary),      fg: var(--primary-foreground)),
   "rejected":  (bg: var(--risk),         fg: var(--risk-ink)),
   "withdrawn": (bg: var(--secondary),    fg: var(--muted-foreground)),
+  "no_response": (bg: var(--secondary),  fg: var(--muted-foreground)),
 );
 
 $ring-sizes: (

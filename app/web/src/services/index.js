@@ -19,6 +19,7 @@ export {
     getBoard,
     getBoardColumn,
     getShortlist,
+    getSubmittedRecord,
     getTracker,
     setApplicationStatus,
     setShortlisted,

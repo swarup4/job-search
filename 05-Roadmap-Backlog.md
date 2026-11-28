@@ -1788,8 +1788,12 @@ added to a resume without your approval.
   with its keyword review pending, so it counted toward the Applications badge and the review
   banner opened it; it is now written skipped. Gated matches stored before this stay pending
   until re-scored. 4 server tests; the dashboard builds, not yet clicked through*
-- ⬜ `P17-15` Applications: change stage after submitting, see the history, open the archived
-  resume and posting
+- ✅ `P17-15` Applications: change stage after submitting, see the history, open the archived
+  resume and posting. *Built 2026-11-28 in `component/ApplicationOutcome.jsx`. Each submitted
+  row gets Update (status, an interview round, a note), History (expands the dated moves under
+  the row) and What you sent (the pinned resume `.tex` and the posting as submitted). The
+  resume column shows the version sent; "No response" dims a row like rejected. The dashboard
+  builds; not yet clicked through*
 - ⬜ `P17-16` **Insights screen:** funnel, response rate by source, days in stage, the quiet
   applications list, and the skill-gap list from `P17-09`
 - ⬜ `P17-17` Interview prep tab on Job details for applications at screening or later

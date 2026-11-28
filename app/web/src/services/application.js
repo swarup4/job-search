@@ -50,10 +50,16 @@ export function setShortlisted(jobId, shortlisted) {
  * it. That is the FR-5.3 gate: the user submitted the form themselves, and this
  * call only records that they did. Nothing here submits anything.
  */
-export function setApplicationStatus(applicationId, status, { note, confirmedByUser = false } = {}) {
+export function setApplicationStatus(applicationId, status, { note, round, confirmedByUser = false } = {}) {
     return axiosInstance.patch(`/application/status/${applicationId}`, {
         status,
         note,
+        round,
         confirmedByUser: confirmedByUser,
     });
+}
+
+/** GET /application/submitted/{id} — the resume and posting as they were when you submitted. */
+export function getSubmittedRecord(applicationId) {
+    return axiosInstance.get(`/application/submitted/${applicationId}`);
 }
