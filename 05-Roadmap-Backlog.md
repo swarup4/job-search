@@ -1719,12 +1719,13 @@ added to a resume without your approval.
   and Search by default; shortlisted and applied ones keep their row
 
 **API**
-- 🟡 `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need
+- ✅ `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need
   sponsorship) and `dealBreakers`. Unsaved accounts read back empty lists, which gate nothing.
   *Work authorization built 2026-11-28 with `P17-01`, as three flat fields: `citizenships`,
   `workCountries` (sponsorship is needed anywhere not listed) and `securityClearance`
   (true, false or unset). Country names are saved in the server's canonical spelling, and a
-  name that is no country is refused. `dealBreakers` is still open (`P17-03`)*
+  name that is no country is refused. `dealBreakers` added the same day: up to 20 phrases of
+  at most 60 characters, trimmed, repeats dropped ignoring case. 6 tests in all*
 - ⬜ `P17-06` Profile gains `languages` (name, level). Indexed for retrieval like skills
 - ⬜ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
   interview rounds, offer, rejected, withdrawn, no response. Each change is stored with its date

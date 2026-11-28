@@ -17,6 +17,7 @@ DEFAULT_LOCATIONS = ["India"]
 MAX_TERMS = 30
 MAX_TERM_CHARS = 60
 MAX_COUNTRIES = 20
+MAX_DEAL_BREAKERS = 20
 
 
 def _clean(terms: list[str]) -> list[str]:
@@ -66,6 +67,17 @@ class PreferenceFields(BaseModel):
     citizenships: list[str] = Field(default_factory=list, max_length=MAX_COUNTRIES)
     workCountries: list[str] = Field(default_factory=list, max_length=MAX_COUNTRIES)
     securityClearance: bool | None = None
+    # Phrases that rule a posting out wherever its text says them, e.g. "on-call".
+    # Matched in code as whole words against the cleaned posting; empty gates nothing.
+    dealBreakers: list[str] = Field(default_factory=list, max_length=MAX_DEAL_BREAKERS)
+
+    @field_validator("dealBreakers")
+    @classmethod
+    def tidy_deal_breakers(cls, terms: list[str]) -> list[str]:
+        cleaned = _clean(terms)
+        if any(len(term) > MAX_TERM_CHARS for term in cleaned):
+            raise ValueError(f"an entry is longer than {MAX_TERM_CHARS} characters")
+        return cleaned
 
     @field_validator("citizenships", "workCountries")
     @classmethod
@@ -101,6 +113,7 @@ class Preference(Document):
     citizenships: list[str] = Field(default_factory=list)
     workCountries: list[str] = Field(default_factory=list)
     securityClearance: bool | None = None
+    dealBreakers: list[str] = Field(default_factory=list)
     createdAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
     # Null until the first save, which is how the screen tells defaults from choices.
     updatedAt: datetime | None = None
@@ -124,4 +137,5 @@ class PreferenceRead(BaseModel):
     citizenships: list[str] = Field(default_factory=list)
     workCountries: list[str] = Field(default_factory=list)
     securityClearance: bool | None = None
+    dealBreakers: list[str] = Field(default_factory=list)
     updatedAt: datetime | None = None
