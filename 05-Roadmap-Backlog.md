@@ -1760,8 +1760,11 @@ added to a resume without your approval.
   furthest it reached (viewed counts as screening); a reply is viewed, screening, interview,
   offer or rejected; median days run from shortlist, stage, submit and history dates to the
   next move; quiet means open, submitted and unchanged for 10+ days. 5 tests*
-- ⬜ `P17-09` **Skill-gap endpoint.** Missing keywords counted across all your scored jobs, with
-  how many of your shortlisted jobs ask for each. No model; reads `matches`
+- ✅ `P17-09` **Skill-gap endpoint.** Missing keywords counted across all your scored jobs, with
+  how many of your shortlisted jobs ask for each. No model; reads `matches`. *Built 2026-11-28 as
+  `GET /match/skillGaps?limit=`: one aggregation over your matches, counting each missing key
+  by jobs, by jobs you shortlisted or took further, and by near misses (a gap you may already
+  cover in other words). Gated matches are left out. 3 tests*
 
 **AI tier — resume and interviews**
 - ⬜ `P17-10` **Layout check on the tailored PDF.** Extends `P15-05`: the page count matches the

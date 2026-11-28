@@ -11,6 +11,8 @@ from modules.match.models import (
     MatchWrite,
     PendingCounts,
     ReviewState,
+    SkillGap,
+    SkillGaps,
     UnscoredJobs,
 )
 from modules.preference import get_preference
@@ -101,4 +103,49 @@ async def unscored(user_id: PydanticObjectId, limit: int, relevant: bool = False
     return UnscoredJobs(
         total=await count_jobs(exclude=scored, targets=targets),
         jobs=[JobRead.model_validate(job, from_attributes=True) for job in jobs],
+    )
+
+
+async def skill_gaps(user_id: PydanticObjectId, limit: int) -> SkillGaps:
+    """Every Missing keyword across your scored jobs, counted by key. Gated matches are
+    left out: they were never compared, so they have no Missing list to count."""
+    scored = {"userId": user_id, "gate": None}
+    rows = await Match.aggregate(
+        [
+            {"$match": scored},
+            {
+                "$lookup": {
+                    "from": "applications",
+                    "localField": "jobId",
+                    "foreignField": "jobId",
+                    "as": "application",
+                    "pipeline": [
+                        {"$match": {"userId": user_id, "status": {"$ne": "withdrawn"}}},
+                        {"$project": {"_id": 1}},
+                    ],
+                }
+            },
+            {"$unwind": "$missing"},
+            {
+                "$group": {
+                    "_id": "$missing.key",
+                    "label": {"$first": "$missing.label"},
+                    "jobs": {"$sum": 1},
+                    "shortlisted": {
+                        "$sum": {"$cond": [{"$gt": [{"$size": "$application"}, 0]}, 1, 0]}
+                    },
+                    "nearMisses": {
+                        "$sum": {"$cond": [{"$ifNull": ["$missing.nearMiss", False]}, 1, 0]}
+                    },
+                }
+            },
+            {"$sort": {"jobs": -1, "shortlisted": -1, "_id": 1}},
+            {"$limit": limit},
+        ]
+    ).to_list()
+    return SkillGaps(
+        scoredJobs=await Match.find(scored).count(),
+        gaps=[
+            SkillGap(key=row["_id"], **{k: v for k, v in row.items() if k != "_id"}) for row in rows
+        ],
     )

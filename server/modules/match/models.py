@@ -136,6 +136,24 @@ class PendingCounts(BaseModel):
     nextJobId: PydanticObjectId | None = None
 
 
+class SkillGap(BaseModel):
+    key: str
+    label: str
+    # Scored jobs of yours that list it as missing.
+    jobs: int
+    # Of those, the ones you shortlisted or took further.
+    shortlisted: int
+    # How often a profile line read like it: a gap you may already cover in other words.
+    nearMisses: int
+
+
+class SkillGaps(BaseModel):
+    """Your missing keywords across every job you scored, most asked-for first."""
+
+    scoredJobs: int
+    gaps: list[SkillGap]
+
+
 class UnscoredJobs(BaseModel):
     """Jobs this user has no match for, newest first — what "Analyze new jobs" takes.
     `total` counts all of them; `jobs` is the first `limit`. With `relevant`, both are
