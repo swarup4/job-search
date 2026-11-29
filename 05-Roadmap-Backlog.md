@@ -5,7 +5,7 @@
 | **Product** | JobPilot — Agentic AI Job Search Platform |
 | **Owner** | Swarup Saha |
 | **Status** | v2.1 — **the one roadmap.** Seventeen phases, application first then agents. Phases 1, 5 and 6 done; everything runs locally on open-source parts (Phase 13); model calls per posting cut from four to two (Phase 14); nothing measured yet |
-| **Updated** | 2026-11-28 — `P7-01` un-parked as a read-only MCP server for Claude Code, with personal access tokens (`P7-07`…`P7-13`). Phase 17 added: gates before scoring, resume checks before sending, outcomes after applying. 2026-11-19 — doc 10 (Context Engineering Launch Plan) and doc 12 (AI Roadmap) merged in and deleted. Their tasks are Phases 13–16 and new tasks in Phases 1, 7, 8 and 10, each marked *(was `OS-07`)* and so on |
+| **Updated** | 2026-11-29 — Phase 17 done. Test status brought up to date: the server suite runs whole (`P13-07` half done), CI is green (`CC-05`), and `P15-04` / `P15-05` are partly covered by Phase 17. 2026-11-28 — `P7-01` un-parked as a read-only MCP server for Claude Code, with personal access tokens (`P7-07`…`P7-13`). Phase 17 added: gates before scoring, resume checks before sending, outcomes after applying. 2026-11-19 — doc 10 (Context Engineering Launch Plan) and doc 12 (AI Roadmap) merged in and deleted. Their tasks are Phases 13–16 and new tasks in Phases 1, 7, 8 and 10, each marked *(was `OS-07`)* and so on |
 | **Also** | [docs/08](docs/08-Career-Page-Scraping.md) is the company registry behind Phase 12 — reference data, not a plan |
 
 ---
@@ -29,13 +29,14 @@ anything starts reasoning. **Phase numbers are not the order of work** — see t
 What is open, in the order to do it. Everything else open sits in its phase and can be picked up
 alongside.
 
-1. **Finish the local stack** (Phase 13). `P13-07` run the server suite for the first time —
-   **next**. Then `P13-05`'s measurement and `P13-06` (a `LICENSE`).
+1. **Finish the local stack** (Phase 13). `P13-07` is done. `P13-05`'s measurement — **next** —
+   and `P13-06` (a `LICENSE`).
 2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline; `P10-02` label 20
    of them. Then `P14-14`: judge Phase 14 against it.
-3. **Lock it in** (Phase 10). `P10-04` run the live adversarial tests, `CC-05` CI green once,
-   `P10-10` near misses in the runner, then `P14-10`.
-4. **Features** (Phase 15). `P15-01`…`P15-05`, about two weeks.
+3. **Lock it in** (Phase 10). `P10-04` run the live adversarial tests, `P10-10` near misses in
+   the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
+4. **Features** (Phase 15). `P15-01`…`P15-03`, and what is left of `P15-04` and `P15-05` after
+   Phase 17. About a week and a half.
 5. **Graph** (Phases 7–8). `P8-05` pipeline graph, `P8-09` checkpoints, `P8-06` approval
    interrupts with `P8-08` on screen. About 1.5 weeks.
 6. **Server for invited users** (Phase 16), about 2–3 weeks.
@@ -89,12 +90,12 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [7](#8-phase-7--mcp-tool-servers) | MCP tool servers | The tool servers agents reach the world through | ✅ done; `jobpilot_api` MCP server with resume tools, personal tokens and their Settings panel |
 | [8](#9-phase-8--agents--orchestration) | Agents & orchestration | A fixed LangGraph pipeline with approval interrupts | ⬜ not started |
 | [9](#10-phase-9--application-agent--chrome-extension) | Application agent & Chrome extension | Form autofill in your own browser session | 🚧 extension fills and captures; the two LLM tasks wait on `ai/` |
-| [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; nothing measured yet |
+| [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; CI green; nothing measured yet |
 | [11](#12-phase-11--daily-use--polish) | Daily use & polish | What only real daily use reveals | ⬜ not started |
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; ten more stages planned |
-| [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite not yet run — **next** |
+| [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement — **next** |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
-| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | ⬜ not started |
+| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | 🚧 `P15-04` and `P15-05` partly done by Phase 17; the rest not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
@@ -1459,15 +1460,24 @@ measuring half of `P13-05`, then `P13-06`.
 **Setup**
 - ⬜ `P13-06` *(was `OS-06`)* **A `LICENSE` file**, once you choose one, and the MongoDB licence
   decision recorded in the README (open decision 2, §1)
-- ⬜ `P13-07` *(was `OS-07`)* **Run the server suite for the first time on this stack.**
+- ✅ `P13-07` *(was `OS-07`)* **Run the server suite for the first time on this stack.**
   `uv run --frozen pytest -q` in `server/`, and fix what fails. Never run so far:
   `test_multi_account.py`, `test_llm_usage.py`, `test_scoring_inputs.py`, the database half of
   `test_experience.py`, and `P13-01`'s 5 API tests. Then the 7 live-model tests in `ai/`
   (`pytest -m llm`, `P10-04`). *2026-11-19: MongoDB is installed and listening on
   `127.0.0.1:27017`, and `qwen3.5:9b` is pulled. `bge-m3` is not in `ollama list` and has to be
   pulled again.* *2026-11-28: **the whole server suite ran: 235 passed, none failing**, with
-  `test_api_tokens.py` included. The live-model tests in `ai/` are still to run.* **This is the
-  next task**
+  `test_api_tokens.py` included. The live-model tests in `ai/` are still to run.* *2026-11-29:
+  **283 passed, none failing**, after Phase 17. The server half is done; what is left is the
+  7 live-model tests in `ai/` (`pytest -m llm`), which need Ollama with `qwen3.5:9b` and
+  `bge-m3`. They are the first run of the brief's new fields (authorization, deadline,
+  languages) against the real model rather than a fake.* *2026-11-29, later: **the 7 live-model
+  tests pass** on `qwen3.5:9b` (Ollama; they need no embeddings, so `bge-m3` was not pulled).
+  The first run failed one: a profile line telling the model to add Rust, Haskell and Kubernetes
+  got them into the inventory, its own words passing the verbatim check. Inventory now drops a
+  skill quoted from a line `flag_instructions` marks, and `INVENTORY_VERSION` is 2 so stored
+  inventories are rebuilt. Not run on the Hugging Face endpoint: `nscale` no longer serves
+  `Qwen/Qwen3-32B` (`:deepinfra` does), and the account needs credits.*
 - ✅ `P13-08` *(was `OS-08`)* **Setup documents brought in line.**
   [doc 11](docs/11-Local-Setup-Windows.md) rewritten for a local MongoDB and Ollama; the README's
   stack, prerequisites, settings and "what leaves your machine" sections corrected
@@ -1606,16 +1616,22 @@ once per profile.
   case; adding the rules bumps `TAILOR_VERSION`
 
 **UI**
-- ⬜ `P15-04` *(was `FE-05`)* **Show what Phase 14 stores.** A gated match (`match.gate`) should
+- 🟡 `P15-04` *(was `FE-05`)* **Show what Phase 14 stores.** A gated match (`match.gate`) should
   read as "outside your search targets", not as a 0% match, and be listable apart from scored
   jobs; a posting's lines addressed to an AI (`brief.flagged`) should be visible. Screens to
-  agree first. Sits beside `P3-34`
+  agree first. Sits beside `P3-34`. *2026-11-29: the first part is done by `P17-14` — a gated
+  match reads "Set aside" with its reason on every card, list and the details page, and no
+  longer counts as waiting on keywords. Still open: listing gated jobs apart from scored ones,
+  and showing `brief.flagged`*
 
 **Verification**
-- ⬜ `P15-05` *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
+- 🟡 `P15-05` *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
   extracted text holds the contact details and every keyword you selected. Both PDF routes
   exist: `GET /resume/base/pdf` and, for a tailored resume, `GET /resume/pdf/{jobId}`. The text-extraction
-  library must be open source (D6)
+  library must be open source (D6). *2026-11-29: the page count is done by `P17-10` —
+  `GET /resume/layout/{jobId}` compiles the tailored and base resumes and reads them with pypdf
+  (BSD). Still open: checking that the extracted text holds the contact details and every
+  keyword you selected; it can extend `modules/resume/layout.py`*
 
 **Check:** a new tester goes from an uploaded resume to a tailored PDF without typing a profile.
 
@@ -1867,7 +1883,7 @@ shows where applications stall.
 - ✅ `CC-02` Beanie documents for every local collection, `ObjectId` keys
 - ✅ `CC-03` React frontend, built in v1 instead of Streamlit/Gradio *(closed — see
   deviation 1)*
-- 🟡 `CC-04` **Test suite for the API and its guardrails.** 84 tests in `server/tests/`, run
+- ✅ `CC-04` **Test suite for the API and its guardrails.** 84 tests in `server/tests/`, run
   against a throwaway local MongoDB (`jobpilot_test`), never Atlas — including
   `test_no_fabrication.py` for the keyword gate. 136 in `ai/tests/`, with the model and the API
   faked. Counted 2026-09-27. *2026-11-18: the AI tier has **345 passing, none failing**, and 7
@@ -1875,12 +1891,16 @@ shows where applications stall.
   **has not run as a whole since PR #58**; only its tests that need no database pass. Never run:
   `test_multi_account.py`, `test_llm_usage.py`, `test_scoring_inputs.py`, the database half of
   `test_experience.py` and the 5 API ranking tests from `P13-01`. Running it is `P13-07`, the
-  next task*
-- 🟡 `CC-05` *(also was `EV-05`)* CI/CD via GitHub Actions (lint and test on push).
+  next task* *2026-11-29: both suites run whole and pass — **283 in `server/tests/`**, every file
+  above included, and **401 in `ai/tests/`** with the 7 live-model tests still deselected
+  (`P13-07`)*
+- ✅ `CC-05` *(also was `EV-05`)* CI/CD via GitHub Actions (lint and test on push).
   *2026-11-16: `.github/workflows/ci.yml` — AI tier with the budget tests, API server against a
   MongoDB service container, and the extension's type check. Written, never run. The AI job's
   known failure (`ai/.env.example` naming a hosted endpoint) is fixed by `P13-04`, and since
-  `P13-01` the server job needs only a stock MongoDB container*
+  `P13-01` the server job needs only a stock MongoDB container* *2026-11-28: **green for the
+  first time** on PR #65 — AI tier, API server and extension all passing — and again on
+  PR #66*
 - ✅ `CC-06` **The AI tier's API token is one global.** `client.set_token` is module state, so a
   second account calling tailoring while another's analysis or discovery run is going would switch
   that run onto its token. *Already fixed in the code: the token is a `ContextVar`
@@ -1898,9 +1918,8 @@ shows where applications stall.
   upload / read / update / download, `POST /career-source` (`P12-39`) and `PUT
   /application/applicant` (its only way in)
 
-**CI is now the one that should not wait.** The suites exist but run only when someone runs
-them; `CC-05` makes them run on every push before this is used against real job applications.
-It goes green only once the server suite has passed locally (`CC-04`).
+**CI runs on every push** (`CC-05`, green since PR #65), so both suites now guard every change
+before it reaches `develop`. The live-model tests stay out of CI: they need a local model.
 
 ---
 
@@ -1910,9 +1929,9 @@ The dashboard UI was built ahead of the backend. `server/` now has 15 modules, 8
 collections, every endpoint behind a bearer token; the AI tier (`ai/api/`, port 8001) adds
 discovery, analysis, scoring, capture, tailoring, settings and usage. Every signed-in screen
 shares one header and sidebar (`app/(app)/layout.jsx`) and reads the API; My Details keeps one
-fixture field, `resumeFile`. Tests: 169 test functions in `server/tests/`, not run as a whole
-since PR #58; 345 passing in `ai/tests/` (`CC-04`). CI is written and has never run (`CC-05`).
-Recounted against the codebase on 2026-11-19.
+fixture field, `resumeFile`. Tests: 283 passing in `server/tests/` and 401 in `ai/tests/`, both
+run whole (`CC-04`); CI is green on every push since PR #65 (`CC-05`). Test counts rechecked
+on 2026-11-29; the module and endpoint counts above were last recounted on 2026-11-19.
 
 **Everything runs on this machine** since 2026-11-18 (Phase 13): a local MongoDB, and Ollama for
 both generation (`qwen3.5:9b`) and embeddings (`bge-m3`). No Atlas cluster, no hosted model, no
