@@ -96,7 +96,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | ⬜ not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
-| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | 🚧 gates, expiry, outcomes, Insights and interview prep built; language gate and resume checks open |
+| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
 guardrail tasks — so you can see at a glance that a phase's backend is done while its screens are
@@ -1679,8 +1679,8 @@ loses nothing, and no fabricated content appears in any tailored resume.
 ---
 
 ## 18. Phase 17 — Before and after the match
-🚧 **mostly built 2026-11-28/29.** Open: `P17-02` (language gate), `P17-10` and `P17-11`
-(resume layout checks, after `P15-05`) and `P17-18`'s remaining tests. Matching is solid; what surrounds it is thin. This phase adds the filters that
+✅ **done 2026-11-29.** Every task built and tested; the screens build but have not been
+clicked through in a browser. Matching is solid; what surrounds it is thin. This phase adds the filters that
 should run before a posting is scored, the checks that should run on a tailored resume before you
 send it, and the record of what happens after you apply. *Planned 2026-11-28 from a review of the
 open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
@@ -1848,9 +1848,12 @@ added to a resume without your approval.
   dashboard builds, not yet clicked through*
 
 **Tests**
-- ⬜ `P17-18` Gate tests: a posting that requires clearance fails; one that is silent comes back
+- ✅ `P17-18` Gate tests: a posting that requires clearance fails; one that is silent comes back
   "unverified"; a deal-breaker phrase gates; an empty preference gates nothing. Evidence tests for
-  the prep pack: a story without a profile line is rejected
+  the prep pack: a story without a profile line is rejected. *Covered as each task was
+  built: `ai/tests/test_gates.py` (clearance, "unverified" silence, deal-breaker, empty
+  preferences and empty languages gating nothing) and `ai/tests/test_interview.py` (a story
+  without a real profile line is dropped). 31 tests across the two files*
 
 **Check:** a posting requiring a clearance you lack never reaches the compare call, a tailored
 resume over its page target offers cuts instead of shipping three pages, and the Insights screen
