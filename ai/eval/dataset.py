@@ -10,7 +10,8 @@ copied from a model's answer, which would measure the model against itself.
         "jdText": "...the posting as stored...",
         "requirements": ["Kubernetes", "Terraform"],
         "details": {"experience": "6+ years", "workMode": "hybrid"},
-        "verdicts": {"backend-dev": {"present": ["Kubernetes"], "missing": ["Terraform"]}}
+        "verdicts": {"backend-dev": {"present": ["Kubernetes"], "missing": ["Terraform", "CI/CD"],
+                                     "nearMisses": ["CI/CD"]}}
       }],
       "profiles": [{"id": "backend-dev", "profile": {...as GET /profile returns it...}}]
     }
@@ -22,9 +23,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from agents.details import JobDetails
+from agents.evidence import slug
 
 
 class LabelledVerdicts(BaseModel):
@@ -32,6 +34,18 @@ class LabelledVerdicts(BaseModel):
 
     present: list[str] = Field(default_factory=list)
     missing: list[str] = Field(default_factory=list)
+    # Of `missing`, the ones the profile states in other words: the hints a near-miss
+    # flag should give. Every other missing label is one it should not.
+    nearMisses: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _near_misses_are_missing(self) -> LabelledVerdicts:
+        stray = [
+            label for label in self.nearMisses if slug(label) not in {slug(m) for m in self.missing}
+        ]
+        if stray:
+            raise ValueError(f"near misses not labelled missing: {', '.join(stray)}")
+        return self
 
 
 class LabelledPosting(BaseModel):

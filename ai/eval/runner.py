@@ -13,8 +13,9 @@ It drives the configured model (`ai/.env`) through the same functions a real run
 `build_brief`, `build_inventory`, `compare` — and nothing else. No API server, no
 account, no database: the labelled set carries the postings and the profiles.
 
-Not measured here: tailoring's decline rate, which needs a user's keyword selection,
-and the near-miss flags, which need the vector index.
+Not measured here: tailoring's decline rate, which needs a user's keyword selection.
+The near-miss flags are measured on their own by `eval.near_misses`, with only the
+embedding model.
 """
 
 from __future__ import annotations
