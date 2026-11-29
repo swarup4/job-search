@@ -29,10 +29,11 @@ anything starts reasoning. **Phase numbers are not the order of work** — see t
 What is open, in the order to do it. Everything else open sits in its phase and can be picked up
 alongside.
 
-1. **Finish the local stack** (Phase 13). `P13-07` is done. `P13-05`'s measurement — **next** —
-   and `P13-06` (a `LICENSE`).
+1. **Finish the local stack** (Phase 13). `P13-07` is done. `P13-06` (a `LICENSE`). `P13-05`'s
+   measurement waits on step 2: its tool is built (`P10-10`), its labels are not.
 2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline; `P10-02` label 20
-   of them. Then `P14-14`: judge Phase 14 against it.
+   of them, near misses included — **next**. Then `P14-14`: judge Phase 14 against it, and
+   `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
 3. **Lock it in** (Phase 10). `P10-04` run the live adversarial tests, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
 4. **Features** (Phase 15). `P15-01`…`P15-03`, and what is left of `P15-04` and `P15-05` after
@@ -93,7 +94,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; CI green; nothing measured yet |
 | [11](#12-phase-11--daily-use--polish) | Daily use & polish | What only real daily use reveals | ⬜ not started |
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; ten more stages planned |
-| [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement — **next** |
+| [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | 🚧 `P15-04` and `P15-05` partly done by Phase 17; the rest not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
@@ -1073,10 +1074,15 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   with the model faked; never run on real data
 - ✅ `P10-09` *(was `EV-06`)* **Budget tests**, `ai/tests/test_budgets.py`: one per prompt builds
   its largest realistic input and fails if any row of the budget table (Phase 14) is exceeded
-- ⬜ `P10-10` *(was `EV-07`)* **Near misses in the runner.** A near-miss field in the labelled
+- 🟡 `P10-10` *(was `EV-07`)* **Near misses in the runner.** A near-miss field in the labelled
   set; the runner embeds each missing requirement and the profile's chunks and reports how far
   apart related and unrelated scores sit and what each threshold would flag. Needs only the
-  embedding model, no server. Decides `P5-06`'s threshold, `P13-05` and `P14-10`
+  embedding model, no server. Decides `P5-06`'s threshold, `P13-05` and `P14-10`. *2026-11-29:
+  built as `python -m eval.near_misses --data … --out …`. `nearMisses` on each verdict lists the
+  missing requirements the profile states in other words; chunks are cut as the server cuts
+  them; the report gives both groups' spread, a sweep from 0.30 to 0.80 and the lowest
+  threshold with no wrong hint. Tested with the embedder faked; run on real labels once
+  `P10-02` has them*
 - ⬜ `P10-11` *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
   profile and save the per-step summary from `GET /api/llm-usage/summary`, with the model names
   and the machine. *Check:* a saved table of tokens, calls, retries and time per step, and the
@@ -1455,7 +1461,10 @@ measuring half of `P13-05`, then `P13-06`.
 - 🟡 `P13-05` *(was `OS-05`)* **Re-embed and re-measure.** Each chunk records its embedding model;
   a search names its model and sees only that model's chunks, and the rest are re-embedded on the
   next run, so nothing is cleared by hand. `NEAR_MISS_THRESHOLD` is provisional at 0.53 (see
-  `P5-06`). *Open: the measurement on the labelled set, which is `P10-10`*
+  `P5-06`). *Open: the measurement on the labelled set, which is `P10-10`* *2026-11-29: the
+  tool is built and `bge-m3` is pulled; the measurement waits on `P10-02`'s near-miss labels.
+  `ai/.env` still sets `NEAR_MISS_THRESHOLD=0.35`, the old hosted model's value, which
+  overrides 0.53 and on `bge-m3` flags nearly every missing requirement — remove it*
 
 **Setup**
 - ⬜ `P13-06` *(was `OS-06`)* **A `LICENSE` file**, once you choose one, and the MongoDB licence
