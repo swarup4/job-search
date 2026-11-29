@@ -1776,9 +1776,15 @@ added to a resume without your approval.
   cover in other words). Gated matches are left out. 3 tests*
 
 **AI tier — resume and interviews**
-- ⬜ `P17-10` **Layout check on the tailored PDF.** Extends `P15-05`: the page count matches the
+- ✅ `P17-10` **Layout check on the tailored PDF.** Extends `P15-05`: the page count matches the
   template's target and no section heading sits alone at the bottom of a page. A failure is shown
-  on the preview, not fixed silently
+  on the preview, not fixed silently. *Built 2026-11-29 as
+  `GET /resume/layout/{jobId}` (`modules/resume/layout.py`). No template stores a target, so
+  the target is the base resume's compiled page count: both are compiled side by side and
+  read with pypdf (BSD, D6). A heading is stranded when it is the last line of any page but
+  the last, footer page numbers skipped. The preview screen shows a warning panel only when
+  the check fails. 6 server tests, one compiling real LaTeX. Does not do `P15-05`'s
+  contact-details and keyword text check*
 - ⬜ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
   is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
   offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never

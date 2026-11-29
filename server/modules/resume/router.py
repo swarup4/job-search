@@ -10,6 +10,7 @@ from modules.resume.models import (
     BaseResume,
     BaseResumeRead,
     BaseResumeStore,
+    LayoutReport,
     ResumeRead,
     ResumeStore,
     TailoredResume,
@@ -50,6 +51,12 @@ async def save_base_resume(payload: BaseResumeStore, user_id: CurrentUser) -> Ba
 @router.post("/storeResume", response_model=ResumeRead, status_code=status.HTTP_201_CREATED)
 async def store_resume(payload: ResumeStore, user_id: CurrentUser) -> TailoredResume:
     return await service.store_resume(user_id, payload)
+
+
+@router.get("/layout/{job_id}", response_model=LayoutReport)
+async def layout(job_id: PydanticObjectId, user_id: CurrentUser) -> LayoutReport:
+    """The tailored PDF's page count against the base resume's, and stranded headings."""
+    return await service.layout(user_id, job_id)
 
 
 @router.get("/getResume/{job_id}", response_model=ResumeRead)

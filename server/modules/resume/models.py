@@ -124,3 +124,15 @@ class BaseResumeRead(BaseModel):
     tex: str
     createdAt: datetime
     updatedAt: datetime
+
+
+class LayoutReport(BaseModel):
+    """The compiled tailored resume against its base: page count and stranded headings."""
+
+    pages: int
+    # The base resume's page count; null when there is no base resume to compare with.
+    targetPages: int | None = None
+    overTarget: bool = False
+    # "Education (page 1)": a heading that is the last line of its page.
+    strandedHeadings: list[str] = Field(default_factory=list)
+    ok: bool = True

@@ -11,6 +11,7 @@ export {
     getBaseResume,
     getBaseResumePdf,
     getResume,
+    getResumeLayout,
     getResumePdf,
     saveBaseResume,
 } from "./resume";

@@ -14,6 +14,7 @@ dependencies = [
     "pyjwt>=2.13.0",
     "python-multipart>=0.0.32",
     "pycountry>=26.2.16",
+    "pypdf>=7.2.0",
 ]
 
 [dependency-groups]

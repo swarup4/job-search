@@ -11,6 +11,7 @@ import { Badge } from "@/component/ui/badge";
 import { Panel } from "@/component/ui/panel";
 import { Button, buttonVariants } from "@/component/ui/button";
 import { ResumePreview } from "@/component/ResumePreview";
+import { LayoutCheck } from "@/component/LayoutCheck";
 import { ResumeChat } from "@/component/ResumeChat";
 import { toast } from "@/component/ui/toast";
 import { ROUTES } from "@/routes";
@@ -162,6 +163,8 @@ export default function Page() {
                     {tailorError && <p className="basis-full text-[13.5px] text-risk-ink">{tailorError}</p>}
                 </Panel>
             )}
+
+            <LayoutCheck jobId={jobId} version={resume?.version} />
 
             <Panel className="p-6">
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-4">

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime
 
 from beanie import PydanticObjectId
@@ -5,7 +6,15 @@ from beanie import PydanticObjectId
 from config.errors import Conflict, Invalid, NotFound
 from modules.application import ApplicationStage, stage_application
 from modules.match import ReviewState, get_match
-from modules.resume.models import BaseResume, BaseResumeStore, ResumeStore, TailoredResume
+from modules.resume.compile import to_pdf
+from modules.resume.layout import analyse, page_texts
+from modules.resume.models import (
+    BaseResume,
+    BaseResumeStore,
+    LayoutReport,
+    ResumeStore,
+    TailoredResume,
+)
 from modules.template import get_template
 
 
@@ -120,3 +129,14 @@ async def save_base_resume(user_id: PydanticObjectId, payload: BaseResumeStore) 
     resume.updatedAt = datetime.now(UTC)
     await resume.save()
     return resume
+
+
+async def layout(user_id: PydanticObjectId, job_id: PydanticObjectId) -> LayoutReport:
+    """Compiles the tailored resume, and the base one for its page count, side by side."""
+    tailored = await get_resume(user_id, job_id)
+    base = await BaseResume.find_one(BaseResume.userId == user_id)
+    if base is None:
+        pages = page_texts(await to_pdf(tailored.tex))
+        return analyse(pages, None)
+    tailored_pdf, base_pdf = await asyncio.gather(to_pdf(tailored.tex), to_pdf(base.tex))
+    return analyse(page_texts(tailored_pdf), len(page_texts(base_pdf)))
