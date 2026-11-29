@@ -1,5 +1,7 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
+from statistics import median
 from typing import Any
 
 from beanie import PydanticObjectId
@@ -18,8 +20,16 @@ from modules.application.models import (
     BoardCard,
     BoardColumn,
     BoardCounts,
+    FunnelStep,
+    Insights,
+    InterviewPrep,
+    InterviewPrepWrite,
+    QuietApplication,
     ShortlistRow,
+    SourceRate,
+    StageChange,
     StatusTransition,
+    SubmittedRecord,
     Tracker,
     TrackerRow,
 )
@@ -143,7 +153,8 @@ async def board_counts(user_id: PydanticObjectId) -> BoardCounts:
         shortlisted=by_status.get(ApplicationStatus.SHORTLISTED, 0),
         staged=by_status.get(ApplicationStatus.STAGED, 0),
         applied=by_status.get(ApplicationStatus.APPLIED, 0)
-        + by_status.get(ApplicationStatus.VIEWED, 0),
+        + by_status.get(ApplicationStatus.VIEWED, 0)
+        + by_status.get(ApplicationStatus.SCREENING, 0),
         interview=by_status.get(ApplicationStatus.INTERVIEW, 0),
     )
 
@@ -152,7 +163,7 @@ async def board_counts(user_id: PydanticObjectId) -> BoardCounts:
 BOARD_COLUMNS: dict[str, list[ApplicationStatus]] = {
     "shortlisted": [ApplicationStatus.SHORTLISTED],
     "staged": [ApplicationStatus.STAGED],
-    "applied": [ApplicationStatus.APPLIED, ApplicationStatus.VIEWED],
+    "applied": [ApplicationStatus.APPLIED, ApplicationStatus.VIEWED, ApplicationStatus.SCREENING],
     "interview": [ApplicationStatus.INTERVIEW],
 }
 
@@ -174,6 +185,7 @@ def _your_match(user_id: PydanticObjectId, job_field: str) -> list[dict[str, obj
                             "score": 1,
                             "reviewState": "$review.state",
                             "risk": {"$arrayElemAt": ["$risks.title", 0]},
+                            "gate": 1,
                         }
                     },
                 ],
@@ -194,6 +206,8 @@ def _card(
         location=job["location"],
         source=job["source"],
         discoveredAt=job["discoveredAt"],
+        deadlineAt=job.get("deadlineAt"),
+        expiredAt=job.get("expiredAt"),
         **(match or {}),
         texPath=application.get("texPath"),
         stagedAt=application.get("stagedAt"),
@@ -207,7 +221,7 @@ async def _new_cards(
 ) -> list[BoardCard]:
     rows = await Job.aggregate(
         [
-            {"$match": {"_id": {"$nin": started}}},
+            {"$match": {"_id": {"$nin": started}, "expiredAt": None}},
             {"$sort": {"discoveredAt": -1}},
             {"$skip": skip},
             {"$limit": limit},
@@ -301,16 +315,92 @@ async def set_status(
     application.status = payload.status
     application.lastActivityAt = now
     application.lastActivityNote = payload.note
+    application.history.append(
+        StageChange(status=payload.status, at=now, note=payload.note, round=payload.round)
+    )
 
     if payload.status is ApplicationStatus.APPLIED:
         application.approvedByUser = True
         application.submittedAt = now
         application.followUpDueAt = now + timedelta(days=follow_up_days)
+        # Only the first submit is recorded: re-marking it applied must not swap what
+        # the record says was sent.
+        if application.submittedResumeId is None:
+            await _record_submission(application)
 
-    if payload.status in (ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN):
+    if payload.status in CLOSED:
         application.followUpDueAt = None
 
     await application.save()
+    return application
+
+
+# Nothing left to follow up on.
+CLOSED = (
+    ApplicationStatus.OFFER,
+    ApplicationStatus.REJECTED,
+    ApplicationStatus.WITHDRAWN,
+    ApplicationStatus.NO_RESPONSE,
+)
+
+
+async def _record_submission(application: Application) -> None:
+    """Pins the newest tailored resume and copies the posting's text. Read from their
+    collections directly: the resume module imports this one, so importing it back
+    would be a cycle."""
+    db = Application.get_pymongo_collection().database
+    resume = await db.resumes.find_one(
+        {"userId": application.userId, "jobId": application.jobId}, sort=[("version", -1)]
+    )
+    if resume is not None:
+        application.submittedResumeId = resume["_id"]
+        application.submittedResumeVersion = resume.get("version")
+    description = await db.job_descriptions.find_one(
+        {"jobId": application.jobId}, projection={"jdText": 1}
+    )
+    if description is not None:
+        application.submittedPostingText = description["jdText"]
+
+
+async def submitted_record(
+    user_id: PydanticObjectId, application_id: PydanticObjectId
+) -> SubmittedRecord:
+    application = await get_application(user_id, application_id)
+    tex = None
+    if application.submittedResumeId is not None:
+        db = Application.get_pymongo_collection().database
+        resume = await db.resumes.find_one(
+            {"_id": application.submittedResumeId, "userId": user_id}, projection={"tex": 1}
+        )
+        tex = resume["tex"] if resume else None
+    return SubmittedRecord(
+        submittedAt=application.submittedAt,
+        resumeVersion=application.submittedResumeVersion,
+        resumeTex=tex,
+        postingText=application.submittedPostingText,
+    )
+
+
+async def store_prep(
+    user_id: PydanticObjectId, job_id: PydanticObjectId, payload: InterviewPrepWrite
+) -> InterviewPrep:
+    application = await _application_for_job(user_id, job_id)
+    application.interviewPrep = InterviewPrep(**payload.model_dump(), builtAt=datetime.now(UTC))
+    await application.save()
+    return application.interviewPrep
+
+
+async def get_prep(user_id: PydanticObjectId, job_id: PydanticObjectId) -> InterviewPrep:
+    prep = (await _application_for_job(user_id, job_id)).interviewPrep
+    if prep is None:
+        raise NotFound(f"no interview prep for job {job_id} yet")
+    return prep
+
+
+async def _application_for_job(user_id: PydanticObjectId, job_id: PydanticObjectId) -> Application:
+    application = await get_for_job(user_id, job_id)
+    if application is None:
+        raise NotFound(f"you have no application for job {job_id}")
     return application
 
 
@@ -418,6 +508,8 @@ async def shortlisted_jobs(user_id: PydanticObjectId) -> list[ShortlistRow]:
                                 "riskCount": {"$size": "$risks"},
                                 "presentCount": {"$size": "$present"},
                                 "missingCount": {"$size": "$missing"},
+                                "gate": 1,
+                                "risk": {"$arrayElemAt": ["$risks.title", 0]},
                             }
                         },
                     ],
@@ -448,6 +540,8 @@ _SHORTLIST_JOB_FIELDS = (
     "salaryText",
     "postedAt",
     "discoveredAt",
+    "deadlineAt",
+    "expiredAt",
 )
 
 
@@ -501,6 +595,8 @@ _STORED = (
     "lastActivityNote",
     "followUpDueAt",
     "followUpSentAt",
+    "history",
+    "submittedResumeVersion",
 )
 
 
@@ -519,6 +615,116 @@ def _tracker_row(row: dict[str, Any]) -> TrackerRow:
             1 for answer in row.get("screeningAnswers", []) if not answer.get("answer")
         ),
     )
+
+
+# The funnel's stages, in order. Viewed counts as screening: both are the employer's
+# first sign of life. An application counts at every stage up to the furthest it reached.
+FUNNEL = ("shortlisted", "staged", "applied", "screening", "interview", "offer")
+_STAGE_OF = {"viewed": "screening"}
+RESPONSES = {
+    ApplicationStatus.VIEWED,
+    ApplicationStatus.SCREENING,
+    ApplicationStatus.INTERVIEW,
+    ApplicationStatus.OFFER,
+    ApplicationStatus.REJECTED,
+}
+QUIET_AFTER_DAYS = 10
+
+
+async def insights(
+    user_id: PydanticObjectId, now: datetime | None = None, quiet_after: int = QUIET_AFTER_DAYS
+) -> Insights:
+    """The funnel, response rate by source, median days per stage and the applications
+    gone quiet, from one read of your applications joined to their jobs."""
+    moment = now or datetime.now(UTC)
+    rows = await Application.aggregate(
+        [
+            {"$match": {"userId": user_id}},
+            {
+                "$lookup": {
+                    "from": "jobs",
+                    "localField": "jobId",
+                    "foreignField": "_id",
+                    "as": "job",
+                    "pipeline": [{"$project": {"title": 1, "company": 1, "source": 1}}],
+                }
+            },
+            {"$unwind": "$job"},
+        ]
+    ).to_list()
+
+    reached = dict.fromkeys(FUNNEL, 0)
+    by_source: dict[str, list[int]] = {}
+    days: dict[str, list[float]] = {stage: [] for stage in FUNNEL}
+    quiet: list[QuietApplication] = []
+
+    for row in rows:
+        timeline = _timeline(row)
+        furthest = max(
+            (FUNNEL.index(stage) for stage, _ in timeline if stage in FUNNEL), default=-1
+        )
+        for stage in FUNNEL[: furthest + 1]:
+            reached[stage] += 1
+        for (stage, start), (_, end) in pairwise(timeline):
+            if stage in days:
+                days[stage].append((end - start).total_seconds() / 86_400)
+
+        if row.get("submittedAt") is None:
+            continue
+        responded = any(
+            ApplicationStatus(entry["status"]) in RESPONSES for entry in row.get("history", [])
+        )
+        counts = by_source.setdefault(row["job"]["source"], [0, 0])
+        counts[0] += 1
+        counts[1] += int(responded)
+
+        status = ApplicationStatus(row["status"])
+        last = _utc(row.get("lastActivityAt") or row["submittedAt"])
+        idle = (moment - last).days
+        if status not in CLOSED and idle >= quiet_after:
+            quiet.append(
+                QuietApplication(
+                    id=row["_id"],
+                    jobId=row["jobId"],
+                    title=row["job"]["title"],
+                    company=row["job"]["company"],
+                    status=status,
+                    daysQuiet=idle,
+                )
+            )
+
+    return Insights(
+        funnel=[FunnelStep(stage=stage, count=reached[stage]) for stage in FUNNEL],
+        responseBySource=[
+            SourceRate(
+                source=source,
+                submitted=submitted,
+                responded=responded,
+                rate=round(responded / submitted, 3) if submitted else None,
+            )
+            for source, (submitted, responded) in sorted(by_source.items())
+        ],
+        medianDays={
+            stage: round(median(spans), 1) if spans else None for stage, spans in days.items()
+        },
+        quiet=sorted(quiet, key=lambda row: row.daysQuiet, reverse=True),
+        quietAfterDays=quiet_after,
+    )
+
+
+def _timeline(row: dict[str, Any]) -> list[tuple[str, datetime]]:
+    """(stage, when it began), oldest first, from the row's dates and its history."""
+    events = [("shortlisted", _utc(row.get("shortlistedAt")))]
+    if row.get("stagedAt"):
+        events.append(("staged", _utc(row["stagedAt"])))
+    history = row.get("history", [])
+    # A row submitted before history existed has its submit date and nothing else.
+    if row.get("submittedAt") and not any(entry["status"] == "applied" for entry in history):
+        events.append(("applied", _utc(row["submittedAt"])))
+    events.extend(
+        (_STAGE_OF.get(entry["status"], entry["status"]), _utc(entry["at"])) for entry in history
+    )
+    return sorted(events, key=lambda event: event[1])
 
 
 def _utc(moment: datetime | None) -> datetime:

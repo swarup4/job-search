@@ -25,6 +25,8 @@ def chunk_profile(user: UserProfile) -> list[ChunkFields]:
     if personal is not None:
         _add(chunks, ChunkSection.HEADLINE, personal.headline, "Headline")
         _add(chunks, ChunkSection.SUMMARY, personal.summary, "Summary")
+        for language in personal.languages:
+            _add(chunks, ChunkSection.LANGUAGE, f"{language.name} ({language.level})", "Languages")
 
     for role in user.work:
         where = f"{role.title} — {role.company}"

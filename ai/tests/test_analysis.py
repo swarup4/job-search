@@ -181,7 +181,12 @@ async def test_a_stack_already_read_is_not_written_again(fake: FakeClient) -> No
 
 
 async def test_known_details_are_left_alone(fake: FakeClient) -> None:
-    fake.job.update(experienceBand="8 years", salaryText="₹40 LPA", workMode="remote")
+    fake.job.update(
+        experienceBand="8 years",
+        salaryText="₹40 LPA",
+        workMode="remote",
+        deadlineAt="2026-12-15T00:00:00",
+    )
     outcome = await analysis.analyze("j1")
     assert outcome.steps["details"].note == "all details already known"
     assert not any("experienceBand" in update for update in fake.job_updates)

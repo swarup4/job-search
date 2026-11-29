@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Literal
 
 import pymongo
 from beanie import Document, PydanticObjectId
@@ -8,6 +9,16 @@ from pydantic import BaseModel, EmailStr, Field
 class Link(BaseModel):
     label: str
     value: str
+
+
+LanguageLevel = Literal["basic", "conversational", "professional", "fluent", "native"]
+
+MAX_LANGUAGES = 20
+
+
+class Language(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    level: LanguageLevel
 
 
 class Project(BaseModel):
@@ -24,6 +35,8 @@ class ProfileFields(BaseModel):
     location: str | None = None
     summary: str | None = None
     links: list[Link] = Field(default_factory=list)
+    # Read by the language gate (P17-02): a required language missing here fails it.
+    languages: list[Language] = Field(default_factory=list, max_length=MAX_LANGUAGES)
 
 
 class ProfileUpdate(BaseModel):
@@ -31,13 +44,15 @@ class ProfileUpdate(BaseModel):
     "absent" from "null" is the point — an explicit null clears the field, which
     `exclude_unset` preserves and `exclude_none` would swallow.
 
-    `links` is all-or-nothing: half a list means nothing, so sending it replaces it."""
+    `links` and `languages` are all-or-nothing: half a list means nothing, so sending one
+    replaces it."""
 
     headline: str | None = None
     phone: str | None = None
     location: str | None = None
     summary: str | None = None
     links: list[Link] | None = None
+    languages: list[Language] | None = Field(default=None, max_length=MAX_LANGUAGES)
 
 
 class Profile(Document):
@@ -47,6 +62,8 @@ class Profile(Document):
     location: str | None = None
     summary: str | None = None
     links: list[Link] = Field(default_factory=list)
+    # Read by the language gate (P17-02): a required language missing here fails it.
+    languages: list[Language] = Field(default_factory=list, max_length=MAX_LANGUAGES)
     createdAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updatedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
@@ -63,6 +80,8 @@ class ProfileRead(BaseModel):
     location: str | None = None
     summary: str | None = None
     links: list[Link] = Field(default_factory=list)
+    # Read by the language gate (P17-02): a required language missing here fails it.
+    languages: list[Language] = Field(default_factory=list, max_length=MAX_LANGUAGES)
 
 
 # --- work experience ---------------------------------------------------------

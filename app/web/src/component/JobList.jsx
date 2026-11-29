@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, Clock, MapPin, Wallet } from "lucide-react";
 import { MatchScore } from "@/component/MatchScore";
+import { DeadlineBadge, ExpiredBadge, SetAside } from "@/component/JobStatus";
 import { Signal } from "@/component/Signal";
 import { ShortlistButton } from "@/component/ShortlistButton";
 import { Badge } from "@/component/ui/badge";
@@ -78,10 +79,13 @@ function ListRow({ job, from, onShortlist }) {
           </div>
         </div>
 
-        {job.scored === false ? null : <MatchScore value={job.match} size="lg" />}
+        {job.gate ? <SetAside size="lg" /> : job.scored === false ? null : <MatchScore value={job.match} size="lg" />}
 
         <div className="flex shrink-0 flex-col items-end gap-2.5">
-          {job.scored === false ? (
+          <Status job={job} />
+          {job.gate ? (
+            <Signal kind="risk">{job.reason ?? "Set aside before scoring"}</Signal>
+          ) : job.scored === false ? (
             <span className="text-[12px] text-muted-foreground">not scored yet</span>
           ) : job.risks > 0 ? (
             <Signal kind="risk">
@@ -96,7 +100,7 @@ function ListRow({ job, from, onShortlist }) {
               size="sm"
               onToggle={onShortlist ? (next) => onShortlist(job, next) : undefined}
             />
-            {job.scored === false ? null : (
+            {job.scored === false || job.gate ? null : (
               <Link
                 href={ROUTES.keywords(job.id, from)}
                 className={buttonVariants({ size: "sm" })}
@@ -129,7 +133,7 @@ function GridCard({ job, from, onShortlist }) {
           </Tooltip>
           <p className="mt-1 truncate text-[12.5px] text-muted-foreground">{job.company}</p>
         </div>
-        {job.scored === false ? null : <MatchScore value={job.match} size="sm" />}
+        {job.gate ? <SetAside /> : job.scored === false ? null : <MatchScore value={job.match} size="sm" />}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px] text-muted-foreground">
@@ -147,7 +151,11 @@ function GridCard({ job, from, onShortlist }) {
         <p className="mt-3 text-[13px] text-muted-foreground">{job.salary}</p>
       ) : null}
 
-      {job.risks > 0 ? (
+      {job.gate ? (
+        <div className="mt-3">
+          <Signal kind="risk">{job.reason ?? "Set aside before scoring"}</Signal>
+        </div>
+      ) : job.risks > 0 ? (
         <div className="mt-3">
           <Signal kind="risk">
             {job.risks} risk {job.risks === 1 ? "flag" : "flags"}
@@ -155,11 +163,21 @@ function GridCard({ job, from, onShortlist }) {
         </div>
       ) : null}
 
+      {job.deadlineAt || job.expiredAt ? (
+        <div className="mt-3">
+          <Status job={job} />
+        </div>
+      ) : null}
+
       <div className="grow" />
 
       <div className="mt-4 flex items-center gap-2 border-t border-border pt-4">
         <span className="text-[12.5px] text-muted-foreground">
-          {job.scored === false ? "not scored yet" : `${job.present} present · ${job.missing} missing`}
+          {job.gate
+            ? "not compared with your resume"
+            : job.scored === false
+              ? "not scored yet"
+              : `${job.present} present · ${job.missing} missing`}
         </span>
         <span className="grow" />
         <ShortlistButton
@@ -167,7 +185,7 @@ function GridCard({ job, from, onShortlist }) {
           size="sm"
           onToggle={onShortlist ? (next) => onShortlist(job, next) : undefined}
         />
-        {job.scored === false ? null : (
+        {job.scored === false || job.gate ? null : (
           <Link
             href={ROUTES.keywords(job.id, from)}
             className={buttonVariants({ variant: "soft", size: "sm" })}
@@ -178,6 +196,12 @@ function GridCard({ job, from, onShortlist }) {
       </div>
     </Panel>
   );
+}
+
+/** The posting's own state: gone from the board, or when it closes. */
+function Status({ job }) {
+  if (job.expiredAt) return <ExpiredBadge expiredAt={job.expiredAt} />;
+  return <DeadlineBadge deadlineAt={job.deadlineAt} />;
 }
 
 function Meta({ icon: Icon, children, sm }) {
@@ -206,6 +230,10 @@ export function toListItem(job, summary, { shortlisted = false } = {}) {
     risks: summary?.riskCount ?? 0,
     present: summary?.presentCount ?? 0,
     missing: summary?.missingCount ?? 0,
+    gate: summary?.gate ?? null,
+    reason: summary?.risk ?? null,
+    deadlineAt: job.deadlineAt ?? null,
+    expiredAt: job.expiredAt ?? null,
     shortlisted,
   };
 }

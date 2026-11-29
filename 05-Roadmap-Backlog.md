@@ -96,7 +96,7 @@ Steps 1–5 are about 5 to 6 weeks for one or two developers.
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | ⬜ not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
-| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ⬜ not started |
+| [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
 guardrail tasks — so you can see at a glance that a phase's backend is done while its screens are
@@ -1519,6 +1519,7 @@ rest. They are starting values, replaced by measured ones after `P10-11`.
 | Reserved for a retry | 650 | enforced |
 | Candidate block (skill inventory and profile digest) | 3,000 | enforced: `inventory.render_candidate` |
 | Posting text, after cleaning | 3,000 | enforced: `cleaning.clean_posting` |
+| Interview prep reply (`P17-12`) | 3,072 | enforced: `interview.PREP_REPLY_TOKENS`, and `test_the_interview_prompt_fits_at_its_largest` |
 | Tool definitions in any call | 1,600 (10%) | parked with the chat: no call has tools. Pinned in `config/llm.py` |
 | One tool result | 1,000, paged beyond that | parked with the chat |
 
@@ -1678,7 +1679,8 @@ loses nothing, and no fabricated content appears in any tailored resume.
 ---
 
 ## 18. Phase 17 — Before and after the match
-⬜ **not started.** Matching is solid; what surrounds it is thin. This phase adds the filters that
+✅ **done 2026-11-29.** Every task built and tested; the screens build but have not been
+clicked through in a browser. Matching is solid; what surrounds it is thin. This phase adds the filters that
 should run before a posting is scored, the checks that should run on a tailored resume before you
 send it, and the record of what happens after you apply. *Planned 2026-11-28 from a review of the
 open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
@@ -1693,62 +1695,165 @@ brief bumps its prompt version and gets a row in the Phase 14 budget table. Noth
 added to a resume without your approval.
 
 **AI tier — before the score**
-- ⬜ `P17-01` **Eligibility gate.** The brief records what the posting says about citizenship,
+- ✅ `P17-01` **Eligibility gate.** The brief records what the posting says about citizenship,
   permanent residency, security clearance and visa sponsorship, each with its quote. A requirement
   you don't meet fails the gate in `gates.py`; a posting that says nothing is a risk marked
-  "unverified", never a pass. Needs a work-authorization field in Search targets (`P17-05`)
-- ⬜ `P17-02` **Language gate.** The brief records required languages and their stated level. A
+  "unverified", never a pass. Needs a work-authorization field in Search targets (`P17-05`). *Built 2026-11-28.
+  The brief gains `authorization`: one statement per kind (`citizenship`,
+  `permanent_residency`, `security_clearance`, `no_sponsorship`), each with a quote checked
+  against the posting; an unquotable one is dropped. `gates._eligibility` runs after location.
+  A citizenship rule checks `citizenships`; residency and no-sponsorship check those plus
+  `workCountries`; a clearance fails only when `securityClearance` is false. The job's country
+  comes from the server's own location parsing. `authorization_unverified` adds a risk, shown
+  first, when a posting in a country you can't work in says nothing about sponsorship, or
+  states a rule but its country couldn't be read. The capture parser reads it too
+  (`PARSE_VERSION` 3), since it stores briefs as current. **`BRIEF_VERSION` is now 3, so every
+  stored brief is read again on its next scoring: one model call per job**. 11 new AI tests,
+  5 new server tests*
+- ✅ `P17-02` **Language gate.** The brief records required languages and their stated level. A
   language missing from your profile fails; a stated level above yours becomes a risk flag. Needs a
-  languages list on the profile (`P17-06`)
-- ⬜ `P17-03` **Deal-breakers.** A short list of phrases in preferences ("on-call", "relocation
+  languages list on the profile (`P17-06`). *Built 2026-11-29. The brief
+  (`BRIEF_VERSION` 5) and the capture parse (`PARSE_VERSION` 5) read each required human
+  language with its own level word and quote; a rule is kept only when the quote is in the
+  posting and names the language. `gates._language` runs after deal-breakers and fails a
+  posting needing a language your profile does not list; an empty list gates nothing.
+  `language_level` adds a risk when a listed language is asked for above your level, on one
+  scale (basic/A1 1 … native/C2 5); a level word off that scale is not compared. 6 AI tests,
+  1 server test*
+- ✅ `P17-03` **Deal-breakers.** A short list of phrases in preferences ("on-call", "relocation
   required", "night shift"), matched in code against the cleaned posting. A hit gates the job with
-  the matched line as its reason. No model call
-- ⬜ `P17-04` **Expired postings.** Each discovery run marks a job `expired` when its source no
+  the matched line as its reason. No model call. *Built 2026-11-28, ahead of the
+  screen that sets them (`P17-13`), so saved deal-breakers take effect. `gates._deal_breaker`
+  runs after eligibility on the cleaned, untrimmed posting, as `gate-deal-breaker`, and
+  quotes the posting's sentence. 4 tests*
+- ✅ `P17-04` **Expired postings.** Each discovery run marks a job `expired` when its source no
   longer lists it; a stated application deadline is stored on the job. Expired jobs leave the board
-  and Search by default; shortlisted and applied ones keep their row
+  and Search by default; shortlisted and applied ones keep their row. *Built 2026-11-28.
+  Discovery can't tell a removed posting from one outside today's search targets, so
+  `sources/expiry.py` sweeps instead, at the end of each run: up to 50 live Workday jobs not
+  checked for 3 days (`GET /job/expiryCheck`), asked at their own detail URL. A 404/410, or
+  `posted`/`canApply` false, sets `expiredAt`; any other failure leaves the job to be asked
+  again. Workday publishes no end date, so the deadline is read from the posting: the brief
+  quotes it (`BRIEF_VERSION` 4, `PARSE_VERSION` 4) and `parse_deadline` turns it into
+  `deadlineAt` only for "15 December 2026", "December 15, 2026" or "2026-12-15", never
+  "12/11/2026". Expired jobs leave Search (unless `includeExpired`), the New column and
+  scoring; an application keeps its row. 6 server tests, 11 AI tests*
 
 **API**
-- ⬜ `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need
-  sponsorship) and `dealBreakers`. Unsaved accounts read back empty lists, which gate nothing
-- ⬜ `P17-06` Profile gains `languages` (name, level). Indexed for retrieval like skills
-- ⬜ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
+- ✅ `P17-05` Preferences gain `workAuthorization` (countries you may work in, whether you need
+  sponsorship) and `dealBreakers`. Unsaved accounts read back empty lists, which gate nothing.
+  *Work authorization built 2026-11-28 with `P17-01`, as three flat fields: `citizenships`,
+  `workCountries` (sponsorship is needed anywhere not listed) and `securityClearance`
+  (true, false or unset). Country names are saved in the server's canonical spelling, and a
+  name that is no country is refused. `dealBreakers` added the same day: up to 20 phrases of
+  at most 60 characters, trimmed, repeats dropped ignoring case. 6 tests in all*
+- ✅ `P17-06` Profile gains `languages` (name, level). Indexed for retrieval like skills.
+  *Built 2026-11-28 on the `profile` document: a level of basic, conversational,
+  professional, fluent or native; at most 20; replaced whole on update, like `links`. Each
+  is one `language` chunk, "English (fluent)". 5 tests*
+- ✅ `P17-07` **Outcome history on applications.** Stages after `submitted`: screening,
   interview rounds, offer, rejected, withdrawn, no response. Each change is stored with its date
   and an optional note. On submit, the application keeps the tailored resume version and the posting
-  text as they were, so a later edit can't change what you sent
-- ⬜ `P17-08` **Analytics endpoint.** Per user: the funnel by stage, response rate by source,
+  text as they were, so a later edit can't change what you sent. *Built 2026-11-28.
+  Statuses gain `screening` and `no_response` (the user's call, never inferred); `screening`
+  counts in the Applied column. Every `PATCH /application/status` appends a dated `history`
+  entry with an optional note and interview `round`. The first confirmed submit pins the
+  newest tailored resume (id and version, since versions are never rewritten) and copies the
+  posting text; `GET /application/submitted/{id}` returns both. Offer, rejected, withdrawn and
+  no response clear the follow-up date. The tracker rows carry the history. 6 tests*
+- ✅ `P17-08` **Analytics endpoint.** Per user: the funnel by stage, response rate by source,
   median days in each stage, and applications with no change for 10+ days. Aggregated in MongoDB,
-  no model
-- ⬜ `P17-09` **Skill-gap endpoint.** Missing keywords counted across all your scored jobs, with
-  how many of your shortlisted jobs ask for each. No model; reads `matches`
+  no model. *Built 2026-11-28 as
+  `GET /application/insights`: one aggregation joins your applications to their jobs, and
+  the arithmetic runs in Python. The funnel counts an application at every stage up to the
+  furthest it reached (viewed counts as screening); a reply is viewed, screening, interview,
+  offer or rejected; median days run from shortlist, stage, submit and history dates to the
+  next move; quiet means open, submitted and unchanged for 10+ days. 5 tests*
+- ✅ `P17-09` **Skill-gap endpoint.** Missing keywords counted across all your scored jobs, with
+  how many of your shortlisted jobs ask for each. No model; reads `matches`. *Built 2026-11-28 as
+  `GET /match/skillGaps?limit=`: one aggregation over your matches, counting each missing key
+  by jobs, by jobs you shortlisted or took further, and by near misses (a gap you may already
+  cover in other words). Gated matches are left out. 3 tests*
 
 **AI tier — resume and interviews**
-- ⬜ `P17-10` **Layout check on the tailored PDF.** Extends `P15-05`: the page count matches the
+- ✅ `P17-10` **Layout check on the tailored PDF.** Extends `P15-05`: the page count matches the
   template's target and no section heading sits alone at the bottom of a page. A failure is shown
-  on the preview, not fixed silently
-- ⬜ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
+  on the preview, not fixed silently. *Built 2026-11-29 as
+  `GET /resume/layout/{jobId}` (`modules/resume/layout.py`). No template stores a target, so
+  the target is the base resume's compiled page count: both are compiled side by side and
+  read with pypdf (BSD, D6). A heading is stranded when it is the last line of any page but
+  the last, footer page numbers skipped. The preview screen shows a warning panel only when
+  the check fails. 6 server tests, one compiling real LaTeX. Does not do `P15-05`'s
+  contact-details and keyword text check*
+- ✅ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
   is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
   offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never
-  offered
-- ⬜ `P17-12` **Interview prep pack**, one model call per application. From the brief, the
+  offered. *Built 2026-11-29 in
+  `agents/cuts.py`: `POST /api/tailoring/{jobId}/cuts` ranks the tailored `.tex`'s `\item`
+  lines by their best cosine to the match's present and missing requirements, least first,
+  leaving out any carrying a ticked keyword; `POST …/cut` deletes the lines the user ticked
+  and stores a new version through `storeResume` (keyword gate re-checked; tailoring changes
+  carried to their new line numbers). On the preview screen, Suggest cuts appears inside the
+  layout warning when the resume is over target, with no checkbox pre-ticked. 6 AI tests; the
+  dashboard builds, not yet clicked through*
+- ✅ `P17-12` **Interview prep pack**, one model call per application. From the brief, the
   resume version you sent and retrieved profile chunks: likely questions, a STAR outline for each
   requirement, and an honest answer for each gap. Every story cites the profile line it rests on,
-  checked by the same evidence rule as matching. Its own budget row
+  checked by the same evidence rule as matching. Its own budget row. *Built 2026-11-29 in
+  `agents/interview.py`, called by `POST /api/interview/{jobId}` on the AI tier and stored on
+  your application (`PUT`/`GET /application/prep/{jobId}`). One call sees the candidate block
+  scoring uses, the job, and the match's present and missing requirements, and returns up to 6
+  questions, 5 STAR outlines and 4 gap answers. A story is kept only when its requirement is
+  one the job states and its quote is in the profile verbatim; a gap only when the match
+  reported it missing. **Deviation:** it reads the profile and its inventory, not the resume
+  `.tex` you sent, because a story must cite a profile line and the `.tex` would take the
+  candidate block's whole budget. Refused for an unscored or set-aside job. 3 server tests,
+  5 AI tests*
 
 **UI**
-- ⬜ `P17-13` My Details: languages. Settings → Search targets: work authorization and
-  deal-breakers
-- ⬜ `P17-14` Gated jobs show their gate reason (eligibility, language, deal-breaker). Builds on
-  `P15-04`. Cards show a deadline badge when one is stored
-- ⬜ `P17-15` Applications: change stage after submitting, see the history, open the archived
-  resume and posting
-- ⬜ `P17-16` **Insights screen:** funnel, response rate by source, days in stage, the quiet
-  applications list, and the skill-gap list from `P17-09`
-- ⬜ `P17-17` Interview prep tab on Job details for applications at screening or later
+- ✅ `P17-13` My Details: languages. Settings → Search targets: work authorization and
+  deal-breakers. *Built 2026-11-28. Search targets gains an Eligibility group: citizenship and
+  "can work without sponsorship in" (token inputs with the location suggestions), a security
+  clearance choice of "I hold one" / "I don't" / unset, and deal-breakers. My Details gains a
+  Languages panel inside the personal-details form, saved by its one Save. The dashboard
+  builds; not yet clicked through in a browser*
+- ✅ `P17-14` Gated jobs show their gate reason (eligibility, language, deal-breaker). Builds on
+  `P15-04`. Cards show a deadline badge when one is stored. *Built 2026-11-28. Board cards,
+  Search, Shortlist and match details now carry `gate` (and the reason, the match's one risk),
+  plus the job's `deadlineAt` and `expiredAt`. A gated job shows "Set aside" instead of a 0%
+  ring, with the reason, and offers no keyword review; its details page links to Search
+  targets. `component/JobStatus.jsx` adds the deadline badge (amber inside 7 days, struck
+  through once passed) and "No longer listed". Fixed on the way: a gated match was written
+  with its keyword review pending, so it counted toward the Applications badge and the review
+  banner opened it; it is now written skipped. Gated matches stored before this stay pending
+  until re-scored. 4 server tests; the dashboard builds, not yet clicked through*
+- ✅ `P17-15` Applications: change stage after submitting, see the history, open the archived
+  resume and posting. *Built 2026-11-28 in `component/ApplicationOutcome.jsx`. Each submitted
+  row gets Update (status, an interview round, a note), History (expands the dated moves under
+  the row) and What you sent (the pinned resume `.tex` and the posting as submitted). The
+  resume column shows the version sent; "No response" dims a row like rejected. The dashboard
+  builds; not yet clicked through*
+- ✅ `P17-16` **Insights screen:** funnel, response rate by source, days in stage, the quiet
+  applications list, and the skill-gap list from `P17-09`. *Built 2026-11-29 at `/insights`,
+  in the sidebar after Applications. Four stat cards (submitted, reply rate, interviews,
+  quiet), then single-series horizontal bars in the primary color for the funnel, replies by
+  source and skill gaps, each row labelled with its value and a hover tooltip with the full
+  figure (a skill gap's tooltip names its near misses); median days as figures; the quiet
+  applications as a table. The dashboard builds; not yet looked at in a browser*
+- ✅ `P17-17` Interview prep tab on Job details for applications at screening or later.
+  *Built 2026-11-29 as a panel under the match findings (the page has no tabs), shown when
+  your application is at screening, interview or offer and the job was compared. Job details
+  now carry `applicationStatus`. Prepare builds the pack; it is stored, so a revisit loads it,
+  and Rebuild makes a new one. Stories show the profile line they rest on. 1 server test; the
+  dashboard builds, not yet clicked through*
 
 **Tests**
-- ⬜ `P17-18` Gate tests: a posting that requires clearance fails; one that is silent comes back
+- ✅ `P17-18` Gate tests: a posting that requires clearance fails; one that is silent comes back
   "unverified"; a deal-breaker phrase gates; an empty preference gates nothing. Evidence tests for
-  the prep pack: a story without a profile line is rejected
+  the prep pack: a story without a profile line is rejected. *Covered as each task was
+  built: `ai/tests/test_gates.py` (clearance, "unverified" silence, deal-breaker, empty
+  preferences and empty languages gating nothing) and `ai/tests/test_interview.py` (a story
+  without a real profile line is dropped). 31 tests across the two files*
 
 **Check:** a posting requiring a clearance you lack never reaches the compare call, a tailored
 resume over its page target offers cuts instead of shipping three pages, and the Insights screen

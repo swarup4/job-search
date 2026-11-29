@@ -11,6 +11,7 @@ export {
     getBaseResume,
     getBaseResumePdf,
     getResume,
+    getResumeLayout,
     getResumePdf,
     saveBaseResume,
 } from "./resume";
@@ -19,6 +20,7 @@ export {
     getBoard,
     getBoardColumn,
     getShortlist,
+    getSubmittedRecord,
     getTracker,
     setApplicationStatus,
     setShortlisted,
@@ -47,6 +49,8 @@ export { getStatus } from "./status";
 export { getTierSettings, listCareerSources, updateCareerSource } from "./discovery";
 export { getPreferences, savePreferences } from "./preference";
 export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
+export { getInsights, getSkillGaps } from "./insights";
+export { buildInterviewPrep, getInterviewPrep } from "./interview";
 export { followRun, startRun } from "./runs";
-export { tailorResume } from "./tailoring";
+export { applyCuts, suggestCuts, tailorResume } from "./tailoring";
 export { clearErrorLog, getErrorLog } from "./errorLog";

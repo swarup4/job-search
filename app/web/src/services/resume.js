@@ -21,6 +21,15 @@ export function getBaseResumePdf() {
 }
 
 /** GET /api/resume/pdf/{jobId} — the latest tailored .tex compiled by pdflatex. */
+// Two pdflatex runs, the tailored resume and its base; slower than a plain read.
+const LAYOUT_TIMEOUT_MS = 60000;
+
+/** GET /api/resume/layout/{jobId} — the tailored PDF's pages against the base resume's,
+ * and any heading stranded at the foot of a page. */
+export function getResumeLayout(jobId) {
+    return axiosInstance.get(`/resume/layout/${jobId}`, { timeout: LAYOUT_TIMEOUT_MS });
+}
+
 export function getResumePdf(jobId) {
     return axiosInstance.get(`/resume/pdf/${jobId}`, { responseType: "blob" });
 }

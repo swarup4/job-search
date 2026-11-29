@@ -20,6 +20,7 @@ const initialState = {
         location: "",
         summary: "",
         links: [],
+        languages: [],
     },
     experience: [],
     education: [],
@@ -35,9 +36,13 @@ const text = (value) => value ?? "";
 
 /** The account row owns these two; the profile row owns the rest of the identity. */
 const ACCOUNT_FIELDS = ["name", "role"];
-const PROFILE_FIELDS = ["headline", "phone", "location", "summary", "links"];
+const PROFILE_FIELDS = ["headline", "phone", "location", "summary", "links", "languages"];
 
-const snapshot = (identity) => ({ ...identity, links: identity.links.map((l) => ({ ...l })) });
+const snapshot = (identity) => ({
+    ...identity,
+    links: identity.links.map((l) => ({ ...l })),
+    languages: identity.languages.map((l) => ({ ...l })),
+});
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Entries arrive already saved, so the payload is whatever the server stored — its
@@ -92,6 +97,7 @@ const profileSlice = createSlice({
                 location: text(profile?.location),
                 summary: text(profile?.summary),
                 links: profile?.links ?? [],
+                languages: profile?.languages ?? [],
             };
             state.experience = work ?? [];
             state.education = education ?? [];
@@ -119,6 +125,17 @@ const profileSlice = createSlice({
         },
         linkRemoved(state, action) {
             state.identity.links.splice(action.payload, 1);
+        },
+        languageAdded(state, action) {
+            state.identity.languages.push(action.payload);
+        },
+        languageLevelChanged(state, action) {
+            const { index, level } = action.payload;
+            const language = state.identity.languages[index];
+            if (language) language.level = level;
+        },
+        languageRemoved(state, action) {
+            state.identity.languages.splice(action.payload, 1);
         },
 
         roleAdded: appendTo("experience"),
@@ -150,6 +167,9 @@ export const {
     linkChanged,
     linkAdded,
     linkRemoved,
+    languageAdded,
+    languageLevelChanged,
+    languageRemoved,
     roleAdded,
     roleUpdated,
     educationAdded,
@@ -198,7 +218,7 @@ export function selectAccountChanges(state) {
 
 /**
  * The changed subset of the profile row for PATCH /profile/updateProfile, or null when
- * nothing moved. `links` is sent whole — a partial list has no meaning.
+ * nothing moved. `links` and `languages` are sent whole — a partial list has no meaning.
  */
 export function selectProfileChanges(state) {
     const { identity, saved } = state.profile;
@@ -231,6 +251,7 @@ export function selectProfilePayload(state) {
         location: identity.location || null,
         summary: identity.summary || null,
         links: identity.links,
+        languages: identity.languages,
     };
 }
 

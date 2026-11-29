@@ -1,9 +1,12 @@
+from typing import Annotated
+
 from beanie import PydanticObjectId
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from modules.account import CurrentUser
 from modules.job import service
 from modules.job.models import (
+    ExpiryCandidate,
     Job,
     JobCreate,
     JobCreated,
@@ -20,6 +23,16 @@ router = APIRouter(tags=["job"])
 @router.get("/locations", response_model=list[str])
 async def locations(_: CurrentUser) -> list[str]:
     return await service.locations()
+
+
+@router.get("/expiryCheck", response_model=list[ExpiryCandidate])
+async def expiry_candidates(
+    _: CurrentUser,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    stale_days: Annotated[int, Query(alias="staleDays", ge=0, le=90)] = 3,
+) -> list[Job]:
+    """The jobs the AI tier's expiry sweep should ask their board about next."""
+    return await service.expiry_candidates(limit, stale_days)
 
 
 @router.post("/search", response_model=JobSearchResult)

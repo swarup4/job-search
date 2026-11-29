@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Bookmark, CheckCheck, ExternalLink, Lock, Send } from "lucide-react";
 import { PageHeader } from "@/layout/PageHeader";
 import { StatCard } from "@/component/StatCard";
-import { StatusChip } from "@/component/StatusChip";
+import { HistoryList, OutcomeChip, StageDialog, SubmittedDialog } from "@/component/ApplicationOutcome";
 import { FilePath } from "@/component/FilePath";
 import { ShortlistButton } from "@/component/ShortlistButton";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
-import { buttonVariants } from "@/component/ui/button";
+import { Button, buttonVariants } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { ApiError, getTracker, unshortlistJob } from "@/services";
 import { useRefreshStatus } from "@/hooks/useStatus";
@@ -23,17 +23,8 @@ const ATS = {
     linkedin_easy_apply: "LinkedIn Easy Apply",
 };
 
-const STATUS = {
-    applied: "Applied",
-    viewed: "Viewed",
-    interview: "Interview",
-    offer: "Offer",
-    rejected: "Rejected",
-    withdrawn: "Withdrawn",
-};
-
 // Closed: no follow-up is due, and the row is dimmed.
-const CLOSED = new Set(["rejected", "withdrawn"]);
+const CLOSED = new Set(["rejected", "withdrawn", "no_response"]);
 
 /**
  * Every application in the order it moves — shortlisted (being prepared), staged
@@ -44,6 +35,9 @@ export default function Page() {
     const [data, setData] = useState({ status: "loading", shortlisted: [], staged: [], submitted: [] });
     const fetching = useRef(false);
     const refreshStatus = useRefreshStatus();
+    // One open at a time: { kind: "stage" | "sent", row }.
+    const [dialog, setDialog] = useState(null);
+    const [expanded, setExpanded] = useState(null);
 
     const load = useCallback(async () => {
         try {
@@ -232,7 +226,7 @@ export default function Page() {
                                 <table className="w-full min-w-[860px] text-left">
                                     <thead>
                                         <tr className="border-b border-border bg-well">
-                                            {["Role", "Status", "Resume sent", "Last activity", "Follow-up"].map((h) => (
+                                            {["Role", "Status", "Resume sent", "Last activity", "Follow-up", ""].map((h) => (
                                                 <th
                                                     key={h}
                                                     className="px-5 py-3 text-[12px] font-medium uppercase tracking-wide text-muted-foreground"
@@ -244,11 +238,12 @@ export default function Page() {
                                     </thead>
                                     <tbody>
                                         {submitted.map((row, i) => (
+                                            <Fragment key={row.id}>
                                             <tr
-                                                key={row.id}
                                                 className={cn(
                                                     "transition-colors hover:bg-secondary/50",
-                                                    i < submitted.length - 1 && "border-b border-border",
+                                                    (i < submitted.length - 1 || expanded === row.id) &&
+                                                        "border-b border-border",
                                                     CLOSED.has(row.status) && "opacity-55"
                                                 )}
                                             >
@@ -262,10 +257,13 @@ export default function Page() {
                                                     <p className="mt-0.5 text-[12.5px] text-muted-foreground">{row.company}</p>
                                                 </td>
                                                 <td className="px-5 py-4">
-                                                    <StatusChip status={STATUS[row.status] ?? row.status} />
+                                                    <OutcomeChip status={row.status} />
                                                 </td>
                                                 <td className="px-5 py-4 font-mono text-[12px] text-muted-foreground">
                                                     {fileName(row.texPath) ?? "—"}
+                                                    {row.submittedResumeVersion ? (
+                                                        <span className="ml-1.5 font-sans">v{row.submittedResumeVersion}</span>
+                                                    ) : null}
                                                 </td>
                                                 <td className="px-5 py-4 text-[13px] text-muted-foreground">
                                                     {row.lastActivityNote || `Submitted ${ago(row.submittedAt)}`}
@@ -273,7 +271,41 @@ export default function Page() {
                                                 <td className="px-5 py-4 text-[13px]">
                                                     <FollowUp row={row} />
                                                 </td>
+                                                <td className="px-5 py-4">
+                                                    <div className="flex justify-end gap-1.5">
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            aria-expanded={expanded === row.id}
+                                                            onClick={() => setExpanded(expanded === row.id ? null : row.id)}
+                                                        >
+                                                            History
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() => setDialog({ kind: "sent", row })}
+                                                        >
+                                                            What you sent
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => setDialog({ kind: "stage", row })}
+                                                        >
+                                                            Update
+                                                        </Button>
+                                                    </div>
+                                                </td>
                                             </tr>
+                                            {expanded === row.id ? (
+                                                <tr className={cn(i < submitted.length - 1 && "border-b border-border")}>
+                                                    <td colSpan={6} className="bg-well px-5 py-4">
+                                                        <HistoryList history={row.history} />
+                                                    </td>
+                                                </tr>
+                                            ) : null}
+                                            </Fragment>
                                         ))}
                                     </tbody>
                                 </table>
@@ -286,6 +318,22 @@ export default function Page() {
                         )}
                     </Panel>
                 </>
+            ) : null}
+
+            {dialog?.kind === "stage" ? (
+                <StageDialog
+                    key={dialog.row.id}
+                    row={dialog.row}
+                    open
+                    onClose={() => setDialog(null)}
+                    onSaved={() => {
+                        load();
+                        refreshStatus();
+                    }}
+                />
+            ) : null}
+            {dialog?.kind === "sent" ? (
+                <SubmittedDialog key={dialog.row.id} row={dialog.row} open onClose={() => setDialog(null)} />
             ) : null}
         </>
     );

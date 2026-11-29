@@ -25,8 +25,18 @@ function shape(preferences) {
         locations: preferences.locations,
         workMode: preferences.workMode ?? null,
         minExperience: preferences.minExperience ?? null,
+        citizenships: preferences.citizenships ?? [],
+        workCountries: preferences.workCountries ?? [],
+        securityClearance: preferences.securityClearance ?? null,
+        dealBreakers: preferences.dealBreakers ?? [],
     };
 }
+
+// Unset is a real answer: a required clearance only rules a posting out on an explicit "No".
+const CLEARANCE = [
+    { value: true, label: "I hold one" },
+    { value: false, label: "I don't" },
+];
 
 /**
  * What discovery looks for. Saved per account on the API server; Run discovery reads
@@ -175,6 +185,81 @@ export function SearchTargets() {
                             Work mode and experience are saved with your targets for matching. Job boards
                             rarely publish them reliably, so they do not filter the scrape.
                         </p>
+
+                        <div className="flex flex-col gap-5 border-t border-border pt-5">
+                            <div>
+                                <h3 className="text-[14px] font-medium">Eligibility</h3>
+                                <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                                    Checked before a job is scored. A posting that requires something you
+                                    don&apos;t have is set aside with the reason, and never compared. Leave a field
+                                    empty and it rules nothing out.
+                                </p>
+                            </div>
+
+                            <Field
+                                label="Citizenship"
+                                hint="Checked when a posting requires citizenship of the country it is in."
+                            >
+                                <TokenInput
+                                    items={form.citizenships}
+                                    onChange={(citizenships) => set("citizenships", citizenships)}
+                                    suggestions={places}
+                                    placeholder="e.g. India — press Enter to add"
+                                    tone="muted"
+                                />
+                            </Field>
+
+                            <Field
+                                label="Can work without sponsorship in"
+                                hint="Besides your citizenships. Checked when a posting won't sponsor a visa or requires permanent residency. A silent posting anywhere else is scored, with a warning."
+                            >
+                                <TokenInput
+                                    items={form.workCountries}
+                                    onChange={(workCountries) => set("workCountries", workCountries)}
+                                    suggestions={places}
+                                    placeholder="e.g. United Arab Emirates — press Enter to add"
+                                    tone="muted"
+                                />
+                            </Field>
+
+                            <Field
+                                label="Security clearance"
+                                hint="Only “I don't” rules out postings that require one."
+                            >
+                                <div className="flex flex-wrap gap-2">
+                                    {CLEARANCE.map((option) => {
+                                        const on = form.securityClearance === option.value;
+                                        return (
+                                            <button
+                                                key={option.label}
+                                                type="button"
+                                                aria-pressed={on}
+                                                onClick={() => set("securityClearance", on ? null : option.value)}
+                                                className={cn(
+                                                    "rounded-sm px-3 py-1.5 text-[13px] transition-colors",
+                                                    on
+                                                        ? "bg-primary text-primary-foreground"
+                                                        : "bg-secondary text-muted-foreground hover:text-foreground"
+                                                )}
+                                            >
+                                                {option.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </Field>
+
+                            <Field
+                                label="Deal-breakers"
+                                hint="A posting that says one of these, as a whole word, is set aside with the sentence that said it."
+                            >
+                                <TokenInput
+                                    items={form.dealBreakers}
+                                    onChange={(dealBreakers) => set("dealBreakers", dealBreakers)}
+                                    placeholder="e.g. on-call — press Enter to add"
+                                />
+                            </Field>
+                        </div>
 
                         <p
                             className={cn(

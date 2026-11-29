@@ -121,6 +121,13 @@ async def get_status() -> dict[str, Any]:
     return await _request("GET", "/status")
 
 
+async def expiry_candidates(limit: int = 50, stale_days: int = 3) -> list[dict[str, Any]]:
+    """`[{id, listingUrl}]` — live Workday jobs the sweep should ask their board about."""
+    return await _request(
+        "GET", "/job/expiryCheck", params={"limit": limit, "staleDays": stale_days}
+    )
+
+
 async def update_job(job_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """A partial update — only the fields sent change."""
     return await _request("PATCH", f"/job/updateJob/{job_id}", json=payload)
@@ -270,6 +277,11 @@ async def get_match(job_id: str) -> dict[str, Any]:
 
 async def write_match(payload: dict[str, Any]) -> dict[str, Any]:
     return await _request("POST", "/match/writeMatch", json=payload)
+
+
+async def store_prep(job_id: str, pack: dict[str, Any]) -> dict[str, Any]:
+    """The interview prep pack, stored on the caller's application to the job."""
+    return await _request("PUT", f"/application/prep/{job_id}", json=pack)
 
 
 async def get_base_resume() -> dict[str, Any]:

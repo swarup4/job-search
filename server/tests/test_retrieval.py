@@ -481,3 +481,14 @@ async def test_the_model_survives_a_re_index_with_its_vector(signed_in: AsyncCli
     await signed_in.post("/profile/reindex")
 
     assert await pending_for(signed_in, "bge-m3") == []
+
+
+async def test_each_language_becomes_one_chunk(signed_in: AsyncClient) -> None:
+    languages = [{"name": "English", "level": "fluent"}, {"name": "Hindi", "level": "native"}]
+    created = await signed_in.post("/profile/createProfile", json={"languages": languages})
+    assert created.status_code == 201, created.text
+
+    found = [chunk for chunk in await chunks(signed_in) if chunk["section"] == "language"]
+
+    assert sorted(chunk["text"] for chunk in found) == ["English (fluent)", "Hindi (native)"]
+    assert {chunk["sourceRef"] for chunk in found} == {"Languages"}

@@ -27,6 +27,7 @@ import pytest
 
 from agents import inventory, matching, parsing, tailoring
 from agents.cleaning import clean_posting
+from agents.interview import PREP_REPLY_TOKENS, PREP_SYSTEM, prep_prompt
 from agents.inventory import INVENTORY_SYSTEM, MAX_OUTPUT_TOKENS, Inventory, Skill
 from agents.matching import BRIEF_SYSTEM, COMPARE_SYSTEM, Brief, Requirement
 from agents.parsing import PARSE_SYSTEM
@@ -36,7 +37,13 @@ from config import llm
 WINDOW = llm.LLM_NUM_CTX
 
 # The longest reply each call may ask for: `generate`'s default, or the call's own.
-REPLY = {"parse": 2_048, "brief": 2_048, "compare": 2_048, "tailor": 2_048}
+REPLY = {
+    "parse": 2_048,
+    "brief": 2_048,
+    "compare": 2_048,
+    "tailor": 2_048,
+    "interview": PREP_REPLY_TOKENS,
+}
 
 SYSTEMS = {
     "parse": PARSE_SYSTEM,
@@ -44,6 +51,7 @@ SYSTEMS = {
     "compare": COMPARE_SYSTEM,
     "inventory": INVENTORY_SYSTEM,
     "tailor": TAILOR_SYSTEM,
+    "interview": PREP_SYSTEM,
 }
 
 
@@ -226,6 +234,16 @@ def test_the_tailoring_prompt_fits_at_its_largest() -> None:
     keywords = [f"Keyword number {n} at full length"[:60] for n in range(25)]
 
     fits("tailor", llm.DEFAULT, tailoring.placement_prompt(keywords, role, groups), REPLY["tailor"])
+
+
+def test_the_interview_prompt_fits_at_its_largest() -> None:
+    """The full candidate block beside every requirement a brief can hold."""
+    candidate = inventory.render_candidate(huge_inventory().skills, huge_profile())
+    labels = [f"Requirement number {n} at full length"[:60] for n in range(25)]
+    job = {"title": "Principal Generative AI Platform Engineer", "company": "A Company"}
+
+    prompt = prep_prompt(candidate, job, labels[:12], labels[12:])
+    fits("interview", llm.DEFAULT, prompt, REPLY["interview"])
 
 
 # --- the rows no call uses yet ------------------------------------------------
