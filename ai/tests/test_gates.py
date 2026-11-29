@@ -11,8 +11,8 @@ from typing import Any
 import pytest
 
 from agents import matching
-from agents.gates import authorization_unverified, check_gates
-from agents.matching import AuthorizationRule, Brief, Requirement, Risk
+from agents.gates import authorization_unverified, check_gates, language_level
+from agents.matching import AuthorizationRule, Brief, LanguageRule, Requirement, Risk
 
 TARGETS = {"locations": ["India"], "workMode": "hybrid", "minExperience": 8}
 INDIA = {"location": "Bengaluru, Karnataka", "country": "India", "cities": ["Bengaluru"]}
@@ -155,6 +155,48 @@ def test_a_stated_rule_with_no_country_is_flagged_as_unchecked() -> None:
     risk = authorization_unverified(brief(authorization=[CITIZEN]), unknown, prefs)
     assert risk.title == "Work authorization not checked" and "U.S. citizen" in risk.detail
     assert authorization_unverified(brief(authorization=[CLEARANCE]), unknown, prefs) is None
+
+
+# --- languages ---------------------------------------------------------------
+
+GERMAN = LanguageRule(name="German", level="fluent", evidence="Fluent German is required.")
+ENGLISH = LanguageRule(name="English", level="C1", evidence="English at C1 level.")
+
+
+def test_a_required_language_you_do_not_list_gates_the_posting() -> None:
+    spoken = [{"name": "English", "level": "fluent"}]
+    gate = check_gates(brief(languages=[GERMAN]), INDIA, {}, "", spoken)
+
+    assert gate.key == "gate-language" and gate.title == "Needs German"
+    assert "Fluent German is required." in gate.detail
+
+
+def test_a_listed_language_passes_whatever_its_case() -> None:
+    assert (
+        check_gates(
+            brief(languages=[GERMAN]), INDIA, {}, "", [{"name": "german", "level": "basic"}]
+        )
+        is None
+    )
+
+
+def test_no_languages_on_the_profile_gate_nothing() -> None:
+    assert check_gates(brief(languages=[GERMAN]), INDIA, {}, "", []) is None
+
+
+def test_a_level_above_yours_is_a_risk_not_a_gate() -> None:
+    risk = language_level(
+        brief(languages=[ENGLISH]), [{"name": "English", "level": "conversational"}]
+    )
+
+    assert risk.key == "risk-language-level" and "conversational" in risk.detail
+    assert (
+        language_level(brief(languages=[ENGLISH]), [{"name": "English", "level": "native"}]) is None
+    )
+    unknown = LanguageRule(name="English", level="good", evidence="Good English.")
+    assert (
+        language_level(brief(languages=[unknown]), [{"name": "English", "level": "basic"}]) is None
+    )
 
 
 # --- deal-breakers ----------------------------------------------------------

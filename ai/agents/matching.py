@@ -46,7 +46,7 @@ from agents.evidence import (
     slug,
     verified_span,
 )
-from agents.gates import Gate, authorization_unverified, check_gates
+from agents.gates import Gate, authorization_unverified, check_gates, language_level
 from agents.inventory import KIND_RULE, Inventory, ensure_inventory, render_candidate
 from config.llm import BRIEF, MATCH, UNTRUSTED_RULE, as_document, generate
 from mcp_servers import jobpilot_api
@@ -60,7 +60,8 @@ MAX_JD_CHARS = POSTING_CHARS
 # 2: the brief also carries experience, salary and job type, read from cleaned text.
 # 3: the brief also carries work-authorization statements, for the eligibility gate.
 # 4: and the application deadline, in the posting's words.
-BRIEF_VERSION = 4
+# 5: and the languages it requires, for the language gate.
+BRIEF_VERSION = 5
 
 # Bumped when COMPARE_SYSTEM, the comparison prompt's layout or its shape changes. It
 # is stored on every match, so a score can be traced to the prompt that produced it.
@@ -79,6 +80,11 @@ AUTHORIZATION_RULE = """`authorization` — what it requires of the candidate's 
   - `security_clearance`: a required (or obtainable) government security clearance.
   - `no_sponsorship`: it will not sponsor a visa, or requires existing authorization to work without sponsorship.
   `evidence` is the sentence copied VERBATIM. Empty when it says nothing about these; never infer them from the location."""
+
+LANGUAGE_RULE = """`languages` — human languages it requires the candidate to speak or write, at most 4. Never programming languages.
+  - `name`: the language, e.g. "German".
+  - `level`: the level word it uses, e.g. "fluent", "native", "C1", "business"; null when it names none.
+  - `evidence`: the sentence copied VERBATIM. Empty when it requires no language."""
 
 
 # Length caps on everything the model writes. Ollama compiles the schema into a
@@ -100,6 +106,12 @@ class AuthorizationDraft(BaseModel):
     evidence: str = Field(max_length=QUOTE)
 
 
+class LanguageDraft(BaseModel):
+    name: str = Field(max_length=40)
+    level: str | None = Field(default=None, max_length=40)
+    evidence: str = Field(max_length=QUOTE)
+
+
 class BriefDraft(BaseModel):
     requirements: list[ExtractedKeyword] = Field(max_length=25)
     seniority: str | None = Field(max_length=40)
@@ -113,6 +125,15 @@ class BriefDraft(BaseModel):
     # A default only so the capture parser's draft can omit it; a strict schema still
     # makes the model answer it.
     authorization: list[AuthorizationDraft] = Field(default_factory=list, max_length=4)
+    languages: list[LanguageDraft] = Field(default_factory=list, max_length=4)
+
+
+class LanguageRule(BaseModel):
+    """A language the posting requires, with its own words."""
+
+    name: str
+    level: str | None = None
+    evidence: str
 
 
 class AuthorizationRule(BaseModel):
@@ -149,6 +170,7 @@ class Brief(BaseModel):
     jobType: JobType | None = None
     deadline: str | None = None
     authorization: list[AuthorizationRule] = Field(default_factory=list)
+    languages: list[LanguageRule] = Field(default_factory=list)
     # Lines of the posting that read as instructions to a model — see cleaning.py.
     flagged: list[str] = Field(default_factory=list)
 
@@ -212,7 +234,9 @@ Constraints — null unless the description states it outright:
 - `jobType`: full_time, contract, part_time or internship. Never inferred from seniority.
 - `deadline`: the last day to apply, copied verbatim, e.g. "Apply by 15 December 2026". Never a start date or posting date.
 
-{AUTHORIZATION_RULE}"""
+{AUTHORIZATION_RULE}
+
+{LANGUAGE_RULE}"""
 
 COMPARE_SYSTEM = f"""You compare a job's requirements with a candidate's skill inventory, and flag mismatches a human should see before applying.
 
@@ -266,16 +290,20 @@ async def rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:
     preferences = await jobpilot_api.get_preferences()
     # Cleaned but never trimmed: a deal-breaker in the last paragraph still counts.
     posting = clean_posting(_jd_text(description), budget_chars=1_000_000).text
-    gate = check_gates(brief, job, preferences, posting)
+    languages = (profile.get("profile") or {}).get("languages") or []
+    gate = check_gates(brief, job, preferences, posting, languages)
     if gate is not None:
         return await jobpilot_api.write_match(_gated(job_id, gate))
 
     inventory = await ensure_inventory(profile)
     present, missing, risks = await compare(brief, inventory, profile, job)
     # Decided in code, like the gates, and shown first: it can matter more than any skill.
-    unverified = authorization_unverified(brief, job, preferences)
-    if unverified is not None:
-        risks = [Risk(key=unverified.key, title=unverified.title, detail=unverified.detail), *risks]
+    for note in (
+        authorization_unverified(brief, job, preferences),
+        language_level(brief, languages),
+    ):
+        if note is not None:
+            risks = [Risk(key=note.key, title=note.title, detail=note.detail), *risks]
     # Chunks the user edited since the last run have no vector yet, so the near-miss
     # check would quietly come back empty. One GET when there is nothing to do.
     await embed_pending()
@@ -410,6 +438,7 @@ def verified_brief(draft: BriefDraft, jd_text: str, flagged: list[str] | None = 
     return Brief(
         requirements=requirements,
         authorization=_verified_authorization(draft.authorization, haystack),
+        languages=_verified_languages(draft.languages, haystack),
         seniority=seniority if seniority and occurrences(seniority, haystack) else None,
         minYears=draft.minYears if _states_years(draft.minYears, jd_text) else None,
         locationRule=location[:200] if location else None,
@@ -432,6 +461,27 @@ def _verified_authorization(
         evidence = verified_span(draft.evidence, haystack)
         if evidence and draft.kind not in rules:
             rules[draft.kind] = AuthorizationRule(kind=draft.kind, evidence=evidence[:QUOTE])
+    return list(rules.values())
+
+
+def _verified_languages(drafts: list[LanguageDraft], haystack: str) -> list[LanguageRule]:
+    """One rule per language. Its quote must be in the posting and name the language,
+    and a level is kept only when the quote says it."""
+    rules: dict[str, LanguageRule] = {}
+    for draft in drafts:
+        name = draft.name.strip()
+        evidence = verified_span(draft.evidence, haystack)
+        if not name or evidence is None or not occurrences(name, flatten(evidence)):
+            continue
+        level = (draft.level or "").strip()
+        rules.setdefault(
+            flatten(name),
+            LanguageRule(
+                name=name,
+                level=level if level and occurrences(level, flatten(evidence)) else None,
+                evidence=evidence[:QUOTE],
+            ),
+        )
     return list(rules.values())
 
 

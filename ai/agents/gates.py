@@ -14,6 +14,8 @@ a judgement, so a model has no business making it. Each gate compares what the p
 |            |                                      | won't sponsor where you need it     |
 | deal-breaker| the cleaned posting text            | it names one of your deal-breakers, |
 |            |                                      | as a whole word                     |
+| language   | the brief's required languages       | it requires one your profile does   |
+|            |                                      | not list                            |
 | work mode  | the mode the brief or the board gave | it differs from the one you saved   |
 | experience | the brief's minimum years            | it is below your minimum            |
 
@@ -47,12 +49,30 @@ class Statement(Protocol):
     evidence: str
 
 
+class Spoken(Protocol):
+    name: str
+    level: str | None
+    evidence: str
+
+
 class Constraints(Protocol):
     """The part of a brief the gates read."""
 
     minYears: int | None
     workMode: str | None
     authorization: Sequence[Statement]
+    languages: Sequence[Spoken]
+
+
+# A posting's level word, and a profile's level, on one scale. A word not listed here
+# is not compared: guessing what "good" means would raise flags nobody can act on.
+LEVELS = {
+    "basic": 1, "elementary": 1, "a1": 1, "a2": 1,
+    "conversational": 2, "intermediate": 2, "b1": 2,
+    "professional": 3, "working": 3, "business": 3, "b2": 3,
+    "fluent": 4, "advanced": 4, "excellent": 4, "proficient": 4, "c1": 4,
+    "native": 5, "mother tongue": 5, "bilingual": 5, "c2": 5,
+}  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -69,6 +89,7 @@ def check_gates(
     job: dict[str, Any],
     preferences: dict[str, Any] | None,
     posting: str = "",
+    languages: Sequence[dict[str, Any]] = (),
 ) -> Gate | None:
     """The first gate the posting fails, or None when it passes them all. `posting` is
     the cleaned text, so a deal-breaker hidden from the reader cannot trigger."""
@@ -77,6 +98,7 @@ def check_gates(
         _location(job, preferences.get("locations") or [])
         or _eligibility(brief.authorization, job.get("country"), preferences)
         or _deal_breaker(posting, preferences.get("dealBreakers") or [])
+        or _language(brief.languages, languages)
         or _work_mode(brief.workMode or job.get("workMode"), preferences.get("workMode"))
         or _experience(brief.minYears, preferences.get("minExperience"))
     )
@@ -179,6 +201,41 @@ def _eligibility(
     return None
 
 
+def language_level(brief: Constraints, languages: Sequence[dict[str, Any]]) -> Gate | None:
+    """A risk, not a gate: a language you speak, asked for at a level above yours."""
+    yours = {flatten(item["name"]): item.get("level") for item in languages}
+    for rule in brief.languages:
+        wanted = LEVELS.get(flatten(rule.level or ""))
+        have = LEVELS.get(yours.get(flatten(rule.name)) or "")
+        if wanted is not None and have is not None and wanted > have:
+            return Gate(
+                key="risk-language-level",
+                title=f"{rule.name} level may fall short",
+                detail=(
+                    f'The posting says "{rule.evidence[:160]}"; your profile lists {rule.name} as '
+                    f"{yours[flatten(rule.name)]}."
+                ),
+            )
+    return None
+
+
+def _language(rules: Sequence[Spoken], languages: Sequence[dict[str, Any]]) -> Gate | None:
+    if not languages:
+        return None
+    spoken = {flatten(item["name"]) for item in languages}
+    for rule in rules:
+        if flatten(rule.name) not in spoken:
+            return Gate(
+                key="gate-language",
+                title=f"Needs {rule.name}",
+                detail=(
+                    f'The posting says "{rule.evidence[:160]}"; your profile does not list '
+                    f"{rule.name}. It was not compared with your profile."
+                ),
+            )
+    return None
+
+
 def _deal_breaker(posting: str, terms: list[str]) -> Gate | None:
     flat = flatten(posting)
     if not flat:
@@ -249,6 +306,7 @@ if __name__ == "__main__":
                 authorization=[
                     SimpleNamespace(kind="security_clearance", evidence="Active clearance required")
                 ],
+                languages=[],
             ),
             {"location": "Austin, TX", "country": "United States", "cities": ["Austin"]},
             {"locations": ["United States"], "workMode": "hybrid", "securityClearance": False},

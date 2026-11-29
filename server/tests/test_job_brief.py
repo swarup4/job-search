@@ -124,3 +124,15 @@ async def test_an_unknown_authorization_kind_is_refused(signed_in: AsyncClient) 
     bad = BRIEF | {"authorization": [{"kind": "residency", "evidence": "x"}]}
     response = await signed_in.put(f"/job-description/storeBrief/{description_id}", json=bad)
     assert response.status_code == 422
+
+
+async def test_required_languages_are_stored_with_the_brief(signed_in: AsyncClient) -> None:
+    description_id = await capture(signed_in)
+    rule = {"name": "German", "level": "fluent", "evidence": "Fluent German is required."}
+    stored = await signed_in.put(
+        f"/job-description/storeBrief/{description_id}", json=BRIEF | {"languages": [rule]}
+    )
+    assert stored.status_code == 200, stored.text
+
+    body = (await signed_in.get(f"/job-description/{description_id}")).json()
+    assert body["brief"]["languages"] == [rule]

@@ -70,7 +70,7 @@ class MatchWrite(BaseModel):
     promptVersion: int | None = Field(default=None, ge=1)
     # Set when the posting failed a pass/fail check against the user's search targets
     # and was never compared: "gate-location", "gate-eligibility", "gate-deal-breaker",
-    # "gate-work-mode", "gate-experience".
+    # "gate-language", "gate-work-mode", "gate-experience".
     # The reason is the match's one risk. Null on a scored match.
     gate: str | None = Field(default=None, max_length=40)
 

@@ -77,6 +77,14 @@ class BriefAuthorization(BaseModel):
     evidence: str = Field(min_length=1, max_length=1_000)
 
 
+class BriefLanguage(BaseModel):
+    """A language the posting requires, quoted from it."""
+
+    name: str = Field(min_length=1, max_length=40)
+    level: str | None = Field(default=None, max_length=40)
+    evidence: str = Field(min_length=1, max_length=1_000)
+
+
 class JobBriefWrite(BaseModel):
     """A posting read once into what scoring needs, so a re-score never sends the
     whole description to the model again."""
@@ -94,6 +102,8 @@ class JobBriefWrite(BaseModel):
     deadline: str | None = Field(default=None, max_length=120)
     # Read for the eligibility gate. Optional: a brief stored before it existed has none.
     authorization: list[BriefAuthorization] = Field(default_factory=list, max_length=4)
+    # Read for the language gate.
+    languages: list[BriefLanguage] = Field(default_factory=list, max_length=4)
     # Lines of the posting that read as instructions to a model. Kept in the text and
     # recorded here, so the user can be shown that a posting tried it.
     flagged: list[str] = Field(default_factory=list, max_length=10)

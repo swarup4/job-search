@@ -1710,9 +1710,16 @@ added to a resume without your approval.
   (`PARSE_VERSION` 3), since it stores briefs as current. **`BRIEF_VERSION` is now 3, so every
   stored brief is read again on its next scoring: one model call per job**. 11 new AI tests,
   5 new server tests*
-- ⬜ `P17-02` **Language gate.** The brief records required languages and their stated level. A
+- ✅ `P17-02` **Language gate.** The brief records required languages and their stated level. A
   language missing from your profile fails; a stated level above yours becomes a risk flag. Needs a
-  languages list on the profile (`P17-06`)
+  languages list on the profile (`P17-06`). *Built 2026-11-29. The brief
+  (`BRIEF_VERSION` 5) and the capture parse (`PARSE_VERSION` 5) read each required human
+  language with its own level word and quote; a rule is kept only when the quote is in the
+  posting and names the language. `gates._language` runs after deal-breakers and fails a
+  posting needing a language your profile does not list; an empty list gates nothing.
+  `language_level` adds a risk when a listed language is asked for above your level, on one
+  scale (basic/A1 1 … native/C2 5); a level word off that scale is not compared. 6 AI tests,
+  1 server test*
 - ✅ `P17-03` **Deal-breakers.** A short list of phrases in preferences ("on-call", "relocation
   required", "night shift"), matched in code against the cleaned posting. A hit gates the job with
   the matched line as its reason. No model call. *Built 2026-11-28, ahead of the

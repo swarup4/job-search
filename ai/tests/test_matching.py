@@ -20,6 +20,7 @@ from agents.matching import (
     BriefDraft,
     Comparison,
     ExtractedKeyword,
+    LanguageDraft,
     Requirement,
     RiskFinding,
     Verdict,
@@ -684,6 +685,31 @@ async def test_authorization_rules_are_kept_only_with_a_real_quote(
     assert [rule.kind for rule in brief.authorization] == ["no_sponsorship"]
     assert "unable to sponsor work visas" in brief.authorization[0].evidence
     assert matching.brief_payload(brief, "m")["authorization"][0]["kind"] == "no_sponsorship"
+
+
+async def test_a_language_rule_must_quote_the_posting_naming_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    posting = JD + "\nFluent German is required for this role."
+    monkeypatch.setattr(
+        matching,
+        "generate",
+        answers(
+            draft(
+                languages=[
+                    LanguageDraft(
+                        name="German", level="fluent", evidence="Fluent German is required"
+                    ),
+                    LanguageDraft(name="French", level=None, evidence="Fluent German is required"),
+                    LanguageDraft(name="Dutch", level="native", evidence="Native Dutch speaker"),
+                ]
+            )
+        ),
+    )
+
+    brief = await matching.build_brief(posting)
+
+    assert [(rule.name, rule.level) for rule in brief.languages] == [("German", "fluent")]
 
 
 async def test_the_brief_reads_a_cleaned_posting_and_checks_against_it(
