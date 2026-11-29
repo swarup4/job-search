@@ -28,6 +28,7 @@ class ChunkSection(StrEnum):
     SKILL = "skill"
     EDUCATION = "education"
     CERTIFICATION = "certification"
+    LANGUAGE = "language"
 
 
 class ChunkFields(BaseModel):

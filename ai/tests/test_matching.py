@@ -15,10 +15,12 @@ import pytest
 from agents import matching
 from agents.inventory import Inventory, Skill
 from agents.matching import (
+    AuthorizationDraft,
     Brief,
     BriefDraft,
     Comparison,
     ExtractedKeyword,
+    LanguageDraft,
     Requirement,
     RiskFinding,
     Verdict,
@@ -655,6 +657,59 @@ async def test_the_brief_carries_the_details_the_posting_states(
     assert (brief.experience, brief.workMode) == ("6+ years", "hybrid")
     assert (brief.salary, brief.jobType) == (None, None)
     assert brief.details().as_job_fields() == {"experienceBand": "6+ years", "workMode": "hybrid"}
+
+
+async def test_authorization_rules_are_kept_only_with_a_real_quote(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    posting = JD + "\nWe are unable to sponsor work visas for this role."
+    monkeypatch.setattr(
+        matching,
+        "generate",
+        answers(
+            draft(
+                authorization=[
+                    AuthorizationDraft(
+                        kind="no_sponsorship", evidence="We are unable to sponsor work visas"
+                    ),
+                    AuthorizationDraft(kind="no_sponsorship", evidence="unable to sponsor"),
+                    AuthorizationDraft(kind="citizenship", evidence="Must be a U.S. citizen"),
+                ]
+            )
+        ),
+    )
+
+    brief = await matching.build_brief(posting)
+
+    # One per kind, and the citizenship rule the posting never states is dropped.
+    assert [rule.kind for rule in brief.authorization] == ["no_sponsorship"]
+    assert "unable to sponsor work visas" in brief.authorization[0].evidence
+    assert matching.brief_payload(brief, "m")["authorization"][0]["kind"] == "no_sponsorship"
+
+
+async def test_a_language_rule_must_quote_the_posting_naming_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    posting = JD + "\nFluent German is required for this role."
+    monkeypatch.setattr(
+        matching,
+        "generate",
+        answers(
+            draft(
+                languages=[
+                    LanguageDraft(
+                        name="German", level="fluent", evidence="Fluent German is required"
+                    ),
+                    LanguageDraft(name="French", level=None, evidence="Fluent German is required"),
+                    LanguageDraft(name="Dutch", level="native", evidence="Native Dutch speaker"),
+                ]
+            )
+        ),
+    )
+
+    brief = await matching.build_brief(posting)
+
+    assert [(rule.name, rule.level) for rule in brief.languages] == [("German", "fluent")]
 
 
 async def test_the_brief_reads_a_cleaned_posting_and_checks_against_it(

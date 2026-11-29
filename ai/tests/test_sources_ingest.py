@@ -10,6 +10,7 @@ import pytest
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 from sources import base, run
 from sources.base import Filters, Harvest, Posting, dedup_hash, ingest
+from sources.expiry import Sweep
 from sources.http import RobotsDisallowed
 
 FILTERS = Filters(titles=["LLM"], locations=["India"], workdayMaxPages=5)
@@ -263,7 +264,11 @@ async def test_a_skipped_company_keeps_its_last_real_result(
         async def record_source_result(self, source_id: str, result: dict[str, Any]) -> None:
             recorded.append(source_id)
 
+    async def no_sweep(http: object) -> Sweep:
+        return Sweep()
+
     monkeypatch.setattr(run, "client", RunClient())
+    monkeypatch.setattr(run, "sweep", no_sweep)
     monkeypatch.setattr(run, "COMPANIES_AT_ONCE", 1)
     monkeypatch.setitem(
         run.ADAPTERS, "workday", adapter_returning(Harvest(postings=[posting("R1"), posting("R2")]))

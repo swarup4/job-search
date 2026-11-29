@@ -69,7 +69,8 @@ class MatchWrite(BaseModel):
     # The comparison prompt's version in the AI tier, so a score traces to its prompt.
     promptVersion: int | None = Field(default=None, ge=1)
     # Set when the posting failed a pass/fail check against the user's search targets
-    # and was never compared: "gate-location", "gate-work-mode", "gate-experience".
+    # and was never compared: "gate-location", "gate-eligibility", "gate-deal-breaker",
+    # "gate-language", "gate-work-mode", "gate-experience".
     # The reason is the match's one risk. Null on a scored match.
     gate: str | None = Field(default=None, max_length=40)
 
@@ -133,6 +134,24 @@ class PendingCounts(BaseModel):
     keywordSelections: int
     # The longest-waiting job at the keyword gate, which "Select keywords" opens.
     nextJobId: PydanticObjectId | None = None
+
+
+class SkillGap(BaseModel):
+    key: str
+    label: str
+    # Scored jobs of yours that list it as missing.
+    jobs: int
+    # Of those, the ones you shortlisted or took further.
+    shortlisted: int
+    # How often a profile line read like it: a gap you may already cover in other words.
+    nearMisses: int
+
+
+class SkillGaps(BaseModel):
+    """Your missing keywords across every job you scored, most asked-for first."""
+
+    scoredJobs: int
+    gaps: list[SkillGap]
 
 
 class UnscoredJobs(BaseModel):

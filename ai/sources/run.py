@@ -8,6 +8,7 @@ to sign in with.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -17,7 +18,10 @@ from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 from sources import workday
 from sources.base import Filters, Harvest, ingest
+from sources.expiry import sweep
 from sources.http import Fetcher, RobotsDisallowed
+
+logger = logging.getLogger(__name__)
 
 # The last argument is how many new postings the run can still take (None: no limit),
 # so an adapter can stop fetching details once the run has what it asked for.
@@ -125,4 +129,13 @@ async def run_all(
                 on_result(source["name"], result)
             return source["name"], result
 
-        return await asyncio.gather(*(one(source) for source in sources))
+        results = await asyncio.gather(*(one(source) for source in sources))
+        # After the run, on the same fetcher, so its per-host limits and robots cache hold.
+        swept = await sweep(http)
+        logger.info(
+            "expiry sweep: %d checked, %d expired, %d unanswered",
+            swept.checked,
+            swept.expired,
+            swept.unanswered,
+        )
+        return results

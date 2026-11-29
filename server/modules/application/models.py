@@ -13,10 +13,13 @@ class ApplicationStatus(StrEnum):
     STAGED = "staged"
     APPLIED = "applied"
     VIEWED = "viewed"
+    SCREENING = "screening"
     INTERVIEW = "interview"
     OFFER = "offer"
     REJECTED = "rejected"
     WITHDRAWN = "withdrawn"
+    # The user's call that the employer went quiet, not something inferred from time.
+    NO_RESPONSE = "no_response"
 
 
 class AtsPlatform(StrEnum):
@@ -53,6 +56,49 @@ class ApplicationStage(BaseModel):
     applyUrl: HttpUrl | None = None
 
 
+class StageChange(BaseModel):
+    """One move of an application, as the user recorded it."""
+
+    status: ApplicationStatus
+    at: datetime
+    note: str | None = Field(default=None, max_length=500)
+    # Which interview this is, when the user numbered it.
+    round: int | None = Field(default=None, ge=1, le=20)
+
+
+class PrepStory(BaseModel):
+    requirement: str = Field(max_length=80)
+    situation: str = Field(max_length=200)
+    action: str = Field(max_length=300)
+    result: str = Field(max_length=200)
+    # The profile line the story rests on, checked against the profile by the AI tier.
+    evidence: str = Field(max_length=400)
+
+
+class PrepGap(BaseModel):
+    requirement: str = Field(max_length=80)
+    answer: str = Field(max_length=300)
+
+
+class InterviewPrepWrite(BaseModel):
+    """An interview prep pack, written by the AI tier."""
+
+    questions: list[str] = Field(default_factory=list, max_length=8)
+    stories: list[PrepStory] = Field(default_factory=list, max_length=6)
+    gaps: list[PrepGap] = Field(default_factory=list, max_length=6)
+    modelName: str = Field(min_length=1, max_length=200)
+    promptVersion: int = Field(ge=1)
+
+
+class InterviewPrep(BaseModel):
+    questions: list[str] = Field(default_factory=list)
+    stories: list[PrepStory] = Field(default_factory=list)
+    gaps: list[PrepGap] = Field(default_factory=list)
+    modelName: str
+    promptVersion: int
+    builtAt: datetime
+
+
 class Application(Document):
     """Where one user stands with one job. `jobs` is shared, so this row — created on
     shortlist, or by tailoring a job never shortlisted — is the only per-user record."""
@@ -80,6 +126,15 @@ class Application(Document):
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
     followUpSentAt: datetime | None = None
+    # Every status change, oldest first.
+    history: list[StageChange] = Field(default_factory=list)
+    # Fixed when the user confirms they submitted, so a later re-tailor or re-capture
+    # cannot change what the record says was sent. Resume versions are never rewritten,
+    # so the id and version are enough; the posting text is copied.
+    submittedResumeId: PydanticObjectId | None = None
+    submittedResumeVersion: int | None = None
+    submittedPostingText: str | None = None
+    interviewPrep: InterviewPrep | None = None
 
     class Settings:
         name = "applications"
@@ -216,7 +271,8 @@ class ApplicationFill(BaseModel):
 
 class StatusTransition(BaseModel):
     status: ApplicationStatus
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=500)
+    round: int | None = Field(default=None, ge=1, le=20)
     # Moving to APPLIED is the user confirming they pressed Submit themselves.
     confirmedByUser: bool = False
 
@@ -242,6 +298,9 @@ class ApplicationRead(BaseModel):
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
     followUpSentAt: datetime | None = None
+    history: list[StageChange] = Field(default_factory=list)
+    submittedResumeId: PydanticObjectId | None = None
+    submittedResumeVersion: int | None = None
 
     @computed_field
     @property
@@ -275,8 +334,11 @@ class BoardCard(BaseModel):
     # Your match, null until you analyze the job.
     score: int | None = None
     reviewState: str | None = None
-    # The first risk's title — a card has room for one.
+    # The first risk's title — a card has room for one. For a gated job, the reason.
     risk: str | None = None
+    gate: str | None = None
+    deadlineAt: datetime | None = None
+    expiredAt: datetime | None = None
     # From your application, null in New.
     texPath: str | None = None
     stagedAt: datetime | None = None
@@ -328,6 +390,11 @@ class ShortlistRow(BaseModel):
     riskCount: int = 0
     presentCount: int = 0
     missingCount: int = 0
+    gate: str | None = None
+    # The first risk's title, which for a gated job is why it was set aside.
+    risk: str | None = None
+    deadlineAt: datetime | None = None
+    expiredAt: datetime | None = None
 
 
 class TrackerRow(BaseModel):
@@ -356,6 +423,52 @@ class TrackerRow(BaseModel):
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
     followUpSentAt: datetime | None = None
+    history: list[StageChange] = Field(default_factory=list)
+    submittedResumeVersion: int | None = None
+
+
+class SubmittedRecord(BaseModel):
+    """What was sent: the resume as submitted and the posting as it read then."""
+
+    submittedAt: datetime | None = None
+    resumeVersion: int | None = None
+    resumeTex: str | None = None
+    postingText: str | None = None
+
+
+class FunnelStep(BaseModel):
+    stage: str
+    # Applications that ever reached this stage, not only the ones sitting in it now.
+    count: int
+
+
+class SourceRate(BaseModel):
+    source: str
+    submitted: int
+    # Got any answer: viewed, screening, interview, offer or rejected.
+    responded: int
+    rate: float | None = None
+
+
+class QuietApplication(BaseModel):
+    id: PydanticObjectId
+    jobId: PydanticObjectId
+    title: str
+    company: str
+    status: ApplicationStatus
+    daysQuiet: int
+
+
+class Insights(BaseModel):
+    """Where your applications go, and where they stall. Counted from your own rows."""
+
+    funnel: list[FunnelStep]
+    responseBySource: list[SourceRate]
+    # Median days an application stayed in each stage before its next move. Null for a
+    # stage nothing has left yet.
+    medianDays: dict[str, float | None]
+    quiet: list[QuietApplication]
+    quietAfterDays: int
 
 
 class Tracker(BaseModel):

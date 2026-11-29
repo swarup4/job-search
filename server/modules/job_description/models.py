@@ -54,12 +54,34 @@ class JobType(StrEnum):
     INTERNSHIP = "internship"
 
 
+class AuthorizationKind(StrEnum):
+    CITIZENSHIP = "citizenship"
+    PERMANENT_RESIDENCY = "permanent_residency"
+    SECURITY_CLEARANCE = "security_clearance"
+    NO_SPONSORSHIP = "no_sponsorship"
+
+
 class BriefRequirement(BaseModel):
     key: str = Field(min_length=1, max_length=80)
     label: str = Field(min_length=1, max_length=60)
     kind: RequirementKind
     mentions: int = Field(default=1, ge=1)
     # Copied from `jdText` and checked against it by the AI tier before it is sent.
+    evidence: str = Field(min_length=1, max_length=1_000)
+
+
+class BriefAuthorization(BaseModel):
+    """A work-authorization requirement the posting states, quoted from it."""
+
+    kind: AuthorizationKind
+    evidence: str = Field(min_length=1, max_length=1_000)
+
+
+class BriefLanguage(BaseModel):
+    """A language the posting requires, quoted from it."""
+
+    name: str = Field(min_length=1, max_length=40)
+    level: str | None = Field(default=None, max_length=40)
     evidence: str = Field(min_length=1, max_length=1_000)
 
 
@@ -77,6 +99,11 @@ class JobBriefWrite(BaseModel):
     experience: str | None = Field(default=None, max_length=120)
     salary: str | None = Field(default=None, max_length=120)
     jobType: JobType | None = None
+    deadline: str | None = Field(default=None, max_length=120)
+    # Read for the eligibility gate. Optional: a brief stored before it existed has none.
+    authorization: list[BriefAuthorization] = Field(default_factory=list, max_length=4)
+    # Read for the language gate.
+    languages: list[BriefLanguage] = Field(default_factory=list, max_length=4)
     # Lines of the posting that read as instructions to a model. Kept in the text and
     # recorded here, so the user can be shown that a posting tried it.
     flagged: list[str] = Field(default_factory=list, max_length=10)

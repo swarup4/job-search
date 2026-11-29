@@ -5,6 +5,8 @@ import pymongo
 from beanie import Document, PydanticObjectId
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from modules.job import known_country
+
 WorkMode = Literal["on_site", "hybrid", "remote"]
 
 # What discovery looks for before anything is saved. The same defaults as the AI
@@ -14,6 +16,8 @@ DEFAULT_LOCATIONS = ["India"]
 
 MAX_TERMS = 30
 MAX_TERM_CHARS = 60
+MAX_COUNTRIES = 20
+MAX_DEAL_BREAKERS = 20
 
 
 def _clean(terms: list[str]) -> list[str]:
@@ -26,6 +30,20 @@ def _clean(terms: list[str]) -> list[str]:
         if term and term.lower() not in seen:
             seen.add(term.lower())
             kept.append(term)
+    return kept
+
+
+def _countries(names: list[str]) -> list[str]:
+    """Canonical country names, so the eligibility gate compares them with a job's
+    country exactly. A name that is no country is refused rather than kept: a typo
+    would quietly gate every job in the country meant."""
+    kept: list[str] = []
+    for name in _clean(names):
+        country = known_country(name)
+        if country is None:
+            raise ValueError(f"{name!r} is not a country")
+        if country not in kept:
+            kept.append(country)
     return kept
 
 
@@ -42,6 +60,29 @@ class PreferenceFields(BaseModel):
     # dropping every posting that does not would drop most of them.
     workMode: WorkMode | None = None
     minExperience: int | None = Field(default=None, ge=0, le=50)
+    # Work authorization, for the eligibility gate. Each is optional, and an empty one
+    # gates nothing: citizenship requirements check `citizenships`; residency and
+    # no-sponsorship check those plus `workCountries`; a required clearance fails only
+    # when `securityClearance` is explicitly false.
+    citizenships: list[str] = Field(default_factory=list, max_length=MAX_COUNTRIES)
+    workCountries: list[str] = Field(default_factory=list, max_length=MAX_COUNTRIES)
+    securityClearance: bool | None = None
+    # Phrases that rule a posting out wherever its text says them, e.g. "on-call".
+    # Matched in code as whole words against the cleaned posting; empty gates nothing.
+    dealBreakers: list[str] = Field(default_factory=list, max_length=MAX_DEAL_BREAKERS)
+
+    @field_validator("dealBreakers")
+    @classmethod
+    def tidy_deal_breakers(cls, terms: list[str]) -> list[str]:
+        cleaned = _clean(terms)
+        if any(len(term) > MAX_TERM_CHARS for term in cleaned):
+            raise ValueError(f"an entry is longer than {MAX_TERM_CHARS} characters")
+        return cleaned
+
+    @field_validator("citizenships", "workCountries")
+    @classmethod
+    def canonical_countries(cls, names: list[str]) -> list[str]:
+        return _countries(names)
 
     @field_validator("roles", "locations")
     @classmethod
@@ -69,6 +110,10 @@ class Preference(Document):
     locations: list[str] = Field(default_factory=lambda: list(DEFAULT_LOCATIONS))
     workMode: WorkMode | None = None
     minExperience: int | None = None
+    citizenships: list[str] = Field(default_factory=list)
+    workCountries: list[str] = Field(default_factory=list)
+    securityClearance: bool | None = None
+    dealBreakers: list[str] = Field(default_factory=list)
     createdAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
     # Null until the first save, which is how the screen tells defaults from choices.
     updatedAt: datetime | None = None
@@ -89,4 +134,8 @@ class PreferenceRead(BaseModel):
     locations: list[str]
     workMode: WorkMode | None = None
     minExperience: int | None = None
+    citizenships: list[str] = Field(default_factory=list)
+    workCountries: list[str] = Field(default_factory=list)
+    securityClearance: bool | None = None
+    dealBreakers: list[str] = Field(default_factory=list)
     updatedAt: datetime | None = None

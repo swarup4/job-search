@@ -4,7 +4,7 @@ from beanie import init_beanie
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
 
-from modules.account import Account
+from modules.account import Account, ApiToken
 from modules.application import AnswerBank, ApplicantProfile, Application
 from modules.career_source import CareerSource
 from modules.job import Job
@@ -40,6 +40,7 @@ def document_models() -> list[type]:
         Skill,
         Certification,
         Account,
+        ApiToken,
         Template,
         CareerSource,
         Preference,

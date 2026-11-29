@@ -284,6 +284,23 @@ NEXT_PUBLIC_AI_URL=http://127.0.0.1:8001/api
    amber, attach the resume, and submit it yourself.
 8. **Pipeline / Applications** — track where each application stands.
 
+### Your data in Claude Code (MCP)
+
+`ai/mcp_servers/jobpilot_api/server.py` is an MCP server over your own jobs, matches,
+applications and resumes, with eleven tools: `job_search`, `job_get`, `match_get`, `shortlist`,
+`applications`, `status`, `profile_get`, `templates_list`, `resume_render`, `resume_get` and
+`resume_pdf`. It signs in with a **personal access token**: read-only, revocable, and shown only
+once, so no tool can change your JobPilot data. `resume_pdf` saves the compiled PDF under
+`~/Downloads/jobpilot` (set `JOBPILOT_PDF_DIR` to change it) and returns the path.
+
+1. In the dashboard, open **Settings → API tokens → New token**, name it, and copy the token.
+   It is shown only once.
+2. Export it in the shell you start Claude Code from: `export JOBPILOT_PAT=jp_pat_…`
+3. Start Claude Code in the repo root. The project's `.mcp.json` registers the `jobpilot` server;
+   approve it when asked, and check it with `/mcp`.
+
+Revoke a token from the same panel. Its next call fails with 401.
+
 ---
 
 ## Project Structure
@@ -321,7 +338,7 @@ job-search/
 │   ├── agents/             parsing · analysis · matching · inventory · tailoring · evidence
 │   ├── rag/                embeddings · indexing · retrieval (Ollama)
 │   ├── sources/            career-page scraping: http (robots-checked fetcher) · base · run · workday
-│   ├── mcp_servers/jobpilot_api/   HTTP client for the server's API (not yet an MCP server)
+│   ├── mcp_servers/jobpilot_api/   HTTP client for the server's API, and the read-only MCP server
 │   ├── config/             llm (the one LLM client and its roles) · errors · paths · error_log
 │   └── tests/
 │

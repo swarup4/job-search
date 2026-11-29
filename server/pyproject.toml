@@ -14,6 +14,7 @@ dependencies = [
     "pyjwt>=2.13.0",
     "python-multipart>=0.0.32",
     "pycountry>=26.2.16",
+    "pypdf>=7.2.0",
 ]
 
 [dependency-groups]
@@ -25,11 +26,13 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.ruff]
+cache-dir = "~/.cache/ruff"
 line-length = 100
 target-version = "py312"
 
@@ -37,6 +40,9 @@ target-version = "py312"
 # B008 is FastAPI's Query/Path idiom; RUF012 is Beanie's inner Settings class.
 # Both are how the frameworks are meant to be written.
 ignore = ["B008", "RUF012"]
+
+[tool.mypy]
+cache_dir = "~/.cache/mypy"
 
 [tool.setuptools.packages.find]
 where = ["."]

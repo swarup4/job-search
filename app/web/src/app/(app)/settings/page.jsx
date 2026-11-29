@@ -1,5 +1,6 @@
 import { Database } from "lucide-react";
 import { PageHeader } from "@/layout/PageHeader";
+import { ApiTokens } from "@/component/ApiTokens";
 import { DiscoveryProvider } from "@/component/DiscoveryContext";
 import { DiscoveryRunPanel } from "@/component/DiscoveryRunPanel";
 import { DiscoverySources } from "@/component/DiscoverySources";
@@ -34,6 +35,8 @@ export default function Page() {
                         <DiscoverySources />
 
                         <ModelsPanel />
+
+                        <ApiTokens />
 
                         <Panel>
                             <PanelHeader>

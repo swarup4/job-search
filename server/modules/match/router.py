@@ -8,6 +8,7 @@ from modules.match.models import (
     Match,
     MatchRead,
     MatchWrite,
+    SkillGaps,
     UnscoredJobs,
 )
 
@@ -37,6 +38,14 @@ async def record_selection(
 @router.post("/writeMatch", response_model=MatchRead, status_code=status.HTTP_201_CREATED)
 async def write_match(payload: MatchWrite, user_id: CurrentUser) -> Match:
     return await service.write_match(user_id, payload)
+
+
+@router.get("/skillGaps", response_model=SkillGaps)
+async def skill_gaps(
+    user_id: CurrentUser, limit: int = Query(default=30, ge=1, le=100)
+) -> SkillGaps:
+    """Your missing keywords across every scored job, most asked-for first."""
+    return await service.skill_gaps(user_id, limit)
 
 
 @router.get("/getMatch/{job_id}", response_model=MatchRead)

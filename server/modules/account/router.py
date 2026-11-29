@@ -1,3 +1,4 @@
+from beanie import PydanticObjectId
 from fastapi import APIRouter, status
 
 from modules.account import service
@@ -5,12 +6,16 @@ from modules.account.models import (
     Account,
     AccountRead,
     AccountUpdate,
+    ApiToken,
+    ApiTokenCreate,
+    ApiTokenCreated,
+    ApiTokenRead,
     Login,
     LoginResult,
     Refresh,
     SignUp,
 )
-from modules.account.security import CurrentUser
+from modules.account.security import CurrentUser, SessionUser
 
 router = APIRouter(tags=["account"])
 
@@ -41,3 +46,18 @@ async def get_account(user_id: CurrentUser) -> Account:
 @router.patch("/updateAccount", response_model=AccountRead)
 async def update_account(payload: AccountUpdate, user_id: CurrentUser) -> Account:
     return await service.update_account(user_id, payload)
+
+
+@router.post("/token", response_model=ApiTokenCreated, status_code=status.HTTP_201_CREATED)
+async def create_api_token(payload: ApiTokenCreate, user_id: SessionUser) -> ApiTokenCreated:
+    return await service.create_api_token(user_id, payload)
+
+
+@router.get("/token", response_model=list[ApiTokenRead])
+async def list_api_tokens(user_id: SessionUser) -> list[ApiToken]:
+    return await service.list_api_tokens(user_id)
+
+
+@router.delete("/token/{token_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_api_token(token_id: PydanticObjectId, user_id: SessionUser) -> None:
+    await service.revoke_api_token(user_id, token_id)
