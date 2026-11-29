@@ -11,7 +11,8 @@ from typing import Any
 
 import httpx
 
-from agents import tailoring
+from agents import cuts, tailoring
+from agents.cuts import CutRefused
 from agents.tailoring import NoBaseResume, NoCurrentRole, SelectionGateNotPassed
 from api.usage import store_usage
 from config.errors import BadGateway, Conflict, Invalid, Unauthorized, Upstream
@@ -45,3 +46,27 @@ async def tailor(job_id: str) -> dict[str, Any]:
         raise BadGateway(str(error)) from error
     except httpx.HTTPError as error:
         raise BadGateway(f"could not reach the model or the API server: {error}") from error
+
+
+async def suggest_cuts(job_id: str) -> list[dict[str, Any]]:
+    try:
+        return await cuts.suggest_cuts(job_id)
+    except JobPilotApiError as error:
+        if error.status == 401:
+            raise Unauthorized(EXPIRED) from error
+        raise Upstream(error.status, error.detail) from error
+    except httpx.HTTPError as error:
+        raise BadGateway(
+            f"could not reach the embedding model or the API server: {error}"
+        ) from error
+
+
+async def apply_cuts(job_id: str, lines: list[str]) -> dict[str, Any]:
+    try:
+        return await cuts.apply_cuts(job_id, lines)
+    except CutRefused as error:
+        raise Invalid(str(error)) from error
+    except JobPilotApiError as error:
+        if error.status == 401:
+            raise Unauthorized(EXPIRED) from error
+        raise Upstream(error.status, error.detail) from error

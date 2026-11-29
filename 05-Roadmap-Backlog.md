@@ -1785,10 +1785,17 @@ added to a resume without your approval.
   the last, footer page numbers skipped. The preview screen shows a warning panel only when
   the check fails. 6 server tests, one compiling real LaTeX. Does not do `P15-05`'s
   contact-details and keyword text check*
-- ⬜ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
+- ✅ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
   is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
   offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never
-  offered
+  offered. *Built 2026-11-29 in
+  `agents/cuts.py`: `POST /api/tailoring/{jobId}/cuts` ranks the tailored `.tex`'s `\item`
+  lines by their best cosine to the match's present and missing requirements, least first,
+  leaving out any carrying a ticked keyword; `POST …/cut` deletes the lines the user ticked
+  and stores a new version through `storeResume` (keyword gate re-checked; tailoring changes
+  carried to their new line numbers). On the preview screen, Suggest cuts appears inside the
+  layout warning when the resume is over target, with no checkbox pre-ticked. 6 AI tests; the
+  dashboard builds, not yet clicked through*
 - ✅ `P17-12` **Interview prep pack**, one model call per application. From the brief, the
   resume version you sent and retrieved profile chunks: likely questions, a STAR outline for each
   requirement, and an honest answer for each gap. Every story cites the profile line it rests on,
