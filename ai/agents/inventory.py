@@ -17,6 +17,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
+from agents.cleaning import flag_instructions
 from agents.evidence import flatten, profile_corpus, profile_digest, slug, verified_span
 from config.llm import (
     CANDIDATE_TOKENS,
@@ -29,7 +30,7 @@ from config.llm import (
 from mcp_servers import jobpilot_api
 
 # Bumped when the prompt changes, so an inventory read under the old one is rebuilt.
-INVENTORY_VERSION = 1
+INVENTORY_VERSION = 2
 
 # The candidate block's share of any prompt — the budget table in docs/12.
 CANDIDATE_CHARS = int(CANDIDATE_TOKENS * CHARS_PER_TOKEN)
@@ -173,6 +174,9 @@ async def build_inventory(corpus: str, digest: str) -> Inventory:
         version=INVENTORY_VERSION,
     )
     flat_profile = flatten(corpus)
+    # A line that talks to the model is still the user's own text, so a quote from it
+    # passes the verbatim check; it never shows a skill.
+    flat_instructions = [flatten(line) for line in corpus.splitlines() if flag_instructions(line)]
     skills: list[Skill] = []
     seen: set[str] = set()
     for entry in draft.skills:
@@ -181,7 +185,7 @@ async def build_inventory(corpus: str, digest: str) -> Inventory:
         if not key or len(label) > 80 or key in seen:
             continue
         evidence = verified_span(entry.evidence, flat_profile)
-        if evidence is None:
+        if evidence is None or any(flatten(evidence) in line for line in flat_instructions):
             continue
         seen.add(key)
         aliases = [alias.strip() for alias in entry.aliases if 0 < len(alias.strip()) <= 80]
