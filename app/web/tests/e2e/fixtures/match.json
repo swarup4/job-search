@@ -1,0 +1,13 @@
+{
+  "jobId": "job-1",
+  "score": 72,
+  "modelName": "test-model",
+  "review": { "state": "pending", "selectedKeys": [] },
+  "present": [ { "key": "python", "label": "Python" }, { "key": "fastapi", "label": "FastAPI" } ],
+  "missing": [
+    { "key": "kubernetes", "label": "Kubernetes", "mentions": 2, "evidence": "Experience with Kubernetes in production." },
+    { "key": "terraform", "label": "Terraform", "mentions": 1, "evidence": "Infrastructure as code using Terraform." },
+    { "key": "graphql", "label": "GraphQL", "mentions": 1, "evidence": "Nice to have: GraphQL." }
+  ],
+  "risks": [ { "key": "seniority", "title": "Seniority mismatch", "detail": "The posting asks for 8+ years." } ]
+}

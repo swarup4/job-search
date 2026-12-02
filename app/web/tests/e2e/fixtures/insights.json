@@ -1,0 +1,10 @@
+{
+  "insights": {
+    "funnel": [ { "stage": "shortlisted", "count": 3 }, { "stage": "applied", "count": 1 }, { "stage": "interview", "count": 1 } ],
+    "responseBySource": [ { "source": "linkedin", "submitted": 1, "responded": 1, "rate": 1 } ],
+    "medianDays": {},
+    "quiet": [],
+    "quietAfterDays": 14
+  },
+  "skillGaps": { "scoredJobs": 5, "gaps": [ { "key": "kubernetes", "label": "Kubernetes", "jobs": 3 } ] }
+}

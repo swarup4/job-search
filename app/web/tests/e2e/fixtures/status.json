@@ -1,0 +1,8 @@
+{
+  "badges": { "keywordSelections": 2, "nextJobId": "job-1", "shortlisted": 1, "staged": 1, "pending": 3 },
+  "pipeline": { "new": 2, "shortlisted": 1, "staged": 1, "applied": 1, "interview": 1 },
+  "jobs": { "total": 6, "unscored": 1, "analyzed": 5 },
+  "discovery": { "lastRunAt": "2026-11-30T10:00:00Z", "companies": 3, "ok": 3, "failed": 0, "blocked": 0, "newJobs": 4 },
+  "profile": { "indexedChunks": 12, "pendingChunks": 0, "lastIndexedAt": "2026-11-29T10:00:00Z", "hasDefaultResume": true },
+  "serverTime": "2026-12-01T10:00:00Z"
+}

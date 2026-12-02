@@ -1,0 +1,11 @@
+{
+  "shortlisted": [
+    { "id": "app-3", "jobId": "job-3", "title": "Platform Engineer", "company": "Globex Testing", "location": "Capital City", "shortlistedAt": "2026-11-28T10:00:00Z" }
+  ],
+  "staged": [
+    { "id": "app-4", "jobId": "job-4", "title": "ML Engineer", "company": "Initech Sample", "location": "Ogdenville", "ats": "greenhouse", "fieldsFilled": 12, "needsAnswer": 2, "texPath": "/tmp/resumes/job-4_v1.tex", "applyUrl": "https://jobs.example.com/apply/4" }
+  ],
+  "submitted": [
+    { "id": "app-5", "jobId": "job-5", "title": "Frontend Developer", "company": "Umbrella Demo", "status": "applied", "texPath": "/tmp/resumes/job-5_v2.tex", "submittedResumeVersion": 2, "submittedAt": "2026-11-21T10:00:00Z", "followUpDueAt": null, "history": [] }
+  ]
+}

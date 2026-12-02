@@ -1,0 +1,4 @@
+[
+  { "id": "job-3", "title": "Platform Engineer", "company": "Globex Testing", "location": "Capital City", "source": "indeed", "postedAt": "2026-11-28T09:00:00Z", "score": 81, "riskCount": 1, "presentCount": 5, "missingCount": 2 },
+  { "id": "job-7", "title": "QA Engineer", "company": "Example Corp", "location": "Shelbyville", "source": "linkedin", "postedAt": "2026-11-26T09:00:00Z", "score": null }
+]

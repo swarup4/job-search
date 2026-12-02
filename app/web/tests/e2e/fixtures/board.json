@@ -1,0 +1,21 @@
+{
+  "unscored": 1,
+  "columns": {
+    "new": { "count": 2, "cards": [
+      { "id": "job-1", "title": "Backend Engineer", "company": "Acme Widgets", "location": "Springfield", "source": "career_page", "discoveredAt": "2026-11-30T09:00:00Z", "score": 72, "reviewState": "pending" },
+      { "id": "job-2", "title": "Data Analyst", "company": "Example Corp", "location": "Shelbyville", "source": "linkedin", "discoveredAt": "2026-11-29T09:00:00Z", "score": null }
+    ] },
+    "shortlisted": { "count": 1, "cards": [
+      { "id": "job-3", "title": "Platform Engineer", "company": "Globex Testing", "location": "Capital City", "source": "indeed", "discoveredAt": "2026-11-28T09:00:00Z", "score": 81 }
+    ] },
+    "staged": { "count": 1, "cards": [
+      { "id": "job-4", "title": "ML Engineer", "company": "Initech Sample", "location": "Ogdenville", "source": "career_page", "discoveredAt": "2026-11-27T09:00:00Z", "score": 77, "texPath": "/tmp/resumes/job-4_v1.tex" }
+    ] },
+    "applied": { "count": 1, "cards": [
+      { "id": "job-5", "title": "Frontend Developer", "company": "Umbrella Demo", "location": "North Haverbrook", "source": "linkedin", "discoveredAt": "2026-11-20T09:00:00Z", "score": 64 }
+    ] },
+    "interview": { "count": 1, "cards": [
+      { "id": "job-6", "title": "Staff Engineer", "company": "Hooli Placeholder", "location": "Brockway", "source": "career_page", "discoveredAt": "2026-11-10T09:00:00Z", "score": 88, "lastActivityNote": "Round 2 booked", "stagedAt": "2026-11-12T09:00:00Z" }
+    ] }
+  }
+}

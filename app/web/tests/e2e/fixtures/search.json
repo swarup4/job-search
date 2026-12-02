@@ -1,0 +1,8 @@
+{
+  "total": 2,
+  "indexed": 42,
+  "jobs": [
+    { "id": "job-1", "title": "Backend Engineer", "company": "Acme Widgets", "location": "Springfield", "source": "career_page", "postedAt": "2026-11-30T09:00:00Z", "jobType": "full_time", "workMode": "hybrid", "salaryText": "50k-60k", "score": 72, "riskCount": 0, "presentCount": 4, "missingCount": 3, "shortlisted": false },
+    { "id": "job-2", "title": "Data Analyst", "company": "Example Corp", "location": "Shelbyville", "source": "linkedin", "postedAt": "2026-11-29T09:00:00Z", "jobType": "contract", "workMode": "remote", "score": null, "shortlisted": false }
+  ]
+}

@@ -1,0 +1,328 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { FrameResult } from "@/shared/messages";
+
+import { deliver, fakeChrome } from "./support/chrome";
+import {
+    makeApplicant,
+    makeApplication,
+    makeJob,
+    makeLogin,
+    makeProfile,
+} from "./support/fixtures";
+
+const api = vi.hoisted(() => ({
+    login: vi.fn(),
+    getProfile: vi.fn(),
+    getApplicant: vi.fn(),
+    getAnswerBank: vi.fn(),
+    listStaged: vi.fn(),
+    getJob: vi.fn(),
+    recordFill: vi.fn(),
+    setStatus: vi.fn(),
+    getResumePdf: vi.fn(),
+    createCapture: vi.fn(),
+    captureStatus: vi.fn(),
+    processCapture: vi.fn(),
+}));
+
+vi.mock("@/shared/api", () => api);
+
+function frame(overrides: Partial<FrameResult> = {}): FrameResult {
+    return {
+        platform: "greenhouse",
+        scanned: 2,
+        filled: [],
+        pending: [],
+        answered: [],
+        resumeAttached: false,
+        resumeHint: null,
+        blocked: null,
+        ...overrides,
+    };
+}
+
+const FILLED = { selector: "#email", label: "Email", value: "applicant@example.com", source: "profile" as const, highlighted: true };
+
+type Reply = { ok: true; value: unknown } | { ok: false; error: string };
+
+async function ask(message: unknown, sender: chrome.runtime.MessageSender = {}): Promise<Reply> {
+    return (await deliver(message, sender)) as Reply;
+}
+
+function value<T>(reply: Reply): T {
+    if (!reply.ok) throw new Error(`worker replied with error: ${reply.error}`);
+    return reply.value as T;
+}
+
+/** Frame 0 answers the ping; every frame answers the request with `replies[frameId]`. */
+function framesReply(replies: Record<number, unknown>): void {
+    const chrome = fakeChrome();
+    chrome.webNavigation.getAllFrames.mockResolvedValue(
+        Object.keys(replies).map((id) => ({ frameId: Number(id) })),
+    );
+    chrome.tabs.sendMessage.mockImplementation(async (_tabId, message, options) => {
+        if ((message as { type: string }).type === "ping") return { ok: true, value: null };
+        const reply = replies[options?.frameId ?? 0];
+        if (reply instanceof Error) throw reply;
+        return reply;
+    });
+}
+
+beforeEach(async () => {
+    for (const fn of Object.values(api)) fn.mockReset();
+    api.getProfile.mockResolvedValue(makeProfile());
+    api.getApplicant.mockResolvedValue(makeApplicant());
+    api.getAnswerBank.mockResolvedValue([]);
+    api.getResumePdf.mockResolvedValue({ name: "resume.pdf", base64: "JVBERg==" });
+    api.recordFill.mockResolvedValue({});
+    vi.resetModules();
+    await import("@/background");
+});
+
+describe("message routing", () => {
+    it("registers one runtime listener and one tab-removed listener", () => {
+        expect(fakeChrome().runtime.onMessage.listeners).toHaveLength(1);
+        expect(fakeChrome().tabs.onRemoved.listeners).toHaveLength(1);
+    });
+
+    it("rejects an unknown request", async () => {
+        expect(await ask({ type: "nope" })).toEqual({ ok: false, error: "Unknown request: nope" });
+    });
+
+    it("turns a thrown handler error into an error reply", async () => {
+        api.login.mockRejectedValueOnce(new Error("Wrong password"));
+        expect(await ask({ type: "signIn", email: "a@example.com", password: "x" })).toEqual({ ok: false, error: "Wrong password" });
+    });
+
+    it("signIn returns the account", async () => {
+        const login = makeLogin();
+        api.login.mockResolvedValueOnce(login);
+        expect(value(await ask({ type: "signIn", email: "applicant@example.com", password: "pw" }))).toEqual(login.account);
+        expect(api.login).toHaveBeenCalledWith("applicant@example.com", "pw");
+    });
+
+    it("signOut clears the stored session", async () => {
+        const { session, local } = fakeChrome().storage;
+        session.data.set("accessToken", "access-1");
+        local.data.set("session", { refreshToken: "r", account: makeLogin().account });
+        await ask({ type: "signOut" });
+        expect(session.data.has("accessToken")).toBe(false);
+        expect(local.data.has("session")).toBe(false);
+    });
+});
+
+describe("context", () => {
+    it("reports signed-out without calling the API", async () => {
+        fakeChrome().tabs.get.mockResolvedValue({ id: 5, url: "https://jobs.lever.co/examplecorp/1" });
+        const context = value<{ account: unknown; platform: string; fillable: boolean }>(await ask({ type: "context", tabId: 5 }));
+        expect(context).toMatchObject({ account: null, platform: "lever", fillable: true });
+        expect(api.listStaged).not.toHaveBeenCalled();
+    });
+
+    it("matches the tab to a staged application and its job", async () => {
+        fakeChrome().storage.local.data.set("session", { refreshToken: "r", account: makeLogin().account });
+        const application = makeApplication();
+        fakeChrome().tabs.get.mockResolvedValue({ id: 5, url: `${application.applyUrl}/apply` });
+        api.listStaged.mockResolvedValue([application]);
+        api.getJob.mockResolvedValue(makeJob());
+
+        const context = value<{ application: { id: string } | null; job: { title: string } | null; staged: unknown[] }>(
+            await ask({ type: "context", tabId: 5 }),
+        );
+        expect(context.application?.id).toBe("app-1");
+        expect(context.job?.title).toBe("Platform Engineer");
+        expect(context.staged).toHaveLength(1);
+    });
+
+    it("marks a chrome:// page as not fillable", async () => {
+        fakeChrome().tabs.get.mockResolvedValue({ id: 5, url: "chrome://extensions" });
+        expect(value<{ fillable: boolean }>(await ask({ type: "context", tabId: 5 })).fillable).toBe(false);
+    });
+});
+
+describe("fillTab", () => {
+    it("injects when the ping fails, then fans out to every frame", async () => {
+        const chrome = fakeChrome();
+        chrome.webNavigation.getAllFrames.mockResolvedValue([{ frameId: 0 }]);
+        chrome.tabs.sendMessage
+            .mockRejectedValueOnce(new Error("no receiver"))
+            .mockResolvedValueOnce({ ok: true, value: frame({ filled: [FILLED] }) });
+
+        await ask({ type: "fillTab", tabId: 3, applicationId: null });
+        expect(chrome.scripting.executeScript).toHaveBeenCalledWith({
+            target: { tabId: 3, allFrames: true },
+            files: ["content.js"],
+        });
+    });
+
+    it("merges frames, records against the application, badges and stores tab state", async () => {
+        framesReply({
+            0: { ok: true, value: frame({ platform: "other", scanned: 0 }) },
+            7: {
+                ok: true,
+                value: frame({
+                    filled: [FILLED],
+                    pending: [{ selector: "#why", question: "Why us?", kind: "textarea", options: [] }],
+                    resumeAttached: true,
+                }),
+            },
+            9: new Error("frame gone"),
+        });
+
+        const result = value<FrameResult>(await ask({ type: "fillTab", tabId: 3, applicationId: "app-1" }));
+        expect(result).toMatchObject({ platform: "greenhouse", scanned: 2, resumeAttached: true, blocked: null });
+        expect(result.filled).toEqual([FILLED]);
+
+        const pendingAnswer = { question: "Why us?", answer: null, answeredByUser: false };
+        expect(api.recordFill).toHaveBeenCalledWith("app-1", [FILLED], [pendingAnswer]);
+        expect(fakeChrome().action.setBadgeText).toHaveBeenCalledWith({ tabId: 3, text: "1" });
+        expect(fakeChrome().storage.session.data.get("fill:3")).toEqual({
+            applicationId: "app-1",
+            filled: [FILLED],
+            answered: [pendingAnswer],
+        });
+    });
+
+    it("hands the content script data but never the token", async () => {
+        fakeChrome().storage.session.data.set("accessToken", "secret-access-token");
+        framesReply({ 0: { ok: true, value: frame() } });
+        await ask({ type: "fillTab", tabId: 3, applicationId: null });
+
+        const fillCall = fakeChrome().tabs.sendMessage.mock.calls.find(
+            ([, message]) => (message as { type: string }).type === "fill",
+        );
+        expect(fillCall).toBeDefined();
+        expect(JSON.stringify(fillCall?.[1])).not.toContain("secret-access-token");
+        expect(JSON.stringify(fillCall?.[1])).not.toMatch(/refreshToken|accessToken/);
+    });
+
+    it("does not record when the tab matches nothing staged", async () => {
+        framesReply({ 0: { ok: true, value: frame({ filled: [FILLED] }) } });
+        await ask({ type: "fillTab", tabId: 3, applicationId: null });
+        expect(api.recordFill).not.toHaveBeenCalled();
+    });
+
+    it("still fills without a base resume", async () => {
+        api.getResumePdf.mockRejectedValueOnce(new Error("none"));
+        framesReply({ 0: { ok: true, value: frame({ filled: [FILLED] }) } });
+        expect((await ask({ type: "fillTab", tabId: 3, applicationId: null })).ok).toBe(true);
+    });
+
+    it.each([
+        ["a frame crashed", { 0: { ok: false, error: "boom" } }, /The fill failed: boom/],
+        ["no frame answered", { 0: undefined }, /did not respond/],
+        ["nothing was scanned", { 0: { ok: true, value: frame({ scanned: 0 }) } }, /No form fields found/],
+        ["the adapter said why", { 0: { ok: true, value: frame({ blocked: "Click Easy Apply first, then fill." }) } }, /Easy Apply/],
+    ])("explains an empty result when %s", async (_name, replies, reason) => {
+        framesReply(replies);
+        const result = value<FrameResult>(await ask({ type: "fillTab", tabId: 3, applicationId: null }));
+        expect(result.blocked).toMatch(reason);
+    });
+});
+
+describe("answers and submission", () => {
+    const sender = { tab: { id: 4 } } as chrome.runtime.MessageSender;
+
+    it("answerTab merges answers into stored state and records them", async () => {
+        fakeChrome().storage.session.data.set("fill:4", {
+            applicationId: "app-1",
+            filled: [FILLED],
+            answered: [{ question: "Why us?", answer: null, answeredByUser: false }],
+        });
+        const answered = { question: "Why us?", answer: "Mission", answeredByUser: true };
+        framesReply({ 0: { ok: true, value: frame({ answered: [answered] }) } });
+
+        await ask({ type: "answerTab", tabId: 4, applicationId: "app-1", answers: [] });
+        expect(api.recordFill).toHaveBeenCalledWith("app-1", [FILLED], [answered]);
+        expect(fakeChrome().action.setBadgeText).toHaveBeenCalledWith({ tabId: 4, text: "2" });
+    });
+
+    it("recordAnswers from the panel uses the sender tab's application", async () => {
+        fakeChrome().storage.session.data.set("fill:4", { applicationId: "app-1", filled: [], answered: [] });
+        const answered = [{ question: "Q", answer: "A", answeredByUser: true }];
+        await ask({ type: "recordAnswers", answered }, sender);
+        expect(api.recordFill).toHaveBeenCalledWith("app-1", [], answered);
+    });
+
+    it("recordAnswers is a no-op for an untracked tab", async () => {
+        await ask({ type: "recordAnswers", answered: [] }, sender);
+        expect(api.recordFill).not.toHaveBeenCalled();
+    });
+
+    it("confirmSubmitted marks applied with confirmedByUser (NFR-7)", async () => {
+        api.setStatus.mockResolvedValueOnce({});
+        await ask({ type: "confirmSubmitted", applicationId: "app-1" });
+        expect(api.setStatus).toHaveBeenCalledWith("app-1", "applied", "Submitted from the extension", true);
+    });
+
+    it("confirmTabSubmitted resolves the application from the sender tab, and only if tracked", async () => {
+        await ask({ type: "confirmTabSubmitted" }, sender);
+        expect(api.setStatus).not.toHaveBeenCalled();
+
+        fakeChrome().storage.session.data.set("fill:4", { applicationId: "app-1", filled: [], answered: [] });
+        api.setStatus.mockResolvedValueOnce({});
+        await ask({ type: "confirmTabSubmitted" }, sender);
+        expect(api.setStatus).toHaveBeenCalledWith("app-1", "applied", "Submitted from the extension", true);
+    });
+
+    it("clearHighlights broadcasts clear and resets the badge", async () => {
+        framesReply({ 0: { ok: true, value: null } });
+        await ask({ type: "clearHighlights", tabId: 4 });
+        expect(fakeChrome().tabs.sendMessage).toHaveBeenCalledWith(4, { type: "clear" }, { frameId: 0 });
+        expect(fakeChrome().action.setBadgeText).toHaveBeenCalledWith({ tabId: 4, text: "" });
+    });
+
+    it("forgets a tab's state when it closes", () => {
+        fakeChrome().storage.session.data.set("fill:4", { applicationId: "app-1", filled: [], answered: [] });
+        fakeChrome().tabs.onRemoved.listeners[0]?.(4);
+        expect(fakeChrome().storage.session.data.has("fill:4")).toBe(false);
+    });
+});
+
+describe("captureTab", () => {
+    const page = {
+        url: "https://careers.example.com/jobs/1",
+        pageTitle: "Engineer",
+        markdown: "# Engineer",
+        region: "main",
+        textLength: 8,
+        links: ["https://careers.example.com/apply"],
+    };
+
+    function captureReplies(reply: unknown): void {
+        fakeChrome().tabs.sendMessage.mockImplementation(async (_tab, message) =>
+            (message as { type: string }).type === "ping" ? { ok: true, value: null } : reply,
+        );
+    }
+
+    it("stores the page then has the AI tier read it", async () => {
+        captureReplies({ ok: true, value: page });
+        api.createCapture.mockResolvedValueOnce({ id: "d1", duplicate: false });
+        api.processCapture.mockResolvedValueOnce({ parsed: true, title: "Engineer" });
+
+        const outcome = value<Record<string, unknown>>(await ask({ type: "captureTab", tabId: 2 }));
+        expect(api.createCapture).toHaveBeenCalledWith(page);
+        expect(outcome).toMatchObject({ id: "d1", duplicate: false, characters: 10, links: 1, processed: { parsed: true } });
+    });
+
+    it("does not re-read an unchanged page that was already read", async () => {
+        captureReplies({ ok: true, value: page });
+        api.createCapture.mockResolvedValueOnce({ id: "d1", duplicate: true });
+        api.captureStatus.mockResolvedValueOnce("processed");
+        await ask({ type: "captureTab", tabId: 2 });
+        expect(api.processCapture).not.toHaveBeenCalled();
+    });
+
+    it("keeps the stored capture and reports a failed read", async () => {
+        captureReplies({ ok: true, value: page });
+        api.createCapture.mockResolvedValueOnce({ id: "d1", duplicate: false });
+        api.processCapture.mockRejectedValueOnce(new Error("model offline"));
+        expect(value<{ processError: string }>(await ask({ type: "captureTab", tabId: 2 })).processError).toBe("model offline");
+    });
+
+    it("errors when the page has nothing to capture", async () => {
+        captureReplies({ ok: true, value: null });
+        expect(await ask({ type: "captureTab", tabId: 2 })).toEqual({ ok: false, error: "Found nothing to capture on this page." });
+    });
+});

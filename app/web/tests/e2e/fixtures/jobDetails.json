@@ -1,0 +1,18 @@
+{
+  "id": "job-1",
+  "title": "Backend Engineer",
+  "company": "Acme Widgets",
+  "location": "Springfield",
+  "source": "career_page",
+  "postedAt": "2026-11-30T09:00:00Z",
+  "discoveredAt": "2026-11-30T09:00:00Z",
+  "jobType": "full_time",
+  "workMode": "hybrid",
+  "salaryText": "50k-60k",
+  "listingUrl": "https://jobs.example.com/backend-engineer",
+  "techStack": ["Python", "FastAPI"],
+  "applicationStatus": null,
+  "shortlisted": false,
+  "description": { "jdText": "## About the role\n\nBuild APIs with **Python** and FastAPI.", "url": "https://jobs.example.com/backend-engineer" },
+  "match": null
+}
