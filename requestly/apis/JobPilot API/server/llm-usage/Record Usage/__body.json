@@ -1,0 +1,6 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/body.json",
+  "contentType": "json",
+  "raw": "{\n  \"runKind\": \"string\",\n  \"runId\": \"string\",\n  \"calls\": [\n    {\n      \"step\": \"string\",\n      \"model\": \"string\",\n      \"promptVersion\": 1.0,\n      \"attempt\": 1,\n      \"promptTokens\": 0.0,\n      \"cachedTokens\": 0,\n      \"completionTokens\": 0.0,\n      \"elapsedMs\": 0.0\n    }\n  ]\n}",
+  "rawContentType": "application/json"
+}

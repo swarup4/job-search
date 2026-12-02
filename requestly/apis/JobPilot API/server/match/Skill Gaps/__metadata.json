@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "74d8951e-cb59-4932-b956-84e96c04137a",
+  "rank": "a3",
+  "url": "{{base_url}}/api/match/skillGaps",
+  "method": "GET",
+  "contentType": "none"
+}

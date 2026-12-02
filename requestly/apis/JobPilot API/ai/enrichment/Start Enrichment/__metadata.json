@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "49c8919a-03f2-4245-a72c-4ff98a0c1846",
+  "rank": "a0",
+  "url": "{{ai_base_url}}/api/runs/enrichment/start",
+  "method": "POST",
+  "contentType": "json"
+}
