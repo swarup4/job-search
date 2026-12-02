@@ -72,9 +72,10 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 
 ### Open decisions
 
-1. **The generation model.** The default is `qwen3.5:9b`. It must be open-weights under a licence
+1. ~~**The generation model.** The default is `qwen3.5:9b`. It must be open-weights under a licence
    D6 accepts, honour a strict JSON schema, and fit the machine's memory. Every score and baseline
-   is tied to it, so settle it before `P10-11`.
+   is tied to it, so settle it before `P10-11`.~~ *Settled 2026-12-02: `qwen3.5:9b` stays. The
+   `P10-11` baseline is taken on it.*
 2. **MongoDB's licence.** The Community Server is SSPL — source-available, not OSI-approved.
    Staying on it is the practical choice; a strict reading of D6 means moving to PostgreSQL, a
    rewrite. Recorded by `P13-06`.
