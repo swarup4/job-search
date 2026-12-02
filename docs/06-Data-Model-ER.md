@@ -284,6 +284,7 @@ erDiagram
         string   country
         array    cities
         array    techStack "only technologies the page names"
+        bool     processed "default false; set by the first techStack write"
         enum     jobType "full_time | contract | part_time | internship"
         enum     workMode "on_site | hybrid | remote"
         string   experienceBand

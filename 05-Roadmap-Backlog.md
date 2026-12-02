@@ -404,6 +404,26 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   results, resume from the last event, join on page load — with `useAnalysis`, `useScoringRun` and the
   discovery context left holding only their own toasts; `usePolledRun` and seven
   kind-specific service calls are gone. 2 new tests in `ai/tests/test_api_discovery.py`
+- ✅ `P3-41` **Enrich: read every posting into its fields, without a match.** Scrape, then
+  Enrich, then Search: a scraped job had no tech stack, work mode or experience until someone
+  Analyzed it, so Search could not filter on them. `POST /api/runs/enrichment/start`, `/stop`
+  and `/events` on the AI tier run `analysis.enrich` — the brief, then the techStack and
+  details steps — over every live job with `processed: false`
+  (`GET /api/job/unenriched`, newest first), one at a time, no cap, until none is left or you
+  press Stop (it ends after the job in hand). One BRIEF call per job and no match; Analyze
+  later finds the brief stored and only runs the compare, so nothing is paid for twice. Jobs
+  are shared, so a posting read once is read for every account. A job with no description
+  fails, is reported, and stays unread. `jobs.processed` (default `false`) is set by the
+  server on the first `techStack` write and never by a client; a processed job is skipped
+  with no model call. `server/backfill_job_processed.py` marked the 2 jobs read before the
+  field existed. **Unprocessed** (`/unprocessed`, in the sidebar) lists
+  those jobs, 50 a page, each with a **Process** button: `{jobIds}` starts a run for just that
+  job, and a click while your run is going queues the job into it, ahead of the rest. A row
+  shows Queued → Processing → Processed with the tech stack and details read, or the error and
+  Retry. **Process all** in the header (here and on Search) takes the rest, and widens a run of
+  chosen jobs rather than starting a second. *2026-12-02: 15 run tests in
+  `ai/tests/test_api_enrichment.py`, 3 agent tests in `test_analysis.py`, 9 in
+  `server/tests/test_unenriched.py`.*
 
 **UI**
 - ✅ `P3-40` **Capture reads the page into a job straight away.** The extension's Capture stores
@@ -451,8 +471,11 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   are known
 - 🟡 `P3-34` 🟡 Show and filter the `P3-31`…`P3-33` fields: tech stack chips and the country on
   Job details; country and tech-stack filters on Search, beside its existing `keywords`.
-  *Job details shows the tech stack chips (the `P3-32` panel). The country on Job details and
-  every Search filter are open. `P15-04` sits beside this: a gated match
+  *Job details shows the tech stack chips (the `P3-32` panel). 2026-12-02: Search filters on
+  tech stack (every one must be a whole entry of the job's stack, ignoring case, with
+  suggestions from `GET /api/job/technologies`) and work mode, and its header carries the
+  `P3-41` Enrich button. The country on Job details and the country and experience filters
+  are open. `P15-04` sits beside this: a gated match
   (`match.gate`) and a posting's lines addressed to an AI (`brief.flagged`) are stored and
   shown nowhere*
 

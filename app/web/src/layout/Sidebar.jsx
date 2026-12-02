@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import {
     ChartNoAxesColumn,
-    Columns3, FileText, ListFilter, Search, Send, Settings2, UserRound, Database, Cpu,
+    Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu,
 } from "lucide-react";
 import { SidebarIdentity } from "@/component/SidebarIdentity";
 import { NAV, sectionFor } from "@/routes";
@@ -17,6 +17,7 @@ import { ago, cn } from "@/util/helper";
 const ICON = {
     board: Columns3,
     search: Search,
+    unprocessed: ScanText,
     shortlist: ListFilter,
     applications: Send,
     insights: ChartNoAxesColumn,

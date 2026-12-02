@@ -34,3 +34,21 @@ export function updateJob(jobId, changes) {
 export function listLocations() {
     return axiosInstance.get("/job/locations");
 }
+
+/**
+ * GET /api/job/unenriched — live jobs whose posting the model has not read yet, newest
+ * first: `{ total, jobs }`, one page of them.
+ */
+export function listUnenriched({ limit = 50, skip = 0 } = {}) {
+    return axiosInstance.get("/job/unenriched", { params: { limit, skip } });
+}
+
+/** GET /api/job/unenriched?limit=0 — how many live jobs have not been read into their fields yet. */
+export async function countUnenriched() {
+    return (await axiosInstance.get("/job/unenriched", { params: { limit: 0 } })).total;
+}
+
+/** GET /api/job/technologies — every technology in a live job's stack, most common first. */
+export function listTechnologies() {
+    return axiosInstance.get("/job/technologies");
+}

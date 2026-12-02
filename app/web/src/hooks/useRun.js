@@ -36,6 +36,8 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
     function apply(event) {
         const replay = joining.current && event.replay;
         if (event.type === "run_started") setRun(event.run);
+        else if (event.type === "progress" || event.type === "queued")
+            setRun((prev) => (prev ? { ...prev, total: event.total } : prev));
         else if (RESULT_EVENTS.has(event.type)) {
             setRun((prev) =>
                 prev

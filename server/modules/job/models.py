@@ -64,6 +64,10 @@ class Job(Document):
     # The technologies the posting names, each backed by a verbatim span of its text.
     # Null until analysis or the capture parser has read it; [] when it names none.
     techStack: list[str] | None = None
+    # True once the posting has been read into its fields — set by the server on the
+    # first `techStack` write, never by a client. The Process run and the Unprocessed
+    # page take only jobs where it is False (or missing, on jobs stored before it).
+    processed: bool = False
     jobType: JobType | None = None
     workMode: WorkMode | None = None
     experienceBand: str | None = None
@@ -127,6 +131,7 @@ class JobRead(BaseModel):
     country: str | None = None
     cities: list[str] = Field(default_factory=list)
     techStack: list[str] | None = None
+    processed: bool = False
     jobType: JobType | None = None
     workMode: WorkMode | None = None
     experienceBand: str | None = None
@@ -207,6 +212,7 @@ class JobDetailRead(BaseModel):
     country: str | None = None
     cities: list[str] = Field(default_factory=list)
     techStack: list[str] | None = None
+    processed: bool = False
     jobType: JobType | None = None
     workMode: WorkMode | None = None
     experienceBand: str | None = None
@@ -243,6 +249,10 @@ class JobSearch(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     keywords: list[str] = Field(default_factory=list, max_length=10)
+    # Every one must be in the job's `techStack`, ignoring case. A job nobody has read
+    # yet has no stack, so it never matches.
+    techStack: list[str] = Field(default_factory=list, max_length=10)
+    workMode: WorkMode | None = None
     company: str | None = None
     location: str | None = None
     title: str | None = None
@@ -269,6 +279,7 @@ class JobSearchHit(BaseModel):
     country: str | None = None
     cities: list[str] = Field(default_factory=list)
     techStack: list[str] | None = None
+    processed: bool = False
     jobType: JobType | None = None
     workMode: WorkMode | None = None
     experienceBand: str | None = None
@@ -291,6 +302,14 @@ class JobSearchHit(BaseModel):
     gate: str | None = None
     # The first risk's title, which for a gated job is why it was set aside.
     risk: str | None = None
+
+
+class UnenrichedJobs(BaseModel):
+    """Live jobs not processed yet (`processed` false), newest
+    first. `total` counts all of them; `jobs` is the first `limit`."""
+
+    total: int
+    jobs: list[JobRead]
 
 
 class ExpiryCandidate(BaseModel):

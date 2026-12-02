@@ -17,7 +17,9 @@ from modules.job.models import (
     JobSearch,
     JobSearchHit,
     JobSearchResult,
+    JobRead,
     JobUpdate,
+    UnenrichedJobs,
 )
 
 
@@ -245,6 +247,9 @@ async def update_job(job_id: PydanticObjectId, payload: JobUpdate) -> Job:
 
     for field, value in changes.items():
         setattr(job, field, value)
+    if "techStack" in changes:
+        # A stack is only ever written by reading the posting.
+        job.processed = True
     if "experienceBand" in changes:
         # The numbers follow the text they were read from, never the other way round.
         job.experienceMin, job.experienceMax = parse_experience(job.experienceBand)
@@ -269,6 +274,10 @@ async def search_jobs(user_id: PydanticObjectId, filters: JobSearch) -> JobSearc
             "jobId", {"$and": [{"jdText": like(word)} for word in keywords]}
         )
         conditions.append({"_id": {"$in": described}})
+    for tech in (tech for tech in filters.techStack if tech):
+        conditions.append({"techStack": {"$regex": f"^{re.escape(tech)}$", "$options": "i"}})
+    if filters.workMode:
+        conditions.append({"workMode": filters.workMode})
     if filters.company:
         conditions.append({"company": like(filters.company)})
     if filters.location:
@@ -338,6 +347,43 @@ def _hit(row: dict[str, Any]) -> JobSearchHit:
         gate=match.get("gate") if match else None,
         risk=match["risks"][0]["title"] if match and match["risks"] else None,
     )
+
+
+async def unenriched_jobs(limit: int, skip: int = 0) -> UnenrichedJobs:
+    """What an enrichment run reads next. Shared, like the jobs: a posting read once is
+    read for every account."""
+    # `$ne: True` so a job stored before the field existed counts as not processed.
+    query = {"processed": {"$ne": True}, "expiredAt": None}
+    jobs = (
+        await Job.find(query).sort(-Job.discoveredAt).skip(skip).limit(limit).to_list()
+        if limit
+        else []
+    )
+    return UnenrichedJobs(
+        total=await Job.find(query).count(),
+        jobs=[JobRead.model_validate(job.model_dump()) for job in jobs],
+    )
+
+
+async def technologies() -> list[str]:
+    """Suggestions for the Tech stack box: every technology in a live job's stack, most
+    common first. Spellings that differ only in case count as one."""
+    rows = await Job.aggregate(
+        [
+            {"$match": {"expiredAt": None}},
+            {"$unwind": "$techStack"},
+            {
+                "$group": {
+                    "_id": {"$toLower": "$techStack"},
+                    "name": {"$first": "$techStack"},
+                    "jobs": {"$sum": 1},
+                }
+            },
+            {"$sort": {"jobs": -1, "_id": 1}},
+            {"$limit": 500},
+        ]
+    ).to_list()
+    return [row["name"] for row in rows]
 
 
 async def expiry_candidates(limit: int, stale_days: int) -> list[Job]:
