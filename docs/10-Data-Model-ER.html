@@ -75,7 +75,7 @@ pre.box{background:var(--surface-2);border:1px solid var(--border);border-radius
 <body>
 <header>
   <h1>JobPilot Database Map</h1>
-  <p class="sub">One MongoDB Atlas database, <code>jobpilot</code>, with 19 collections. The <code>server</code> tier owns it, one module per collection group. The <code>ai</code> tier reaches it only through the server's REST API. Drawn from the Beanie models in <code>server/modules/*/models.py</code> on 13 Nov 2026. <a href="09-System-Design-Diagrams.html">← System design</a></p>
+  <p class="sub">One local MongoDB database, <code>jobpilot</code> (default <code>mongodb://127.0.0.1:27017</code>), with 21 collections. The <code>server</code> tier owns it, one module per collection group. The <code>ai</code> tier and the MCP server reach it only through the server's REST API. Drawn from the Beanie models in <code>server/modules/*/models.py</code> on 2 Dec 2026. <a href="09-System-Design-Diagrams.html">← System design</a></p>
   <nav class="tabs">
     <button data-t="er" class="on">ER diagram</button>
     <button data-t="ov">Overview</button>
@@ -138,8 +138,8 @@ const PAL = {
 // Hues follow the groups loosely: account & profile = blues/greens, AI tier = purples, pipeline = warm, shared = cool.
 const HUE = {
   accounts: 'blue', profile: 'green', work_experience: 'lime', education: 'teal', skills: 'yellow', certifications: 'orange',
-  preferences: 'indigo', applicant_profile: 'pink', answer_bank: 'magenta',
-  resume_chunks: 'purple', skill_inventories: 'indigo',
+  preferences: 'indigo', applicant_profile: 'pink', answer_bank: 'magenta', api_tokens: 'teal',
+  resume_chunks: 'purple', skill_inventories: 'indigo', llm_usage: 'lime',
   matches: 'orange', resumes: 'yellow', applications: 'pink', base_resumes: 'lime',
   jobs: 'blue', job_descriptions: 'teal', career_sources: 'green', templates: 'purple',
 };
@@ -160,8 +160,11 @@ const C = [
   { id: 'accounts', grp: 'identity', module: 'account', purpose: 'Who can sign in. One document per person; every per-account collection points at its _id.',
     fields: [['_id','ObjectId','PK','','the account (userId everywhere else)'],['name','String','',''],['email','String','UK','','sign-in name'],['passwordHash','String','','','argon2 (pwdlib); never returned'],['role','String','','','job title shown in My details'],['profilePicture','String','',''],['active','Boolean','',''],['createdAt','Date','','']],
     idx: ['email unique'] },
+  { id: 'api_tokens', grp: 'identity', module: 'account', purpose: 'Personal access tokens (jp_pat_…) for scripts and the jobpilot MCP server. Read-only: every GET plus the job and chunk searches; any other call gets 403, and a token cannot create or revoke tokens. At most five live per account; the token itself is shown once and stored only as a hash.',
+    fields: [['_id','ObjectId','PK',''], USER, ['name','String','','','your label for it'],['tokenHash','String','UK','','SHA-256 of the token'],['scope','String','','','read (the only scope)'],['createdAt','Date','',''],['lastUsedAt','Date','',''],['revokedAt','Date','','','set on revoke; the row is kept']],
+    idx: ['tokenHash unique', 'userId'] },
   { id: 'profile', grp: 'identity', module: 'profile', purpose: 'The header of your resume: headline, contact, summary and links. Every edit re-chunks the whole profile into resume_chunks.',
-    fields: [['_id','ObjectId','PK',''], USER1, ['headline','String','',''],['phone','String','',''],['location','String','','','one free-text line'],['summary','String','',''],['links','Array','','','label, value'], ...STAMPS],
+    fields: [['_id','ObjectId','PK',''], USER1, ['headline','String','',''],['phone','String','',''],['location','String','','','one free-text line'],['summary','String','',''],['links','Array','','','label, value'],['languages','Array','','','name, level (basic | conversational | professional | fluent | native); at most 20'], ...STAMPS],
     idx: ['userId unique'] },
   { id: 'work_experience', grp: 'identity', module: 'profile', purpose: 'One role per document: the bullets and projects tailoring is allowed to reuse.',
     fields: [['_id','ObjectId','PK',''], USER, ['title','String','',''],['company','String','',''],['location','String','',''],['start','String','','','free text, as written on the resume'],['end','String','',''],['current','Boolean','',''],['bullets','Array','','','strings'],['projects','Array','','','name, bullets[]'], ...STAMPS],
@@ -175,8 +178,8 @@ const C = [
   { id: 'certifications', grp: 'identity', module: 'profile', purpose: 'One certification per document.',
     fields: [['_id','ObjectId','PK',''], USER, ['name','String','',''],['issuer','String','',''],['year','String','',''], ...STAMPS],
     idx: ['userId'] },
-  { id: 'preferences', grp: 'identity', module: 'preference', purpose: 'Your discovery targets. The ai tier reads them when a discovery run starts. An account with no row reads back defaults (roles AI/GenAI/LLM…, location India).',
-    fields: [['_id','ObjectId','PK',''], USER1, ['roles','Array','','','strings, at least one'],['skills','Array','','','strings'],['locations','Array','','','strings, at least one'],['workMode','String','','','on_site | hybrid | remote'],['minExperience','Number','','','0–50'],['createdAt','Date','',''],['updatedAt','Date','','']],
+  { id: 'preferences', grp: 'identity', module: 'preference', purpose: 'Your Search targets and the rules scoring gates on. Discovery reads the targets; scoring reads the work rights, languages and deal-breakers before any compare call. An account with no row reads back defaults (roles AI/GenAI/LLM…, location India).',
+    fields: [['_id','ObjectId','PK',''], USER1, ['roles','Array','','','strings, at least one'],['skills','Array','','','strings'],['locations','Array','','','strings, at least one'],['workMode','String','','','on_site | hybrid | remote'],['minExperience','Number','','','0–50'],['citizenships','Array','','','countries; work-rights gate'],['workCountries','Array','','','where you may work without sponsorship'],['securityClearance','Boolean','',''],['dealBreakers','Array','','','phrases that set a posting aside'],['createdAt','Date','',''],['updatedAt','Date','','']],
     idx: ['userId unique'] },
   { id: 'applicant_profile', grp: 'identity', module: 'application', purpose: 'What application forms ask and a resume does not carry. The extension reads it to fill forms; every field is optional.',
     fields: [['_id','ObjectId','PK',''], USER1, ['address','Object','','','line1, line2, city, state, postalCode, country'],['demographics','Object','','','gender, race, veteranStatus, disabilityStatus (US EEO)'],['totalExperienceYears','Number','','','0–70'],['noticePeriod','String','',''],['earliestStartDate','String','',''],['currentSalary','String','',''],['expectedSalary','String','',''],['workAuthorization','String','',''],['requiresSponsorship','Boolean','',''],['willingToRelocate','Boolean','',''],['howHeard','String','',''],['referredBy','String','',''], ...STAMPS],
@@ -186,36 +189,37 @@ const C = [
     idx: ['{userId, key} unique'] },
 
   // ----- built for the AI tier -----
-  { id: 'resume_chunks', grp: 'retrieval', module: 'resume_chunk', purpose: 'Your profile cut into retrievable spans (one per headline, summary, bullet, skill, degree and certification) with their Voyage vectors. A re-index keeps a vector when sha256(section | text) is unchanged.',
-    fields: [['_id','ObjectId','PK',''], USER, ['section','String','','','headline | summary | experience | project | skill | education | certification'],['text','String','','','copy of the profile text, 3–2000 chars'],['sourceRef','String','','','human-readable context, e.g. role and company'],['sourceId','ObjectId','FK', PROFILE_ROWS,'the profile row the span was cut from: one of five collections','}o..o|'],['ordinal','Number','','','order within the profile'],['contentHash','String','','','unique together with userId'],['embedding','Array','','','1024 floats (voyage-4-lite); empty until the ai tier embeds it. Atlas vector index chunk_embedding_index'],['embeddedAt','Date','',''],['chunkedAt','Date','','']],
-    idx: ['{userId, contentHash} unique', '{userId, ordinal}', '{userId, embedding}: the not-yet-embedded queue', 'chunk_embedding_index: Atlas $vectorSearch, cosine, filter userId'] },
+  { id: 'resume_chunks', grp: 'retrieval', module: 'resume_chunk', purpose: 'Your profile cut into retrievable spans (one per headline, summary, bullet, project, skill, degree, certification and language) with their bge-m3 vectors, made by Ollama on this machine. A re-index keeps a vector when sha256(section | text) is unchanged. Near-miss search is an exact cosine in Python over your chunks; there is no search index.',
+    fields: [['_id','ObjectId','PK',''], USER, ['section','String','','','headline | summary | experience | project | skill | education | certification | language'],['text','String','','','copy of the profile text, 3–2000 chars'],['sourceRef','String','','','human-readable context, e.g. role and company'],['sourceId','ObjectId','FK', PROFILE_ROWS,'the profile row the span was cut from: one of five collections','}o..o|'],['ordinal','Number','','','order within the profile'],['contentHash','String','','','unique together with userId'],['embedding','Array','','','1024 floats (bge-m3); null until the ai tier embeds it'],['embeddingModel','String','','','the model that made the vector; search only compares vectors from the same one, and another model re-queues it'],['embeddedAt','Date','',''],['chunkedAt','Date','','']],
+    idx: ['{userId, contentHash} unique', '{userId, ordinal}', '{userId, embedding}: the not-yet-embedded queue'] },
   { id: 'skill_inventories', grp: 'retrieval', module: 'skill_inventory', purpose: 'Your profile read once by the local model into at most 300 skills, each tied to the exact line that proves it. Rebuilt only when profileHash changes.',
-    fields: [['_id','ObjectId','PK',''], USER1, ['profileHash','String','','','sha256 of prompt version, model and profile text'],['modelName','String','','','host/model that built it'],['skills','Array','','','id, label, aliases[], kind (tech | qualification | practice), source, evidence (verbatim)'],['builtAt','Date','','']],
+    fields: [['_id','ObjectId','PK',''], USER1, ['profileHash','String','','','sha256 of prompt version, model and profile text'],['modelName','String','','','host/model that built it'],['skills','Array','','','id, label, aliases[], kind (tech | qualification | practice), source, evidence (verbatim)'],['candidateBlock','String','','','the skills as the compare prompt sees them, at most 12,000 chars'],['builtAt','Date','','']],
     idx: ['userId unique'] },
+  { id: 'llm_usage', grp: 'retrieval', module: 'llm_usage', purpose: 'One row per model call the ai tier made for you: tokens and time per run, step and model. GET /llm-usage/summary groups them, which is how the per-posting cost and latency budgets are measured.',
+    fields: [['_id','ObjectId','PK',''], USER, ['runKind','String','','','discovery | enrichment | analysis | scoring | tailoring | interview | capture'],['runId','String','','','the run it belonged to'],['step','String','','','brief, inventory, match, tailor…'],['model','String','',''],['promptVersion','Number','',''],['attempt','Number','','','1, or 2+ for a retry'],['promptTokens','Number','',''],['cachedTokens','Number','',''],['completionTokens','Number','',''],['elapsedMs','Number','',''],['at','Date','','']],
+    idx: ['{userId, at}', '{userId, runId}'] },
 
   // ----- your pipeline -----
-  { id: 'matches', grp: 'pipeline', module: 'match', purpose: 'How one job scores against your profile, and the keyword gate that guards tailoring. Re-scoring resets the gate to pending.',
-    warn: 'unique on jobId alone',
-    fields: [['_id','ObjectId','PK',''], USER, ['jobId','ObjectId','FK','jobs','unique on its own today; should be unique with userId', ONE],['score','Number','','','0–100, mention-weighted coverage'],['present','Array','','','label, chunkId'],['missing','Array','','','key, label, mentions, evidence, nearMiss'],['risks','Array','','','key, title, detail; never selectable'],['modelName','String','',''],['review','Object','','','state (pending | selected | skipped), selectedKeys[], reviewedAt'],['scoredAt','Date','','']],
-    idx: ['jobId unique', '{userId, review.state}', '{userId, score}'] },
-  { id: 'resumes', grp: 'pipeline', module: 'resume', purpose: 'Every tailored resume: the .tex, where it was written, which keywords went in or were declined, and the selection that allowed it. Each run inserts a new version.',
-    warn: 'unique index has no userId',
-    fields: [['_id','ObjectId','PK',''], USER, ['jobId','ObjectId','FK','jobs'],['matchId','ObjectId','FK','matches','the match whose gate allowed it'],['filePath','String','','','ai/output/tailored/{job}-{ts}.tex'],['tex','String','','','the whole file'],['templatePath','String','',''],['incorporated','Array','','','keyword labels placed'],['declined','Array','','','keyword labels left out'],['changes','Array','','','lineNo, text, previous'],['version','Number','','','1, 2, 3… per job'],['selectedKeys','Array','','','copy of the gate decision, as an audit trail'],['renderedAt','Date','','']],
-    idx: ['{jobId, version} unique'] },
+  { id: 'matches', grp: 'pipeline', module: 'match', purpose: 'How one job scores against your profile, and the keyword gate that guards tailoring. Re-scoring resets the gate to pending. A job that fails one of your rules gets a gated match: score 0, the reason as its one risk, review skipped.',
+    fields: [['_id','ObjectId','PK',''], USER, ['jobId','ObjectId','FK','jobs','unique together with userId'],['score','Number','','','0–100, mention-weighted coverage'],['present','Array','','','label, chunkId'],['missing','Array','','','key, label, mentions, evidence, nearMiss'],['risks','Array','','','key, title, detail; never selectable; at most 5'],['modelName','String','',''],['promptVersion','Number','','','the compare prompt that made it'],['gate','String','','','set when a rule stopped it before the compare: location, work rights, deal-breaker, language, work mode or experience'],['review','Object','','','state (pending | selected | skipped), selectedKeys[], reviewedAt'],['scoredAt','Date','','']],
+    idx: ['{userId, jobId} unique', '{userId, review.state}', '{userId, score}'] },
+  { id: 'resumes', grp: 'pipeline', module: 'resume', purpose: 'Every tailored resume: the .tex, where it was written, which keywords went in or were declined, and the selection that allowed it. Each run, and each accepted cut, inserts a new version.',
+    fields: [['_id','ObjectId','PK',''], USER, ['jobId','ObjectId','FK','jobs'],['matchId','ObjectId','FK','matches','the match whose gate allowed it'],['filePath','String','','','ai/output/tailored/{jobId}-{stamp}.tex'],['tex','String','','','the whole file'],['templatePath','String','',''],['incorporated','Array','','','keyword labels placed'],['declined','Array','','','keyword labels left out'],['changes','Array','','','lineNo, text, previous'],['version','Number','','','1, 2, 3… per job'],['promptVersion','Number','','','the placement prompt'],['selectedKeys','Array','','','copy of the gate decision, as an audit trail'],['renderedAt','Date','','']],
+    idx: ['{userId, jobId, version} unique'] },
   { id: 'applications', grp: 'pipeline', module: 'application', purpose: 'Where you stand with one job, from shortlisted to offer, plus what the extension filled on the form.',
-    fields: [['_id','ObjectId','PK',''], USER, ['jobId','ObjectId','FK','jobs','unique together with userId'],['resumeId','ObjectId','FK','resumes','the newest tailored version','|o--o|'],['texPath','String','','','copy of resumes.filePath'],['ats','String','','','workday | greenhouse | lever | linkedin_easy_apply | other'],['applyUrl','String','',''],['status','String','','','shortlisted | staged | applied | viewed | interview | offer | rejected | withdrawn'],['fieldsFilled','Array','','','selector, label, value, source, highlighted'],['screeningAnswers','Array','','','question, answer, answeredByUser'],['approvedByUser','Boolean','','','set when you confirm the submit'],['shortlistedAt','Date','',''],['stagedAt','Date','',''],['submittedAt','Date','',''],['lastActivityAt','Date','',''],['lastActivityNote','String','',''],['followUpDueAt','Date','','','submittedAt + 5 days'],['followUpSentAt','Date','','','never set yet']],
+    fields: [['_id','ObjectId','PK',''], USER, ['jobId','ObjectId','FK','jobs','unique together with userId'],['resumeId','ObjectId','FK','resumes','the newest tailored version','|o--o|'],['texPath','String','','','copy of resumes.filePath'],['ats','String','','','workday | greenhouse | lever | linkedin_easy_apply | other'],['applyUrl','String','',''],['status','String','','','shortlisted | staged | applied | viewed | screening | interview | offer | rejected | withdrawn | no_response'],['fieldsFilled','Array','','','selector, label, value, source, highlighted'],['screeningAnswers','Array','','','question, answer, answeredByUser'],['approvedByUser','Boolean','','','set when you confirm the submit'],['shortlistedAt','Date','',''],['stagedAt','Date','',''],['submittedAt','Date','',''],['lastActivityAt','Date','',''],['lastActivityNote','String','',''],['followUpDueAt','Date','','','submittedAt + 5 days'],['followUpSentAt','Date','','','never set yet'],['history','Array','','','status, at, note, round: every status change, appended'],['submittedResumeId','ObjectId','FK','resumes','the version you sent, frozen at submit','|o--o|'],['submittedResumeVersion','Number','',''],['submittedPostingText','String','','','the posting as it read when you applied'],['interviewPrep','Object','','','questions[] (≤8), stories[] (≤6: requirement, situation, action, result, evidence), gaps[] (≤6), modelName, promptVersion, builtAt']],
     idx: ['{userId, jobId} unique', '{userId, status, stagedAt}', '{userId, followUpDueAt}'] },
   { id: 'base_resumes', grp: 'pipeline', module: 'resume', purpose: 'Your default resume: a template rendered with your profile and accepted by you. Every tailoring run edits a copy of it.',
     fields: [['_id','ObjectId','PK',''], USER1, ['templateId','ObjectId','FK','templates'],['templateName','String','','','copy of templates.name'],['tex','String','','','stored verbatim'], ...STAMPS],
     idx: ['userId unique'] },
 
   // ----- shared by every account -----
-  { id: 'jobs', grp: 'shared', module: 'job', purpose: 'One job posting, shared across accounts. Discovery, capture and the parser all write here.',
-    fields: [['_id','ObjectId','PK',''],['refId','String','','','the board\'s own requisition id'],['title','String','',''],['company','String','',''],['location','String','',''],['country','String','',''],['cities','Array','','','parsed from location'],['techStack','Array','','','only technologies the page names'],['jobType','String','','','full_time | contract | part_time | internship'],['workMode','String','','','on_site | hybrid | remote'],['experienceBand','String','',''],['salaryText','String','',''],['source','String','','','linkedin | indeed | naukri | serpapi | career_page'],['listingUrl','String','',''],['postedAt','Date','',''],['deadlineAt','Date','',''],['applicantCount','Number','',''],['dedupHash','String','UK','','sha256(source | refId), or of title | company | location'],['discoveredAt','Date','',''],['updatedAt','Date','','']],
+  { id: 'jobs', grp: 'shared', module: 'job', purpose: 'One job posting, shared across accounts. Discovery, capture and the parser write it; Process and Analyze fill its tech stack and details from the brief; the expiry sweep marks it gone.',
+    fields: [['_id','ObjectId','PK',''],['refId','String','','','the board\'s own requisition id'],['title','String','',''],['company','String','',''],['location','String','',''],['country','String','',''],['cities','Array','','','parsed from location'],['techStack','Array','','','only technologies the page names; null until read, [] when it names none'],['processed','Boolean','','','default false; the server sets it on the first techStack write. Process and Unprocessed take only false (or missing)'],['jobType','String','','','full_time | contract | part_time | internship'],['workMode','String','','','on_site | hybrid | remote'],['experienceBand','String','',''],['experienceMin','Number','','','parsed from experienceBand, no model'],['experienceMax','Number','',''],['salaryText','String','',''],['source','String','','','linkedin | indeed | naukri | serpapi | career_page'],['listingUrl','String','',''],['postedAt','Date','',''],['deadlineAt','Date','',''],['applicantCount','Number','',''],['expiredAt','Date','','','set when the board stops listing it; hides it from the board and Search'],['checkedAt','Date','','','last expiry check'],['dedupHash','String','UK','','sha256(source | refId), or of title | company | location'],['discoveredAt','Date','',''],['updatedAt','Date','','']],
     idx: ['dedupHash unique', 'discoveredAt'] },
-  { id: 'job_descriptions', grp: 'shared', module: 'job_description', purpose: 'The posting\'s page: markdown, raw HTML, links, its Voyage vector and the brief scoring reuses. A capture starts with no jobId; parsing creates the job and links it.',
-    fields: [['_id','ObjectId','PK',''],['jobId','ObjectId','FK','jobs','unique where set (partial index)','|o--o|'],['url','String','',''],['pageTitle','String','',''],['region','String','','','main | article | heuristic | body | feed'],['jdText','String','','','markdown'],['htmlString','String','',''],['links','Array','','','strings'],['embedding','Array','','','1024 floats; Atlas index jd_embedding_index (nothing queries it yet)'],['brief','Object','','','requirements[] (key, label, kind, mentions, evidence; at most 40), seniority, minYears, locationRule, workMode, modelName, briefVersion, builtAt'],['markdownLength','Number','',''],['textLength','Number','',''],['contentHash','String','UK',''],['status','String','','','raw → parsed | discarded'],['capturedAt','Date','','']],
-    idx: ['contentHash unique', 'jobId unique (only where set)', '{status, capturedAt}', 'url', 'jd_embedding_index: Atlas $vectorSearch, cosine'] },
+  { id: 'job_descriptions', grp: 'shared', module: 'job_description', purpose: 'The posting\'s page: markdown, raw HTML, links, and the brief that Process, Analyze and scoring all reuse, so a posting is read by the model once. A capture starts with no jobId; parsing creates the job and links it.',
+    fields: [['_id','ObjectId','PK',''],['jobId','ObjectId','FK','jobs','unique where set (partial index)','|o--o|'],['url','String','',''],['pageTitle','String','',''],['region','String','','','main | article | heuristic | body | feed'],['jdText','String','','','markdown'],['htmlString','String','',''],['links','Array','','','strings'],['embedding','Array','','','unused: postings are no longer embedded, and nothing writes or reads it'],['brief','Object','','','requirements[] (key, label, kind, mentions, evidence; at most 40), seniority, minYears, locationRule, workMode, experience, salary, jobType, deadline, authorization[], languages[], flagged[] (lines addressed to a model), modelName, briefVersion, builtAt'],['markdownLength','Number','',''],['textLength','Number','',''],['contentHash','String','UK',''],['status','String','','','raw → parsed | discarded'],['capturedAt','Date','','']],
+    idx: ['contentHash unique', 'jobId unique (only where set)', '{status, capturedAt}', 'url'] },
   { id: 'career_sources', grp: 'shared', module: 'career_source', purpose: 'The companies discovery scrapes, and what the last scrape of each found. Jobs carry no id back to it, only source = career_page and the company name.',
     fields: [['_id','ObjectId','PK',''],['name','String','UK','','company'],['careersUrl','String','',''],['platform','String','','','workday (the only adapter today)'],['config','Object','','','tenant, wd, site for Workday'],['enabled','Boolean','',''],['notes','String','',''],['lastRunAt','Date','',''],['lastResult','Object','','','fetched, matched, new, duplicate, failed, blocked, error'], ...STAMPS],
     idx: ['name unique', '{enabled, platform}'] },
@@ -227,7 +231,7 @@ const BY = Object.fromEntries(C.map(c => [c.id, c]));
 const refsOf = f => !f[3] ? [] : Array.isArray(f[3]) ? f[3] : [f[3]];
 
 const VIEWS = [
-  ['all', 'All 19 collections'],
+  ['all', 'All 21 collections'],
   ['profile', 'Account & profile (what tailoring may use)'],
   ['pipeline', 'From a job to an application'],
   ['shared', 'Shared job data'],
@@ -399,24 +403,22 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { me
 function overview() {
   const per = C.filter(c => c.fields.some(f => f[0] === 'userId')), shared = C.filter(c => c.grp === 'shared');
   const rels = C.reduce((n, c) => n + c.fields.reduce((k, f) => k + refsOf(f).length, 0), 0);
-  const warned = C.filter(c => c.warn);
   $('#ov').innerHTML = `
   <div class="cards">
     <div class="card"><div class="n">${C.length}</div><div class="l">collections in jobpilot</div></div>
     <div class="card"><div class="n">${per.length}</div><div class="l">per account (carry userId)</div></div>
     <div class="card"><div class="n">${shared.length}</div><div class="l">shared by every account</div></div>
     <div class="card"><div class="n">${rels}</div><div class="l">references between collections</div></div>
-    <div class="card"><div class="n">${warned.length}</div><div class="l">indexes that break with a second account</div></div>
   </div>
   <div class="panel"><h2>Layout</h2>
-<pre class="box">MongoDB Atlas cluster
+<pre class="box">MongoDB on this machine (mongodb://127.0.0.1:27017)
 │
 └── jobpilot                                 ← one database, owned by server/
       per account (userId → accounts._id)
-        accounts
+        accounts, api_tokens
         profile, work_experience, education, skills, certifications
         preferences, applicant_profile, answer_bank
-        resume_chunks, skill_inventories      ← built for the ai tier
+        resume_chunks, skill_inventories, llm_usage   ← built for the ai tier
         matches, resumes, applications, base_resumes
       shared by every account
         jobs, job_descriptions, career_sources, templates
@@ -434,16 +436,23 @@ Outside the database
   → Beanie Document.find({ userId: CurrentUser, … })    // per-account rows
      shared rows (jobs, job_descriptions, career_sources, templates) need no userId
 
-ai tier: the same JWT is forwarded → server REST → the same path.
-ai holds no connection string; vectors are searched by POST /resume-chunk/search.</pre>
+Authorization: Bearer jp_pat_…   (personal access token)
+  → SHA-256 → api_tokens.tokenHash, not revoked   (else 401)
+  → read-only: GET, POST /job/search, the chunk searches   (anything else 403)
+
+ai tier: the dashboard's JWT is forwarded → server REST → the same path.
+MCP server: a personal access token → the same path, read-only.
+Neither holds a connection string. Near misses: POST /resume-chunk/search-many,
+an exact cosine in Python over one user's chunks.</pre>
   </div>
   <div class="panel"><h2>Rules in the code</h2>
     <ul>
       <li>One database, opened once in <code>server/config/database.py</code>. Its URI is <code>MONGODB_URI</code>, and the name defaults to <code>jobpilot</code>. Tests use a throwaway <code>jobpilot_test</code>.</li>
-      <li>Each server module owns its collections and queries them in its own <code>service.py</code>. Other modules read through its <code>__init__.py</code>. Exception: <code>job</code> and <code>application</code> run <code>$lookup</code> straight into other modules' collections.</li>
+      <li>Each server module owns its collections and queries them in its own <code>service.py</code>. Other modules read through its <code>__init__.py</code>. Exception: <code>job</code>, <code>application</code> and <code>match</code> run <code>$lookup</code> straight into other modules' collections.</li>
       <li>Every per-account row carries <code>userId</code>, and every query filters on it. <code>jobs</code> and <code>job_descriptions</code> are shared and deduplicated by <code>dedupHash</code> and <code>contentHash</code>.</li>
       <li>MongoDB enforces none of the references. The services keep them consistent, for example <code>storeResume</code> re-checks the match's gate before inserting.</li>
-      <li>Vectors live next to their text: <code>resume_chunks.embedding</code> and <code>job_descriptions.embedding</code>, 1024-d cosine. The Atlas search indexes are created at startup when the URI is <code>mongodb+srv://</code>.</li>
+      <li>Vectors live next to their text in <code>resume_chunks.embedding</code>: 1024-d bge-m3, tagged with <code>embeddingModel</code>. There is no search index, so any MongoDB works: the server computes the cosine in Python over one user's chunks. <code>job_descriptions.embedding</code> survives in the model but nothing writes it.</li>
+      <li><code>jobs.processed</code> is set by the server on a job's first <code>techStack</code> write, never by a client. Process and the Unprocessed page take only jobs where it is false, so a posting is read once. <code>backfill_job_processed.py</code> marks jobs read before the field existed.</li>
       <li>Small child data lives <b>inside</b> its parent: keywords and the review in matches, fills and answers in applications, the brief in job_descriptions. <code>Array</code>/<code>Object</code> fields in the diagram are these embedded parts.</li>
     </ul>
   </div>
@@ -455,6 +464,8 @@ ai holds no connection string; vectors are searched by POST /resume-chunk/search
       <tr><td>Keyword decision</td><td><code>matches.review.selectedKeys</code> and <code>resumes.selectedKeys</code></td><td><code>matches</code></td><td>Copied when a resume is stored, as an audit trail. A re-score reopens the gate; old resumes keep their copy.</td></tr>
       <tr><td>Tailored file path</td><td><code>resumes.filePath</code> and <code>applications.texPath</code></td><td><code>resumes</code></td><td>stage_application writes it. It doesn't change after you submit, so the file you sent is the one recorded.</td></tr>
       <tr><td>Template name</td><td><code>templates.name</code> and <code>base_resumes.templateName</code></td><td><code>templates</code></td><td>Copied when you accept a render. Renaming a template doesn't update it.</td></tr>
+      <tr><td>Tech stack and details</td><td><code>job_descriptions.brief</code> and <code>jobs.techStack</code>, <code>experienceBand</code>, <code>salaryText</code>, <code>workMode</code>, <code>jobType</code>, <code>deadlineAt</code></td><td>the brief</td><td>Copied by Process or Analyze. A value the board supplied is never overwritten, and a stack is written once.</td></tr>
+      <tr><td>What you sent</td><td><code>resumes</code> and <code>applications.submittedResumeId</code>, <code>submittedResumeVersion</code>, <code>submittedPostingText</code></td><td><code>resumes</code></td><td>Frozen when you mark the job applied, so a later tailoring run or a changed posting doesn't rewrite the record.</td></tr>
       <tr><td>Skills from the profile</td><td>the profile collections and <code>skill_inventories.skills</code></td><td>the profile collections</td><td>Rebuilt by the ai tier when <code>profileHash</code> no longer matches.</td></tr>
     </table></div>
   </div>
@@ -467,15 +478,18 @@ ai holds no connection string; vectors are searched by POST /resume-chunk/search
       <tr><td><code>matches.risks[]</code></td><td>Conflicts found</td><td>At most 5</td><td>matching agent</td></tr>
       <tr><td><code>skill_inventories.skills[]</code></td><td>Skills in the profile</td><td>At most 300 in the model, 100 built today</td><td><code>SkillInventoryWrite</code>, inventory agent</td></tr>
       <tr><td><code>jobs.techStack[]</code></td><td>Technologies named in the posting</td><td>At most 30 on update, 20 from the parser</td><td><code>JobUpdate</code>, parsing agent</td></tr>
+      <tr><td><code>applications.interviewPrep</code></td><td>One prep pack per job</td><td>8 questions, 6 stories, 6 gaps</td><td><code>InterviewPrepWrite</code></td></tr>
+      <tr><td><code>profile.languages[]</code></td><td>Languages you list</td><td>At most 20</td><td><code>Profile</code></td></tr>
+      <tr><td><code>applications.history[]</code></td><td>Status changes</td><td>None; one entry per change, so it stays small</td><td>—</td></tr>
       <tr><td><code>resume_chunks</code></td><td>Profile size</td><td>One document per span rather than one growing list</td><td>profile chunking</td></tr>
     </table></div>
   </div>
-  <div class="panel"><h2>Indexes that need fixing</h2>
-    <p>Jobs are shared, so any index on <code>jobId</code> without <code>userId</code> lets only one account write a row for that job. <span class="pill gate">Open</span></p>
+  <div class="panel"><h2>Indexes fixed for a second account</h2>
+    <p>Jobs are shared, so an index on <code>jobId</code> without <code>userId</code> let only one account write a row for a job. Both are now per account; <code>migrate_per_user_indexes.py</code> drops the old indexes on a database created before the fix, and <code>test_multi_account.py</code> covers it. <span class="pill key">Fixed</span></p>
     <div class="tw"><table>
-      <tr><th>Collection</th><th>Index today</th><th>What happens</th><th>Should be</th></tr>
-      <tr><td><code>matches</code></td><td><code>jobId</code> unique</td><td>A second account scoring the same job gets a duplicate-key error (500)</td><td><code>{userId, jobId}</code> unique</td></tr>
-      <tr><td><code>resumes</code></td><td><code>{jobId, version}</code> unique</td><td>Two accounts tailoring one job collide on version 1</td><td><code>{userId, jobId, version}</code> unique</td></tr>
+      <tr><th>Collection</th><th>Was</th><th>What happened</th><th>Now</th></tr>
+      <tr><td><code>matches</code></td><td><code>jobId</code> unique</td><td>A second account scoring the same job got a duplicate-key error (500)</td><td><code>{userId, jobId}</code> unique</td></tr>
+      <tr><td><code>resumes</code></td><td><code>{jobId, version}</code> unique</td><td>Two accounts tailoring one job collided on version 1</td><td><code>{userId, jobId, version}</code> unique</td></tr>
     </table></div>
   </div>`;
 }
