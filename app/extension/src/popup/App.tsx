@@ -16,7 +16,8 @@ const PLATFORM_NAMES: Record<string, string> = {
 export function App() {
     const [tabId, setTabId] = useState<number | null>(null);
     const [context, setContext] = useState<TabContext | null>(null);
-    const [chosenId, setChosenId] = useState<string | null>(null);
+    // undefined = the user hasn't picked, so follow the matched application; null = picked "Not tracking".
+    const [chosenId, setChosenId] = useState<string | null | undefined>(undefined);
     const [result, setResult] = useState<FrameResult | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -39,7 +40,7 @@ export function App() {
         })();
     }, [load]);
 
-    const applicationId = chosenId ?? context?.application?.id ?? null;
+    const applicationId = chosenId === undefined ? (context?.application?.id ?? null) : chosenId;
 
     async function run<T>(work: () => Promise<T>): Promise<void> {
         setBusy(true);

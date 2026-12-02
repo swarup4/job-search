@@ -15,11 +15,12 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 from fastapi import Request, Response, status
 
 from api.discovery.models import CompanyResult, DiscoveryRun
 from api.events import EventLog
-from config.errors import Conflict, Invalid
+from config.errors import BadGateway, Conflict, Invalid, Unauthorized, Upstream
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 from sources import run as scrape
@@ -52,8 +53,15 @@ async def start(token: str, account_id: str, limit: int | None) -> tuple[Discove
             raise Conflict("a discovery run is already in progress")
         return _slot.run, False
 
-    sources = await client.list_career_sources(enabled=True)
-    filters = Filters.from_preferences(await client.get_preferences())
+    try:
+        sources = await client.list_career_sources(enabled=True)
+        filters = Filters.from_preferences(await client.get_preferences())
+    except JobPilotApiError as error:
+        if error.status == 401:
+            raise Unauthorized(EXPIRED) from error
+        raise Upstream(error.status, error.detail) from error
+    except httpx.HTTPError as error:
+        raise BadGateway(f"could not reach the API server: {error}") from error
     if not sources:
         raise Invalid("no enabled career sources — seed them with server/seed_career_sources.py")
 
