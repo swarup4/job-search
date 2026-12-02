@@ -87,7 +87,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | Phase | Name | Delivers | State |
 |---|---|---|---|
 | [1](#2-phase-1--authentication--profile) | Authentication & Profile | Sign in, and the profile everything hangs off | ✅ done; the two-account tests are written, not run |
-| [2](#3-phase-2--resume-generation--download) | Resume generation & download | A resume built from that profile, downloadable | 🚧 `.tex` and PDF both download; tailored resume live; two tasks left |
+| [2](#3-phase-2--resume-generation--download) | Resume generation & download | A resume built from that profile, downloadable | 🚧 `.tex` and PDF both download; tailored resume live; one task left |
 | [3](#4-phase-3--job-scraping-search--shortlist) | Job scraping, search & shortlist | Real jobs in the system, searchable and shortlistable | 🚧 capture, analysis, Search, Shortlist and Job details live; other sources and the scheduler open |
 | [4](#5-phase-4--applications--settings) | Applications & Settings | Tracking what you applied to, and the preferences driving it | 🚧 per-user pipeline, board, badges and Applications screen live; follow-ups and sheet sync open |
 | [5](#6-phase-5--llm-integration--resume-rectification) | LLM integration & resume rectification | A resume rectified against a specific job | ✅ done; runs on a local Ollama model since 2026-11-18 |
@@ -206,7 +206,7 @@ tester; built in PR #58*
 ---
 
 ## 3. Phase 2 — Resume generation & download
-🚧 **downloads work, two tasks left.** Turn the profile into a document you can send. No LLM in
+🚧 **downloads work, one task left.** Turn the profile into a document you can send. No LLM in
 this phase — it is templating, not intelligence.
 
 **API**
@@ -248,11 +248,13 @@ this phase — it is templating, not intelligence.
 - ✅ `P2-14` **Resume screen** (`/resume`): pick a template, see your own details rendered into
   it, submit it as the default resume. The preview parses the rendered `.tex` in the browser
   (`util/texResume.js`), so the page and the stored document are the same string
-- 🟡 `P2-15` 🔴 **`Template2_BoldHeaderBand` has two contact links hardcoded in its `.tex`**
+- ✅ `P2-15` **`Template2_BoldHeaderBand` had two contact links hardcoded in its `.tex`**
   (`linkedin.com/in/swarup-saha-d7`, `github.com/swarup4`), printed after `{{CONTACT}}`. Every
-  user rendering that template gets them. *2026-11-16: removed from the file in `templates/`.
-  The copy already imported into the `templates` collection still has them until
-  `import_templates.py` is run again, and the result has not been compiled*
+  user rendering that template got them. *2026-11-16: removed from the file in `templates/`.
+  2026-12-02: removed from the stored copy ("Bold Header Band") too — re-running
+  `import_templates.py` would not have done it, since it skips a name already imported. The
+  links were the only difference from the file; tokens and style unchanged. Rendered and
+  compiled under `pdflatex`: the only links left are the ones in the user's own profile*
 - ✅ `P2-16` **Resume review screen** (`/resume/preview`): where submitting lands. Shows the
   stored resume, and **Regenerate** re-renders the same template from My Details and saves it —
   the stored `.tex` is a snapshot and does not follow later profile edits
