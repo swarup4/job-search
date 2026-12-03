@@ -14,11 +14,20 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import config  # noqa: F401 — imported for its .env load
-from api import analysis, capture, discovery, interview, scoring, settings, tailoring
+from api import (
+    analysis,
+    capture,
+    discovery,
+    enrichment,
+    interview,
+    scoring,
+    settings,
+    tailoring,
+)
 from config.error_log import ErrorLogHandler
 from config.errors import DomainError, handle_domain_error
 
-MODULES = (discovery, analysis, scoring, tailoring, interview, capture, settings)
+MODULES = (discovery, enrichment, analysis, scoring, tailoring, interview, capture, settings)
 
 
 def create_app() -> FastAPI:

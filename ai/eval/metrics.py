@@ -106,3 +106,24 @@ def verdict_counts(
         labelled_present=len(want_present & judged),
         wrong_missing=wrong_missing,
     )
+
+
+def threshold_sweep(
+    related: list[float], unrelated: list[float], thresholds: list[float]
+) -> list[dict[str, float | int | None]]:
+    """What each threshold would flag: true hints among the labelled near misses, wrong
+    ones among the other missing requirements."""
+    rows: list[dict[str, float | int | None]] = []
+    for threshold in thresholds:
+        right = sum(score >= threshold for score in related)
+        wrong = sum(score >= threshold for score in unrelated)
+        rows.append(
+            {
+                "threshold": threshold,
+                "flaggedRelated": right,
+                "flaggedUnrelated": wrong,
+                "recall": _rate(right, len(related)),
+                "precision": _rate(right, right + wrong),
+            }
+        )
+    return rows

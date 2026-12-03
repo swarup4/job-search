@@ -31,7 +31,9 @@ function TokenInput({ items, onChange, placeholder, tone = "soft", disabled = fa
         if (open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
             event.preventDefault();
             const step = event.key === "ArrowDown" ? 1 : -1;
-            setActive((index) => (index + step + matches.length) % matches.length);
+            setActive((index) =>
+                index === -1 && step === -1 ? matches.length - 1 : (index + step + matches.length) % matches.length,
+            );
         } else if (open && event.key === "Escape") {
             setClosed(true);
         } else if (open && event.key === "Enter" && active >= 0) {

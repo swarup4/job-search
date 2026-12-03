@@ -5,7 +5,16 @@
 
 export { AI_URL, API_URL, ApiError, axiosInstance, reportError } from "@/lib/axiosInstance";
 
-export { getJob, getJobDetails, listLocations, searchJobs, updateJob } from "./job";
+export {
+    countUnenriched,
+    getJob,
+    getJobDetails,
+    listLocations,
+    listTechnologies,
+    listUnenriched,
+    searchJobs,
+    updateJob,
+} from "./job";
 export { getMatch, recordSelection, skipSelection } from "./match";
 export {
     getBaseResume,
@@ -51,6 +60,6 @@ export { getPreferences, savePreferences } from "./preference";
 export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
 export { getInsights, getSkillGaps } from "./insights";
 export { buildInterviewPrep, getInterviewPrep } from "./interview";
-export { followRun, startRun } from "./runs";
+export { followRun, startRun, stopRun } from "./runs";
 export { applyCuts, suggestCuts, tailorResume } from "./tailoring";
 export { clearErrorLog, getErrorLog } from "./errorLog";

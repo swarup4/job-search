@@ -6,6 +6,8 @@ import { AI_URL, ApiError, aiInstance, freshToken } from "@/lib/axiosInstance";
  * - `discovery` — scrape the enabled career sources for new jobs
  * - `analysis` — details, embedding, tech stack and match for chosen or newest jobs
  * - `scoring` — a match score for every job you have none for yet
+ * - `enrichment` — read unread postings into their tech stack and details, no match.
+ *   `{ jobIds }` for chosen ones (queued into your run if one is going), no body for all
  *
  * `POST /start` starts one (or answers yours, while it is going); `GET /events` streams
  * your latest from `run_started`, which carries the run — or answers 204 when there is
@@ -15,6 +17,11 @@ import { AI_URL, ApiError, aiInstance, freshToken } from "@/lib/axiosInstance";
 /** POST /api/runs/{kind}/start. Analysis takes `{ jobIds }` or `{ newest }`; the others no body. */
 export function startRun(kind, body) {
     return aiInstance.post(`/runs/${kind}/start`, body);
+}
+
+/** POST /api/runs/{kind}/stop — end your run after the job in hand. Enrichment only. */
+export function stopRun(kind) {
+    return aiInstance.post(`/runs/${kind}/stop`);
 }
 
 /**

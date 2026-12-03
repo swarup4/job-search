@@ -46,14 +46,15 @@ function bestOption(options: string[], value: string): number | null {
     const exact = normalized.indexOf(wanted);
     if (exact >= 0) return exact;
 
+    // A blank placeholder option is a prefix and substring of everything; it never counts as a match.
     const prefix = normalized.findIndex(
-        (option) => option.startsWith(wanted) || wanted.startsWith(option),
+        (option) => option !== "" && (option.startsWith(wanted) || wanted.startsWith(option)),
     );
     if (prefix >= 0 && wanted.length > 1) return prefix;
 
     if (wanted.length > 2) {
         const partial = normalized.findIndex(
-            (option) => option.includes(wanted) || wanted.includes(option),
+            (option) => option !== "" && (option.includes(wanted) || wanted.includes(option)),
         );
         if (partial >= 0) return partial;
     }

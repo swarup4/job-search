@@ -1,0 +1,6 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/body.json",
+  "contentType": "json",
+  "raw": "{\n  \"questions\": [\n    \"string\"\n  ],\n  \"stories\": [\n    {\n      \"requirement\": \"string\",\n      \"situation\": \"string\",\n      \"action\": \"string\",\n      \"result\": \"string\",\n      \"evidence\": \"string\"\n    }\n  ],\n  \"gaps\": [\n    {\n      \"requirement\": \"string\",\n      \"answer\": \"string\"\n    }\n  ],\n  \"modelName\": \"string\",\n  \"promptVersion\": 1.0\n}",
+  "rawContentType": "application/json"
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "0b347f00-c300-4e45-8a29-6256136eb4a9",
+  "rank": "a1",
+  "url": "{{base_url}}/api/llm-usage/summary",
+  "method": "GET",
+  "contentType": "none"
+}

@@ -1,0 +1,203 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FILLED_CLASS, PENDING_CLASS } from "@/features/fieldFill/highlight";
+import type { FrameResult } from "@/shared/messages";
+
+import { deliver, fakeChrome } from "./support/chrome";
+import { byId, html, setUrl } from "./support/dom";
+import { makeEntry, makeFillData } from "./support/fixtures";
+
+type Content = typeof import("@/content");
+let content: Content;
+
+const FORM = `
+<form id="apply">
+    <label for="first">First name</label><input id="first" name="first">
+    <label for="last">Last name</label><input id="last" name="last">
+    <label for="email">Email</label><input id="email" type="email" value="kept@example.com">
+    <label for="phone">Phone</label><input id="phone">
+    <label for="notice">Notice period</label><input id="notice">
+    <label for="why">Why do you want to work here?</label><textarea id="why"></textarea>
+    <label for="auth">Are you legally authorized to work here?</label>
+    <select id="auth"><option value="">Select</option><option value="y">Yes</option><option value="n">No</option></select>
+    <fieldset><legend>Are you willing to relocate?</legend>
+        <label><input type="radio" name="relo" value="1"> Yes</label>
+        <label><input type="radio" name="relo" value="0"> No</label>
+    </fieldset>
+    <label for="resume">Resume</label><input id="resume" type="file" name="resume">
+    <button type="submit">Submit application</button>
+</form>`;
+
+function panelText(): string {
+    return document.getElementById("jobpilot-panel-host")?.shadowRoot?.textContent ?? "";
+}
+
+async function load(): Promise<Content> {
+    delete window.__jobpilotLoaded;
+    vi.resetModules();
+    return import("@/content");
+}
+
+beforeEach(async () => {
+    content = await load();
+});
+
+describe("registration", () => {
+    it("registers one listener and guards against a second injection in the same frame", async () => {
+        expect(fakeChrome().runtime.onMessage.listeners).toHaveLength(1);
+        vi.resetModules();
+        await import("@/content");
+        expect(fakeChrome().runtime.onMessage.listeners).toHaveLength(1);
+    });
+});
+
+describe("runFill", () => {
+    it("fills what the profile answers, highlights every fill, and leaves the rest pending", async () => {
+        html(FORM);
+        const result = await content.runFill(makeFillData());
+
+        expect(result.platform).toBe("other");
+        expect(result.blocked).toBeNull();
+        expect(result.filled.map((fill) => [fill.label, fill.value, fill.source])).toEqual([
+            ["First name", "Test", "profile"],
+            ["Last name", "Applicant", "profile"],
+            ["Phone", "+1 555 0100", "profile"],
+            ["Notice period", "30 days", "profile"],
+            ["Are you legally authorized to work here?", "Yes", "profile"],
+            ["Are you willing to relocate?", "Yes", "profile"],
+        ]);
+        expect(result.pending.map((question) => question.question)).toEqual(["Why do you want to work here?"]);
+
+        expect(byId<HTMLInputElement>("first").value).toBe("Test");
+        expect(byId<HTMLSelectElement>("auth").value).toBe("y");
+        expect(byId<HTMLInputElement>("email").value).toBe("kept@example.com");
+        expect(byId("why")).toHaveClass(PENDING_CLASS);
+    });
+
+    it("FR-5.4: every field reported as filled is visibly marked", async () => {
+        html(FORM);
+        const result = await content.runFill(makeFillData());
+        expect(result.filled.length).toBeGreaterThan(0);
+        for (const fill of result.filled) {
+            expect(fill.highlighted).toBe(true);
+            const el = document.querySelector(fill.selector);
+            expect(el, fill.selector).not.toBeNull();
+            expect(el?.classList.contains(FILLED_CLASS) || el?.parentElement?.classList.contains(FILLED_CLASS)).toBe(true);
+        }
+    });
+
+    it("uses the answer bank and reports its source", async () => {
+        html(FORM);
+        const result = await content.runFill(
+            makeFillData({ answerBank: [makeEntry({ key: "why_here", question: "Why do you want to work here?", answer: "The mission" })] }),
+        );
+        expect(result.filled.find((fill) => fill.label === "Why do you want to work here?")).toMatchObject({
+            value: "The mission",
+            source: "answer_bank",
+        });
+        expect(result.pending).toEqual([]);
+    });
+
+    it("leaves the resume to the user when there is no base resume", async () => {
+        html(FORM);
+        const result = await content.runFill(makeFillData({ resume: null }));
+        expect(result.resumeAttached).toBe(false);
+        expect(result.resumeHint).toMatch(/attach one by hand/);
+        expect(byId<HTMLInputElement>("resume").files).toHaveLength(0);
+    });
+
+    it("opens the review panel when there is something to review", async () => {
+        html(FORM);
+        await content.runFill(makeFillData());
+        expect(panelText()).toContain("6 filled");
+        expect(panelText()).toContain("1 need you");
+    });
+
+    it("reports a blocked adapter without touching the page", async () => {
+        setUrl("https://www.linkedin.com/jobs/view/1");
+        html(`<label for="p">Phone</label><input id="p">`);
+        const result = await content.runFill(makeFillData());
+        expect(result.blocked).toMatch(/Easy Apply/);
+        expect(byId<HTMLInputElement>("p").value).toBe("");
+    });
+
+    it("scans only the adapter's root", async () => {
+        setUrl("https://boards.greenhouse.io/examplecorp/jobs/1");
+        html(`
+            <form id="search"><label for="q">Full name</label><input id="q"></form>
+            <div id="application_form"><label for="n">Full name</label><input id="n"></div>`);
+        const result = await content.runFill(makeFillData());
+        expect(result.platform).toBe("greenhouse");
+        expect(byId<HTMLInputElement>("n").value).toBe("Test Applicant");
+        expect(byId<HTMLInputElement>("q").value).toBe("");
+    });
+});
+
+describe("runAnswers", () => {
+    it("fills the user's answers by selector and records them as answeredByUser", async () => {
+        html(FORM);
+        await content.runFill(makeFillData());
+        const result = await content.runAnswers([
+            { selector: "#why", question: "Why do you want to work here?", value: "Mission" },
+            { selector: "#gone", question: "Missing", value: "x" },
+        ]);
+
+        expect(byId<HTMLTextAreaElement>("why").value).toBe("Mission");
+        expect(byId("why")).toHaveClass(FILLED_CLASS);
+        expect(byId("why")).not.toHaveClass(PENDING_CLASS);
+        expect(result.answered).toEqual([
+            { question: "Why do you want to work here?", answer: "Mission", answeredByUser: true },
+        ]);
+    });
+
+    it("panel answers reach the worker as recordAnswers", async () => {
+        html(FORM);
+        await content.runFill(makeFillData({ tracked: true }));
+        const root = document.getElementById("jobpilot-panel-host")?.shadowRoot;
+        const textarea = root?.querySelector("textarea");
+        const apply = Array.from(root?.querySelectorAll("button") ?? []).find((b) => b.textContent === "Fill answers");
+        if (!textarea || !apply) throw new Error("panel incomplete");
+
+        textarea.value = "Mission";
+        apply.click();
+
+        await vi.waitFor(() =>
+            expect(fakeChrome().runtime.sendMessage).toHaveBeenCalledWith({
+                type: "recordAnswers",
+                answered: [{ question: "Why do you want to work here?", answer: "Mission", answeredByUser: true }],
+            }),
+        );
+    });
+});
+
+describe("tab messages", () => {
+    it("ping replies null", async () => {
+        expect(await deliver({ type: "ping" })).toEqual({ ok: true, value: null });
+    });
+
+    it("fill replies with the frame result", async () => {
+        html(FORM);
+        const reply = (await deliver({ type: "fill", data: makeFillData() })) as { ok: true; value: FrameResult };
+        expect(reply.ok).toBe(true);
+        expect(reply.value.filled.length).toBe(6);
+    });
+
+    it("clear removes highlights and the panel", async () => {
+        html(FORM);
+        await deliver({ type: "fill", data: makeFillData() });
+        await deliver({ type: "clear" });
+        expect(document.querySelectorAll(`.${FILLED_CLASS}, .${PENDING_CLASS}`)).toHaveLength(0);
+        expect(document.getElementById("jobpilot-panel-host")).toBeNull();
+    });
+
+    it("capture replies with the page payload", async () => {
+        html(`<main><h1>Engineer</h1><p>${"Responsibilities include building things. ".repeat(12)}</p></main>`);
+        const reply = (await deliver({ type: "capture" })) as { ok: true; value: { region: string } };
+        expect(reply.value.region).toBe("main");
+    });
+
+    it("a thrown error becomes an error reply", async () => {
+        html(``);
+        expect(await deliver({ type: "capture" })).toEqual({ ok: false, error: "Found no readable content on this page." });
+    });
+});

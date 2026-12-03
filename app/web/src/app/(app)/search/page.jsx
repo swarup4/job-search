@@ -10,37 +10,43 @@ import { Panel, PanelBody } from "@/component/ui/panel";
 import { Button } from "@/component/ui/button";
 import { Field, Input } from "@/component/ui/field";
 import { TokenInput } from "@/component/ui/token-input";
-import { ApiError, searchJobs, setShortlisted } from "@/services";
+import { EnrichJobs, EnrichmentProgress, useEnrichment } from "@/component/Enrichment";
+import { ApiError, listTechnologies, searchJobs, setShortlisted } from "@/services";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { cn } from "@/util/helper";
 
 const PAGE = 20;
 
-// `keywords` is a list — every one must appear in the description; the rest are text.
+// The lists: every keyword must appear in the description, every technology in the
+// job's stack. The rest are text.
 const EMPTY = {
-  keywords: [], company: "", location: "", title: "", postedWithin: "",
+  keywords: [], techStack: [], company: "", location: "", title: "", postedWithin: "", workMode: "",
 };
+
+const LISTS = ["keywords", "techStack"];
 
 const LABEL = {
-  keywords: "keyword", company: "company", location: "location", title: "title",
-  postedWithin: "posted",
+  keywords: "keyword", techStack: "tech", company: "company", location: "location", title: "title",
+  postedWithin: "posted", workMode: "work mode",
 };
 
-const ADVANCED = ["title", "postedWithin"];
+const ADVANCED = ["title", "postedWithin", "workMode"];
 
 const POSTED_LABEL = { 1: "24 hours", 3: "3 days", 7: "7 days", 30: "30 days" };
 
+const WORK_MODE_LABEL = { remote: "Remote", hybrid: "Hybrid", on_site: "On-site" };
+
 /** A picked facet's value is the API's; the chip shows what the button said. */
-const PICK_LABEL = { postedWithin: POSTED_LABEL };
+const PICK_LABEL = { postedWithin: POSTED_LABEL, workMode: WORK_MODE_LABEL };
 
 /** A submitted search lives in the URL, so Back from a job — or the header's search box — reruns it. */
 function fromParams(params) {
-  const q = { ...EMPTY, keywords: params.getAll("keywords") };
-  for (const key of Object.keys(EMPTY)) if (key !== "keywords") q[key] = params.get(key) ?? "";
+  const q = { ...EMPTY };
+  for (const key of Object.keys(EMPTY)) q[key] = LISTS.includes(key) ? params.getAll(key) : params.get(key) ?? "";
   return q;
 }
 
-/** Keywords repeat (`keywords=python&keywords=mongodb`); every other field appears once. */
+/** Lists repeat (`keywords=python&keywords=mongodb`); every other field appears once. */
 function toQueryString(q) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(q)) {
@@ -79,6 +85,12 @@ function SearchJobs() {
   // The query string this page last put in the URL.
   const written = useRef("");
   const refreshStatus = useRefreshStatus();
+  const [technologies, setTechnologies] = useState([]);
+
+  const loadTechnologies = useCallback(() => {
+    listTechnologies().then(setTechnologies, () => setTechnologies([]));
+  }, []);
+  useEffect(loadTechnologies, [loadTechnologies]);
 
   const set = (k) => (e) => setQ({ ...q, [k]: e.target.value });
   const setPick = (k, v) => setQ({ ...q, [k]: q[k] === v ? "" : v });
@@ -133,11 +145,11 @@ function SearchJobs() {
     writeUrl("");
   }
 
-  /** A chip removes its field — or its one keyword — from the search that ran, and runs what is left. */
+  /** A chip removes its field — or its one list entry — from the search that ran, and runs what is left. */
   function removeChip(key, value) {
     const without = (fields) => ({
       ...fields,
-      [key]: key === "keywords" ? fields.keywords.filter((word) => word !== value) : "",
+      [key]: LISTS.includes(key) ? fields[key].filter((one) => one !== value) : "",
     });
     setQ(without);
     const next = without(applied);
@@ -167,6 +179,14 @@ function SearchJobs() {
     refreshStatus();
   }
 
+  // Newly read jobs can change what the search finds, and what the box suggests.
+  const enrichment = useEnrichment({
+    onFinished: () => {
+      loadTechnologies();
+      if (applied) run(applied);
+    },
+  });
+
   const { items, total, indexed } = data;
   const searching = data.status === "loading";
 
@@ -179,7 +199,9 @@ function SearchJobs() {
             ? "Search any combination of fields."
             : `${indexed} jobs indexed across all sources. Search any combination of fields.`
         }
-      />
+      >
+        <EnrichJobs enrichment={enrichment} />
+      </PageHeader>
 
       <Panel className="p-5">
         <form
@@ -187,7 +209,7 @@ function SearchJobs() {
             e.preventDefault();
             run(q);
           }}
-          className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+          className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
         >
           <Field label="Keywords">
             <TokenInput
@@ -195,6 +217,15 @@ function SearchJobs() {
               onChange={(keywords) => setQ({ ...q, keywords })}
               onEnterEmpty={() => run(q)}
               placeholder="e.g. Python — press Enter to add"
+            />
+          </Field>
+          <Field label="Tech stack">
+            <TokenInput
+              items={q.techStack}
+              onChange={(techStack) => setQ({ ...q, techStack })}
+              onEnterEmpty={() => run(q)}
+              suggestions={technologies}
+              placeholder="e.g. FastAPI — every one must match"
             />
           </Field>
           <Field label="Company">
@@ -218,6 +249,9 @@ function SearchJobs() {
             </Field>
             <Field label="Posted within">
               <PickRow labels={POSTED_LABEL} value={q.postedWithin} onPick={(v) => setPick("postedWithin", v)} />
+            </Field>
+            <Field label="Work mode">
+              <PickRow labels={WORK_MODE_LABEL} value={q.workMode} onPick={(v) => setPick("workMode", v)} />
             </Field>
           </div>
         ) : null}
@@ -257,6 +291,8 @@ function SearchJobs() {
           ) : null}
         </div>
       </Panel>
+
+      <EnrichmentProgress enrichment={enrichment} />
 
       {data.status === "idle" ? (
         <Panel className="mt-6">

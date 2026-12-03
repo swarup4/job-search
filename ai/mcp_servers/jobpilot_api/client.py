@@ -95,6 +95,12 @@ async def unscored_jobs(limit: int, relevant: bool = False) -> dict[str, Any]:
     return await _request("GET", "/match/unscored", params=params)
 
 
+async def unenriched_jobs(limit: int) -> dict[str, Any]:
+    """`{total, jobs}` — live jobs whose posting has not been read (`techStack` null),
+    newest first. Shared across accounts, like the jobs."""
+    return await _request("GET", "/job/unenriched", params={"limit": limit})
+
+
 async def get_job_details(job_id: str) -> dict[str, Any]:
     """The posting as Job details shows it: listing, description and the caller's own
     state on it."""

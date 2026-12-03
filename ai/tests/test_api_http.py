@@ -1,0 +1,641 @@
+"""The whole HTTP surface through the app: the bearer check every route shares, the
+event streams of all four runs, and the interview endpoint's answers and refusals.
+
+Each run's own logic is tested in its test_api_<name>.py; this file holds what is the
+same across them, so a route that drifts from the others shows up here."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import AsyncIterator, Callable
+from typing import Any
+
+import httpx
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from agents import analysis, matching
+from agents.analysis import AnalysisOutcome, StepResult
+from agents.interview import NotScored
+from api import deps
+from api import events as event_log
+from api.analysis import service as analysis_api
+from api.discovery import service as discovery_api
+from api.enrichment import service as enrichment_api
+from api.interview import service as interview_api
+from api.scoring import service as scoring_api
+from config.llm import BudgetExceeded, GenerationError
+from main import create_app
+from mcp_servers.jobpilot_api.client import JobPilotApiError
+
+AUTH = {"Authorization": "Bearer good"}
+OTHER = {"Authorization": "Bearer other"}
+
+SERVICES = {
+    "discovery": discovery_api,
+    "analysis": analysis_api,
+    "enrichment": enrichment_api,
+    "scoring": scoring_api,
+}
+
+# What each run is started with, and the events its stubbed work emits, in order.
+RUNS: dict[str, tuple[dict[str, Any] | None, list[str]]] = {
+    "discovery": (None, ["run_started", "company_done", "run_done"]),
+    "analysis": ({"jobIds": ["j1"]}, ["run_started", "step_started", "job_done", "run_done"]),
+    # One listing finds both jobs; the second finds none left.
+    "enrichment": (
+        None,
+        ["run_started", "progress", "job_done", "job_done", "progress", "run_done"],
+    ),
+    "scoring": (
+        None,
+        ["run_started", "job_started", "job_done", "job_started", "job_done", "run_done"],
+    ),
+}
+
+AUTHED_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
+    ("POST", "/api/interview/j1", None),
+    ("POST", "/api/runs/analysis/start", {"jobIds": ["j1"]}),
+    ("GET", "/api/runs/analysis/events", None),
+    ("POST", "/api/runs/discovery/start", None),
+    ("GET", "/api/runs/discovery/events", None),
+    ("POST", "/api/runs/enrichment/start", None),
+    ("POST", "/api/runs/enrichment/stop", None),
+    ("GET", "/api/runs/enrichment/events", None),
+    ("POST", "/api/runs/scoring/start", None),
+    ("GET", "/api/runs/scoring/events", None),
+]
+ROUTE_IDS = [f"{method} {path}" for method, path, _ in AUTHED_ROUTES]
+
+
+class FakeClient:
+    """The API server as every run sees it: two accounts, and two jobs to work on."""
+
+    def __init__(self) -> None:
+        self.token: str | None = None
+        self.accounts = {"good": "u1", "other": "u2"}
+        self.account_checks = 0
+        self.account_error: Exception | None = None
+        self.listing_error: Exception | None = None
+        self.unread = ["j1", "j2"]
+        self.unscored = ["j1", "j2"]
+
+    def set_token(self, token: str) -> None:
+        self.token = token
+
+    async def get_account(self) -> dict[str, Any]:
+        self.account_checks += 1
+        if self.account_error is not None:
+            raise self.account_error
+        if self.token not in self.accounts:
+            raise JobPilotApiError(401, "token is invalid or has been revoked")
+        return {"id": self.accounts[self.token]}
+
+    async def list_career_sources(self, enabled: bool | None = None) -> list[dict[str, Any]]:
+        if self.listing_error is not None:
+            raise self.listing_error
+        return [{"id": "s1", "name": "Acme", "platform": "workday", "config": {}}]
+
+    async def get_preferences(self) -> dict[str, Any]:
+        return {"roles": ["LLM"], "locations": ["India"]}
+
+    async def unenriched_jobs(self, limit: int) -> dict[str, Any]:
+        jobs = [{"id": job_id, "title": f"Job {job_id}"} for job_id in self.unread[:limit]]
+        return {"total": len(self.unread), "jobs": jobs}
+
+    async def list_unscored_jobs(self, limit: int, relevant: bool = False) -> list[dict[str, Any]]:
+        if self.listing_error is not None:
+            raise self.listing_error
+        return (await self.unscored_jobs(limit, relevant))["jobs"]
+
+    async def unscored_jobs(self, limit: int, relevant: bool = False) -> dict[str, Any]:
+        jobs = [{"id": job_id, "title": f"Job {job_id}"} for job_id in self.unscored[:limit]]
+        return {"total": len(self.unscored), "jobs": jobs}
+
+
+@pytest.fixture
+def gate() -> asyncio.Event:
+    """Open by default; a test clears it to hold every run's work until it is set."""
+    event = asyncio.Event()
+    event.set()
+    return event
+
+
+@pytest.fixture
+def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
+    client = FakeClient()
+    monkeypatch.setattr(deps, "client", client)
+    monkeypatch.setattr(deps, "_verified", {})
+    for service in SERVICES.values():
+        monkeypatch.setattr(service, "client", client)
+        monkeypatch.setattr(service, "_slot", service._Slot())
+
+    async def run_all(
+        sources: list[dict[str, Any]],
+        filters: Any = None,
+        on_result: Callable[[str, dict[str, Any]], None] | None = None,
+        limit: int | None = None,
+    ) -> None:
+        await gate.wait()
+        for source in sources:
+            assert on_result is not None
+            on_result(source["name"], {"fetched": 4, "matched": 1, "new": 1})
+
+    async def analyze_many(
+        job_ids: list[str],
+        on_result: Callable[[AnalysisOutcome], None] | None = None,
+        at_once: int = 2,
+        on_event: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        await gate.wait()
+        assert on_result is not None and on_event is not None
+        for job_id in job_ids:
+            on_event({"type": "step_started", "jobId": job_id, "step": "details"})
+            on_result(AnalysisOutcome(jobId=job_id, score=50))
+
+    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        await gate.wait()
+        client.unread.remove(job_id)
+        return AnalysisOutcome(jobId=job_id, steps={"techStack": StepResult(ok=True, note="")})
+
+    async def score_job(job_id: str) -> dict[str, Any]:
+        await gate.wait()
+        client.unscored.remove(job_id)
+        return {"jobId": job_id, "score": 70}
+
+    monkeypatch.setattr(discovery_api.scrape, "run_all", run_all)
+    monkeypatch.setattr(analysis, "analyze_many", analyze_many)
+    monkeypatch.setattr(analysis, "enrich", enrich)
+    monkeypatch.setattr(matching, "score_job", score_job)
+    return client
+
+
+@pytest.fixture
+async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=create_app())
+    async with AsyncClient(transport=transport, base_url="http://test") as http:
+        yield http
+
+
+async def finish(name: str) -> None:
+    task = SERVICES[name]._slot.task
+    assert task is not None
+    await task
+
+
+async def start(api: AsyncClient, name: str, headers: dict[str, str] = AUTH) -> httpx.Response:
+    body, _ = RUNS[name]
+    return await api.post(f"/api/runs/{name}/start", json=body, headers=headers)
+
+
+def parse_stream(body: str) -> list[tuple[str, str, dict[str, Any]]]:
+    """(id, event, data) for each server-sent event, keep-alive comments skipped."""
+    events = []
+    for block in body.strip().split("\n\n"):
+        fields = dict(
+            line.split(": ", 1) for line in block.splitlines() if not line.startswith(":")
+        )
+        if fields:
+            events.append((fields["id"], fields["event"], json.loads(fields["data"])))
+    return events
+
+
+async def call(
+    api: AsyncClient,
+    method: str,
+    path: str,
+    body: dict[str, Any] | None,
+    headers: dict[str, str] | None = None,
+) -> httpx.Response:
+    return await api.request(method, path, json=body, headers=headers or {})
+
+
+# --- /health ---------------------------------------------------------------------
+
+
+async def test_health_answers_without_a_token(api: AsyncClient, fake: FakeClient) -> None:
+    response = await api.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert fake.account_checks == 0
+
+
+# --- the bearer check every route shares -----------------------------------------
+
+
+@pytest.mark.parametrize(("method", "path", "body"), AUTHED_ROUTES, ids=ROUTE_IDS)
+async def test_every_route_refuses_a_call_without_a_token(
+    api: AsyncClient, fake: FakeClient, method: str, path: str, body: dict[str, Any] | None
+) -> None:
+    response = await call(api, method, path, body)
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "missing bearer token"}
+    # Refused before the server is asked anything.
+    assert fake.account_checks == 0
+
+
+@pytest.mark.parametrize(("method", "path", "body"), AUTHED_ROUTES, ids=ROUTE_IDS)
+async def test_every_route_refuses_a_token_the_server_rejects(
+    api: AsyncClient, method: str, path: str, body: dict[str, Any] | None
+) -> None:
+    response = await call(api, method, path, body, {"Authorization": "Bearer forged"})
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "token is invalid or has been revoked"
+
+
+@pytest.mark.parametrize(
+    "authorization", ["Basic Z29vZDp4", "Bearer", "Bearer ", "good", "Token good"]
+)
+async def test_only_a_bearer_scheme_with_a_token_is_accepted(
+    api: AsyncClient, fake: FakeClient, authorization: str
+) -> None:
+    response = await api.get("/api/runs/scoring/events", headers={"Authorization": authorization})
+
+    assert response.status_code == 401
+    assert fake.account_checks == 0
+
+
+async def test_the_scheme_is_matched_without_regard_to_case(api: AsyncClient) -> None:
+    response = await api.get("/api/runs/scoring/events", headers={"Authorization": "bearer good"})
+    assert response.status_code == 204
+
+
+async def test_a_server_failure_checking_the_token_is_a_bad_gateway(
+    api: AsyncClient, fake: FakeClient
+) -> None:
+    fake.account_error = JobPilotApiError(500, "database is down")
+
+    response = await api.get("/api/runs/scoring/events", headers=AUTH)
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "database is down"
+
+
+async def test_an_unreachable_server_is_a_bad_gateway(api: AsyncClient, fake: FakeClient) -> None:
+    fake.account_error = httpx.ConnectError("connection refused")
+
+    response = await api.get("/api/runs/scoring/events", headers=AUTH)
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "cannot reach the JobPilot API"
+
+
+async def test_a_failed_check_is_not_cached(api: AsyncClient, fake: FakeClient) -> None:
+    fake.account_error = httpx.ConnectError("connection refused")
+    assert (await api.get("/api/runs/scoring/events", headers=AUTH)).status_code == 502
+
+    fake.account_error = None
+    assert (await api.get("/api/runs/scoring/events", headers=AUTH)).status_code == 204
+    assert fake.account_checks == 2
+
+
+async def test_one_check_serves_every_route_for_the_same_token(
+    api: AsyncClient, fake: FakeClient
+) -> None:
+    for name in RUNS:
+        assert (await api.get(f"/api/runs/{name}/events", headers=AUTH)).status_code == 204
+    assert fake.account_checks == 1
+
+
+# --- the event streams -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_no_run_yet_is_an_empty_answer(api: AsyncClient, name: str) -> None:
+    response = await api.get(f"/api/runs/{name}/events", headers=AUTH)
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_a_finished_run_streams_every_event_in_order(api: AsyncClient, name: str) -> None:
+    started = await start(api, name)
+    assert started.status_code == 202, started.text
+    await finish(name)
+
+    response = await api.get(f"/api/runs/{name}/events", headers=AUTH)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["cache-control"] == "no-cache"
+    events = parse_stream(response.text)
+    assert [kind for _, kind, _ in events] == RUNS[name][1]
+    assert [event_id for event_id, _, _ in events] == [str(n) for n in range(len(events))]
+    # The SSE event name and the payload's type are the same thing, said twice.
+    assert all(kind == data["type"] for _, kind, data in events)
+    assert all(data["replay"] for _, _, data in events)
+    assert events[0][2]["run"]["id"] == started.json()["id"]
+    assert events[-1][2]["status"] == "done"
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_a_page_following_a_live_run_hears_each_event_as_new(
+    api: AsyncClient, gate: asyncio.Event, name: str
+) -> None:
+    gate.clear()
+    await start(api, name)
+    following = asyncio.create_task(api.get(f"/api/runs/{name}/events", headers=AUTH))
+    # Let the stream connect and replay what is already there before the work is let go.
+    await asyncio.sleep(0.05)
+    # Enrichment lists and scoring announces a job before the held work begins.
+    before = len(SERVICES[name]._slot.log.events)
+    gate.set()
+    await finish(name)
+
+    events = parse_stream((await following).text)
+
+    assert [kind for _, kind, _ in events] == RUNS[name][1]
+    assert [data["replay"] for _, _, data in events] == [
+        index < before for index in range(len(events))
+    ]
+    assert before < len(events)
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_a_reconnect_resumes_after_the_last_event_seen(api: AsyncClient, name: str) -> None:
+    await start(api, name)
+    await finish(name)
+
+    response = await api.get(f"/api/runs/{name}/events", headers={**AUTH, "Last-Event-ID": "0"})
+
+    events = parse_stream(response.text)
+    assert [kind for _, kind, _ in events] == RUNS[name][1][1:]
+    assert events[0][0] == "1"
+
+
+async def test_a_last_event_id_that_is_not_a_number_replays_everything(
+    api: AsyncClient,
+) -> None:
+    await start(api, "scoring")
+    await finish("scoring")
+
+    response = await api.get("/api/runs/scoring/events", headers={**AUTH, "Last-Event-ID": "abc"})
+
+    assert [kind for _, kind, _ in parse_stream(response.text)] == RUNS["scoring"][1]
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_another_account_cannot_follow_your_run(api: AsyncClient, name: str) -> None:
+    await start(api, name)
+    await finish(name)
+
+    assert (await api.get(f"/api/runs/{name}/events", headers=OTHER)).status_code == 204
+
+
+async def test_an_idle_stream_is_kept_alive(
+    api: AsyncClient, gate: asyncio.Event, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(event_log, "KEEPALIVE_SECONDS", 0.005)
+    gate.clear()
+    await start(api, "scoring")
+    following = asyncio.create_task(api.get("/api/runs/scoring/events", headers=AUTH))
+    await asyncio.sleep(0.05)
+    gate.set()
+    await finish("scoring")
+
+    body = (await following).text
+
+    assert ": keepalive\n\n" in body
+    # A comment line is not an event: the run's events are still all there, in order.
+    assert [kind for _, kind, _ in parse_stream(body)] == RUNS["scoring"][1]
+
+
+# --- starting and stopping -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_a_second_start_returns_the_running_one_and_another_account_is_refused(
+    api: AsyncClient, gate: asyncio.Event, name: str
+) -> None:
+    gate.clear()
+    first = await start(api, name)
+    again = await start(api, name)
+    other = await start(api, name, OTHER)
+    gate.set()
+    await finish(name)
+
+    assert first.status_code == 202
+    assert again.status_code == 200 and again.json()["id"] == first.json()["id"]
+    assert other.status_code == 409
+    assert "already in progress" in other.json()["detail"]
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_a_finished_run_does_not_block_the_next(api: AsyncClient, name: str) -> None:
+    first = await start(api, name)
+    await finish(name)
+    # The jobs the stubs consumed come back, so the second run has work too.
+    SERVICES[name].client.unread = ["j1", "j2"]
+    SERVICES[name].client.unscored = ["j1", "j2"]
+
+    second = await start(api, name, OTHER)
+    await finish(name)
+
+    assert second.status_code == 202
+    assert second.json()["id"] != first.json()["id"]
+
+
+async def test_stop_answers_the_run_and_the_stream_ends_stopped(
+    api: AsyncClient, gate: asyncio.Event
+) -> None:
+    gate.clear()
+    started = (await start(api, "enrichment")).json()
+    # Let the run take its first job, so stop lands while it is in hand.
+    await asyncio.sleep(0.01)
+    stopped = await api.post("/api/runs/enrichment/stop", headers=AUTH)
+    gate.set()
+    await finish("enrichment")
+
+    assert stopped.status_code == 200
+    assert stopped.json()["id"] == started["id"]
+    events = parse_stream((await api.get("/api/runs/enrichment/events", headers=AUTH)).text)
+    done = events[-1][2]
+    assert (done["type"], done["status"], done["enriched"]) == ("run_done", "stopped", 1)
+    assert done["remaining"] == 1
+
+
+async def test_stop_after_the_run_has_ended_is_refused(api: AsyncClient) -> None:
+    await start(api, "enrichment")
+    await finish("enrichment")
+
+    response = await api.post("/api/runs/enrichment/stop", headers=AUTH)
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "you have no enrichment run going"}
+
+
+# --- domain errors on start ------------------------------------------------------------
+
+
+async def test_bulk_analysis_with_nothing_unscored_is_invalid(
+    api: AsyncClient, fake: FakeClient
+) -> None:
+    fake.unscored = []
+
+    response = await api.post("/api/runs/analysis/start", json={"newest": 5}, headers=AUTH)
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "no new jobs to analyze"}
+    assert analysis_api._slot.run is None
+
+
+@pytest.mark.parametrize(
+    "error",
+    [JobPilotApiError(500, "listing broke"), httpx.ConnectError("connection refused")],
+    ids=["server-error", "unreachable"],
+)
+async def test_bulk_analysis_that_cannot_list_jobs_is_a_bad_gateway(
+    api: AsyncClient, fake: FakeClient, error: Exception
+) -> None:
+    fake.listing_error = error
+
+    response = await api.post("/api/runs/analysis/start", json={"newest": 5}, headers=AUTH)
+
+    assert response.status_code == 502
+    assert response.json()["detail"].startswith("could not list jobs:")
+
+
+async def test_a_malformed_start_body_is_refused_before_any_run(api: AsyncClient) -> None:
+    response = await api.post("/api/runs/enrichment/start", json={"jobIds": []}, headers=AUTH)
+
+    assert response.status_code == 422
+    assert enrichment_api._slot.run is None
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (JobPilotApiError(503, "registry unavailable"), 502),
+        (JobPilotApiError(401, "token expired"), 401),
+        (JobPilotApiError(404, "gone"), 404),
+        (httpx.ConnectError("refused"), 502),
+    ],
+)
+async def test_discovery_that_cannot_list_its_sources_maps_the_failure(
+    fake: FakeClient, error: Exception, expected: int
+) -> None:
+    fake.listing_error = error
+    transport = ASGITransport(app=create_app(), raise_app_exceptions=False)
+    async with AsyncClient(transport=transport, base_url="http://test") as http:
+        response = await http.post("/api/runs/discovery/start", headers=AUTH)
+
+    assert response.status_code == expected
+    assert discovery_api._slot.run is None
+
+
+# --- POST /api/interview/{job_id} -----------------------------------------------------
+
+
+def build_with(monkeypatch: pytest.MonkeyPatch, outcome: dict[str, Any] | Exception) -> list[str]:
+    """Replace the agent: answer `outcome`, or raise it when it is an exception."""
+    calls: list[str] = []
+
+    async def build_prep(job_id: str) -> dict[str, Any]:
+        calls.append(job_id)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(interview_api.interview, "build_prep", build_prep)
+    return calls
+
+
+def usage_recorded(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None]]:
+    stored: list[tuple[str, str | None]] = []
+
+    async def store_usage(run_kind: str, run_id: str | None, usage: Any) -> None:
+        stored.append((run_kind, run_id))
+
+    monkeypatch.setattr(interview_api, "store_usage", store_usage)
+    return stored
+
+
+async def test_an_interview_pack_is_built_and_returned(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pack = {"jobId": "j1", "questions": ["Why RAG?"], "stories": [], "gaps": []}
+    calls = build_with(monkeypatch, pack)
+    stored = usage_recorded(monkeypatch)
+
+    response = await api.post("/api/interview/j1", headers=AUTH)
+
+    assert response.status_code == 201
+    assert response.json() == pack
+    assert calls == ["j1"]
+    assert stored == [("interview", None)]
+
+
+async def test_an_interview_pack_needs_a_token(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = build_with(monkeypatch, {})
+
+    assert (await api.post("/api/interview/j1")).status_code == 401
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("error", "code", "detail"),
+    [
+        (NotScored("analyze this job first"), 409, "analyze this job first"),
+        (JobPilotApiError(401, "expired"), 401, interview_api.EXPIRED),
+        (JobPilotApiError(404, "job not found"), 404, "job not found"),
+        (JobPilotApiError(422, "no application"), 422, "no application"),
+        (JobPilotApiError(503, "busy"), 502, "busy"),
+        (GenerationError("would not produce a valid PrepDraft"), 502, None),
+        (BudgetExceeded("prompt is ~12000 tokens; the budget is 9830"), 502, None),
+        (httpx.ConnectError("connection refused"), 502, None),
+    ],
+    ids=[
+        "not-scored", "expired", "not-found", "refused", "server-5xx", "invalid-reply",
+        "over-budget", "unreachable",
+    ],
+)  # fmt: skip
+async def test_an_interview_refusal_maps_to_its_status(
+    api: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    error: Exception,
+    code: int,
+    detail: str | None,
+) -> None:
+    build_with(monkeypatch, error)
+    stored = usage_recorded(monkeypatch)
+
+    response = await api.post("/api/interview/j1", headers=AUTH)
+
+    assert response.status_code == code
+    body = response.json()
+    assert isinstance(body["detail"], str)
+    if detail is not None:
+        assert body["detail"] == detail
+    if isinstance(error, GenerationError):
+        assert body["detail"] == str(error)
+    # A failed build still spent its tokens.
+    assert stored == [("interview", None)]
+
+
+async def test_an_unreachable_model_names_what_failed(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build_with(monkeypatch, httpx.ConnectError("connection refused"))
+    usage_recorded(monkeypatch)
+
+    response = await api.post("/api/interview/j1", headers=AUTH)
+
+    assert response.json()["detail"].startswith("could not reach the model or the API server")
+
+
+async def test_the_job_id_in_the_path_reaches_the_agent_unchanged(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = build_with(monkeypatch, {"jobId": "x"})
+    usage_recorded(monkeypatch)
+
+    await api.post("/api/interview/6650f0c2a1b2c3d4e5f60718", headers=AUTH)
+
+    assert calls == ["6650f0c2a1b2c3d4e5f60718"]

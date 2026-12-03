@@ -1,0 +1,15 @@
+{
+  "preferences": {
+    "roles": ["Backend Engineer"], "skills": [], "locations": ["Springfield"], "workMode": null, "minExperience": null,
+    "citizenships": [], "workCountries": [], "securityClearance": null, "dealBreakers": []
+  },
+  "careerSources": [
+    { "id": "src-1", "name": "Acme Widgets", "enabled": true, "lastRunAt": "2026-11-30T10:00:00Z", "lastResult": { "new": 2 } },
+    { "id": "src-2", "name": "Example Corp", "enabled": false, "lastRunAt": null }
+  ],
+  "tier": { "models": { "generation": "test-model:7b", "generationHost": "localhost", "embeddings": "test-embed", "embeddingsHost": "localhost" } },
+  "tokens": [
+    { "id": "tok-1", "name": "laptop", "createdAt": "2026-11-01T10:00:00Z", "lastUsedAt": null }
+  ],
+  "createdToken": { "id": "tok-2", "name": "ci runner", "createdAt": "2026-12-01T10:00:00Z", "lastUsedAt": null, "token": "jp_pat_FAKE0123456789" }
+}

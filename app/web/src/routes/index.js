@@ -1,6 +1,7 @@
 export const ROUTES = {
   board: "/",
   search: "/search",
+  unprocessed: "/unprocessed",
   shortlist: "/shortlist",
   applications: "/applications",
   insights: "/insights",
@@ -29,6 +30,7 @@ function withFrom(path, from) {
 /** Map a `from` value back to the sidebar entry that should stay highlighted. */
 export const SECTION = {
   search: ROUTES.search,
+  unprocessed: ROUTES.unprocessed,
   shortlist: ROUTES.shortlist,
   board: ROUTES.board,
   applications: ROUTES.applications,
@@ -41,6 +43,7 @@ export function sectionFor(from) {
 export const NAV = [
   { label: "Pipeline", href: ROUTES.board, icon: "board" },
   { label: "Search jobs", href: ROUTES.search, icon: "search" },
+  { label: "Unprocessed", href: ROUTES.unprocessed, icon: "unprocessed" },
   { label: "Shortlist", href: ROUTES.shortlist, icon: "shortlist", badgeKey: "shortlisted" },
   { label: "Applications", href: ROUTES.applications, icon: "applications", badgeKey: "pending" },
   { label: "Insights", href: ROUTES.insights, icon: "insights" },

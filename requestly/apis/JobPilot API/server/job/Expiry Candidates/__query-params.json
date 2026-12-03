@@ -1,0 +1,16 @@
+[
+  {
+    "id": 0,
+    "key": "limit",
+    "value": "50",
+    "isEnabled": false,
+    "description": ""
+  },
+  {
+    "id": 1,
+    "key": "staleDays",
+    "value": "3",
+    "isEnabled": false,
+    "description": ""
+  }
+]
