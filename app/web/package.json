@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",
@@ -25,7 +28,16 @@
     "yup": "^1.7.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.14",
-    "tailwindcss": "^4.1.14"
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@vitejs/plugin-react": "^6.3.1",
+    "axios-mock-adapter": "^2.1.0",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.1.14",
+    "vitest": "^5.1.2"
   }
 }

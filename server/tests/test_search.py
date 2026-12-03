@@ -99,6 +99,42 @@ async def test_surrounding_spaces_are_ignored(signed_in: AsyncClient) -> None:
     assert sorted(await found(signed_in, keywords=["   "])) == ["Data Analyst", "LLM Engineer"]
 
 
+async def stack(client: AsyncClient, job_id: str, *tech: str) -> None:
+    response = await client.patch(f"/job/updateJob/{job_id}", json={"techStack": list(tech)})
+    assert response.status_code == 200, response.text
+
+
+async def test_every_tech_must_be_in_the_stack(signed_in: AsyncClient) -> None:
+    both = await add_job(signed_in, "R1", "Both")
+    await stack(signed_in, both, "Python", "FastAPI", "MongoDB")
+    python = await add_job(signed_in, "R2", "Python only")
+    await stack(signed_in, python, "Python", "Django")
+    await add_job(signed_in, "R3", "Never read")
+
+    assert await found(signed_in, techStack=["python", "FASTAPI"]) == ["Both"]
+    assert sorted(await found(signed_in, techStack=["Python"])) == ["Both", "Python only"]
+
+
+async def test_a_tech_matches_a_whole_entry_not_part_of_one(signed_in: AsyncClient) -> None:
+    java = await add_job(signed_in, "R1", "Java")
+    await stack(signed_in, java, "Java")
+    js = await add_job(signed_in, "R2", "JavaScript")
+    await stack(signed_in, js, "JavaScript")
+    cpp = await add_job(signed_in, "R3", "C++")
+    await stack(signed_in, cpp, "C++")
+
+    assert await found(signed_in, techStack=["java"]) == ["Java"]
+    assert await found(signed_in, techStack=["c++"]) == ["C++"]
+
+
+async def test_work_mode_narrows(signed_in: AsyncClient) -> None:
+    await add_job(signed_in, "R1", "Remote role", workMode="remote")
+    await add_job(signed_in, "R2", "Office role", workMode="on_site")
+    await add_job(signed_in, "R3", "Unstated")
+
+    assert await found(signed_in, workMode="remote") == ["Remote role"]
+
+
 async def test_posted_within_falls_back_to_when_it_was_found(signed_in: AsyncClient) -> None:
     await add_job(signed_in, "R1", "Old Posting", postedAt="2020-01-01T00:00:00Z")
     await add_job(signed_in, "R2", "Undated")

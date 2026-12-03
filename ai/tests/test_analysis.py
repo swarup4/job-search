@@ -173,6 +173,7 @@ async def test_a_stack_already_read_is_not_written_again(fake: FakeClient) -> No
     """An empty stack is an answer too — a posting that names no technology. The brief
     is still fetched, because the match needs it, and handed on."""
     fake.job["techStack"] = []
+    fake.job["processed"] = True
     outcome = await analysis.analyze("j1")
 
     assert outcome.steps["techStack"].note == "already read"
@@ -225,6 +226,43 @@ async def test_a_dead_token_stops_the_job(
     monkeypatch.setattr(fake, "update_job", refused)
     with pytest.raises(JobPilotApiError):
         await analysis.analyze("j1")
+
+
+# --- enrich: the first two steps alone -----------------------------------------------
+
+
+async def test_enrich_fills_the_fields_and_makes_no_match(fake: FakeClient) -> None:
+    outcome = await analysis.enrich("j1")
+
+    assert set(outcome.steps) == {"techStack", "details"}
+    assert all(step.ok for step in outcome.steps.values())
+    assert {"techStack": ["AWS", "RAG"]} in fake.job_updates
+    assert fake.rectified_with == []
+    assert fake.briefs_read == 1
+
+
+async def test_enrich_skips_a_processed_job(fake: FakeClient) -> None:
+    fake.job["techStack"] = []
+    fake.job["processed"] = True
+    outcome = await analysis.enrich("j1")
+
+    assert outcome.skipped == "already processed"
+    assert fake.briefs_read == 0 and fake.job_updates == []
+
+
+async def test_a_job_read_before_the_flag_is_marked_not_reread(fake: FakeClient) -> None:
+    """Its stack is written back unchanged — the server sets `processed` on it."""
+    fake.job["techStack"] = ["Kafka"]
+    outcome = await analysis.enrich("j1")
+
+    assert outcome.steps["techStack"].note == "already read"
+    assert {"techStack": ["Kafka"]} in fake.job_updates
+
+
+async def test_enrich_reports_a_job_with_no_description(fake: FakeClient) -> None:
+    fake.description = {}
+    outcome = await analysis.enrich("j1")
+    assert outcome.error is not None and outcome.steps == {}
 
 
 # --- the endpoint -------------------------------------------------------------------

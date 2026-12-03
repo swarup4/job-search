@@ -1,0 +1,5 @@
+{
+  "accessToken": "eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyLTEiLCJleHAiOjQxMDI0NDQ4MDB9.c2ln",
+  "refreshToken": "fake-refresh-token",
+  "account": { "id": "user-1", "name": "Test User", "email": "test@example.com", "role": "Software Engineer" }
+}

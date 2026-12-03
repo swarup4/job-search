@@ -86,7 +86,8 @@ function detex(input) {
         .replace(/\\textbullet\{\}/g, "·")
         .replace(/\\textemdash\{\}/g, "—")
         .replace(/\\textendash\{\}/g, "–")
-        .replace(/\\textbackslash\{\}/g, "\\")
+        // Parked in a placeholder so the command-stripping pass below can't eat "\b…" after it.
+        .replace(/\\textbackslash\{\}/g, BACKSLASH)
         .replace(/\\textasciitilde\{\}/g, "~")
         .replace(/\\(?:vspace|hspace)\*?\{[^{}]*\}/g, "")
         .replace(/\\([&%$#_])/g, "$1")
@@ -94,5 +95,8 @@ function detex(input) {
         .replace(/[{}]/g, "")
         .replace(/--/g, "–")
         .replace(/\s+/g, " ")
-        .trim();
+        .trim()
+        .replaceAll(BACKSLASH, "\\");
 }
+
+const BACKSLASH = "";

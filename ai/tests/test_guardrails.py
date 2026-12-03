@@ -213,6 +213,14 @@ def test_the_ai_tier_opens_no_database_connection() -> None:
     assert hits(r"AsyncMongoClient|MongoClient\(|AsyncIOMotorClient|mongodb(\+srv)?://", "ai") == []
 
 
+def test_the_ai_tier_imports_no_database_driver_and_names_no_database_uri() -> None:
+    """A driver import, or a URI setting in the env template, is the first step to a
+    connection the scan above would only catch once it is opened."""
+    driver = hits(r"^\s*(import|from)\s+(pymongo|motor|beanie|bson|mongoengine)\b", "ai")
+    setting = hits(r"MONGODB_\w*URI|MONGO_URL", "ai")
+    assert driver + setting == []
+
+
 def test_server_modules_import_each_other_only_through_their_public_interface() -> None:
     deep = []
     for hit in hits(r"^from modules\.[a-z_]+\.[a-z_]+ import", "server/modules"):

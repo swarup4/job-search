@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "aae7925d-55e8-4676-bead-30a4e580a0a6",
+  "rank": "a1",
+  "url": "{{ai_base_url}}/api/tailoring/{{job_id}}/cuts",
+  "method": "POST",
+  "contentType": "none"
+}

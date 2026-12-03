@@ -32,6 +32,136 @@
         ]
       }
     },
+    "/api/job/technologies": {
+      "get": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Technologies",
+        "operationId": "technologies_api_job_technologies_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/job/expiryCheck": {
+      "get": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Expiry Candidates",
+        "description": "The jobs the AI tier's expiry sweep should ask their board about next.",
+        "operationId": "expiry_candidates_api_job_expiryCheck_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "staleDays",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 0,
+              "default": 3,
+              "title": "Staledays"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/job/unenriched": {
+      "get": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Unenriched Jobs",
+        "description": "Jobs whose posting the model has not read yet. `limit=0` answers just the count.",
+        "operationId": "unenriched_jobs_api_job_unenriched_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/api/job/search": {
       "post": {
         "tags": [
@@ -588,6 +718,7 @@
           "match"
         ],
         "summary": "Unscored",
+        "description": "`relevant` keeps only jobs inside the caller's saved roles, skills and\nlocations: what a scoring run takes, so nobody pays to score the whole shared\ncatalogue.",
         "operationId": "unscored_api_match_unscored_get",
         "parameters": [
           {
@@ -600,6 +731,16 @@
               "minimum": 0,
               "default": 10,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "relevant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Relevant"
             }
           },
           {
@@ -702,6 +843,46 @@
             }
           }
         }
+      }
+    },
+    "/api/match/skillGaps": {
+      "get": {
+        "tags": [
+          "match"
+        ],
+        "summary": "Skill Gaps",
+        "description": "Your missing keywords across every scored job, most asked-for first.",
+        "operationId": "skill_gaps_api_match_skillGaps_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
       }
     },
     "/api/match/getMatch/{job_id}": {
@@ -866,6 +1047,42 @@
         }
       }
     },
+    "/api/resume/layout/{job_id}": {
+      "get": {
+        "tags": [
+          "resume"
+        ],
+        "summary": "Layout",
+        "description": "The tailored PDF's page count against the base resume's, and stranded headings.",
+        "operationId": "layout_api_resume_layout__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/api/resume/getResume/{job_id}": {
       "get": {
         "tags": [
@@ -970,7 +1187,7 @@
           "resume-chunk"
         ],
         "summary": "Pending Chunks",
-        "description": "The AI tier's work queue \u2014 everything of mine still waiting for a vector.",
+        "description": "The AI tier's work queue \u2014 everything of mine still waiting for a vector, and\nwith `model`, everything embedded by a different model too.",
         "operationId": "pending_chunks_api_resume_chunk_pending_get",
         "parameters": [
           {
@@ -981,6 +1198,22 @@
               "type": "integer",
               "default": 200,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model"
             }
           },
           {
@@ -1045,7 +1278,7 @@
           "resume-chunk"
         ],
         "summary": "Search",
-        "description": "Nearest chunks to an already-embedded query. Atlas only \u2014 see `service.search`.",
+        "description": "Nearest chunks to an already-embedded query, by exact cosine.",
         "operationId": "search_api_resume_chunk_search_post",
         "parameters": [
           {
@@ -1071,6 +1304,44 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SearchQuery"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/resume-chunk/search-many": {
+      "post": {
+        "tags": [
+          "resume-chunk"
+        ],
+        "summary": "Search Many",
+        "description": "`search` for several vectors at once: one list of hits per vector.",
+        "operationId": "search_many_api_resume_chunk_search_many_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchManyQuery"
               }
             }
           }
@@ -1770,6 +2041,149 @@
             }
           }
         }
+      }
+    },
+    "/api/application/prep/{job_id}": {
+      "put": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Store Prep",
+        "description": "Written by the AI tier: the interview prep pack for your application to a job.",
+        "operationId": "store_prep_api_application_prep__job_id__put",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewPrepWrite"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Get Prep",
+        "operationId": "get_prep_api_application_prep__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/application/insights": {
+      "get": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Insights",
+        "description": "Your funnel, response rate by source, days per stage and quiet applications.",
+        "operationId": "insights_api_application_insights_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/application/submitted/{application_id}": {
+      "get": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Submitted Record",
+        "description": "The resume and posting as they were when you confirmed you submitted.",
+        "operationId": "submitted_record_api_application_submitted__application_id__get",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
       }
     },
     "/api/application/status/{application_id}": {
@@ -2582,6 +2996,103 @@
         }
       }
     },
+    "/api/account/token": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Create Api Token",
+        "operationId": "create_api_token_api_account_token_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiTokenCreate"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "List Api Tokens",
+        "operationId": "list_api_tokens_api_account_token_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/account/token/{token_id}": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Revoke Api Token",
+        "operationId": "revoke_api_token_api_account_token__token_id__delete",
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/api/career-source": {
       "get": {
         "tags": [
@@ -2954,6 +3465,100 @@
         ]
       }
     },
+    "/api/llm-usage": {
+      "post": {
+        "tags": [
+          "llm-usage"
+        ],
+        "summary": "Record Usage",
+        "description": "What the AI tier posts when a run ends: every model call it made.",
+        "operationId": "record_usage_api_llm_usage_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageBatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/llm-usage/summary": {
+      "get": {
+        "tags": [
+          "llm-usage"
+        ],
+        "summary": "Usage Summary",
+        "operationId": "usage_summary_api_llm_usage_summary_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 7,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Runid"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -3075,6 +3680,21 @@
         "type": "object",
         "title": "Address",
         "description": "ATS forms want the parts separately; `profile.location` is one free-text\nline, which is right for a resume header and useless for a form."
+      },
+      "ApiTokenCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ApiTokenCreate"
       },
       "ApplicantFields": {
         "properties": {
@@ -3229,13 +3849,25 @@
           "staged",
           "applied",
           "viewed",
+          "screening",
           "interview",
           "offer",
           "rejected",
-          "withdrawn"
+          "withdrawn",
+          "no_response"
         ],
         "title": "ApplicationStatus",
         "description": "SHORTLISTED and STAGED are pre-submit. Everything after STAGED is a human's doing."
+      },
+      "AuthorizationKind": {
+        "type": "string",
+        "enum": [
+          "citizenship",
+          "permanent_residency",
+          "security_clearance",
+          "no_sponsorship"
+        ],
+        "title": "AuthorizationKind"
       },
       "BaseResumeStore": {
         "properties": {
@@ -3295,6 +3927,61 @@
           "tex"
         ],
         "title": "Body_upload_template_api_template_upload_post"
+      },
+      "BriefAuthorization": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AuthorizationKind"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "evidence"
+        ],
+        "title": "BriefAuthorization",
+        "description": "A work-authorization requirement the posting states, quoted from it."
+      },
+      "BriefLanguage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "evidence"
+        ],
+        "title": "BriefLanguage",
+        "description": "A language the posting requires, quoted from it."
       },
       "BriefRequirement": {
         "properties": {
@@ -3634,6 +4321,18 @@
             "maxItems": 500,
             "minItems": 1,
             "title": "Embeddings"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           }
         },
         "type": "object",
@@ -3641,7 +4340,7 @@
           "embeddings"
         ],
         "title": "EmbeddingBatch",
-        "description": "Vectors for many chunks at once. Voyage embeds a whole profile in one call,\nso storing them one HTTP request at a time would be forty round trips for\nnothing."
+        "description": "Vectors for many chunks at once. The AI tier embeds a profile in a batch or two,\nso storing them one HTTP request at a time would be forty round trips for\nnothing."
       },
       "EmbeddingWrite": {
         "properties": {
@@ -3811,6 +4510,52 @@
         "title": "FieldFill",
         "description": "What the extension put in one field. FR-5.4 \u2014 an unmarked fill is a silent edit."
       },
+      "InterviewPrepWrite": {
+        "properties": {
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Questions"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/PrepStory"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Stories"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/PrepGap"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Gaps"
+          },
+          "modelName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Modelname"
+          },
+          "promptVersion": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Promptversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "modelName",
+          "promptVersion"
+        ],
+        "title": "InterviewPrepWrite",
+        "description": "An interview prep pack, written by the AI tier."
+      },
       "JobBriefWrite": {
         "properties": {
           "requirements": {
@@ -3867,6 +4612,76 @@
                 "type": "null"
               }
             ]
+          },
+          "experience": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary"
+          },
+          "jobType": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "authorization": {
+            "items": {
+              "$ref": "#/components/schemas/BriefAuthorization"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Authorization"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/BriefLanguage"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Languages"
+          },
+          "flagged": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Flagged"
           },
           "modelName": {
             "type": "string",
@@ -4109,6 +4924,24 @@
             "maxItems": 10,
             "title": "Keywords"
           },
+          "techStack": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Techstack"
+          },
+          "workMode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "company": {
             "anyOf": [
               {
@@ -4167,6 +5000,11 @@
             "minimum": 0.0,
             "title": "Skip",
             "default": 0
+          },
+          "includeExpired": {
+            "type": "boolean",
+            "title": "Includeexpired",
+            "default": false
           }
         },
         "type": "object",
@@ -4254,6 +5092,42 @@
               }
             ],
             "title": "Techstack"
+          },
+          "deadlineAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadlineat"
+          },
+          "expiredAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiredat"
+          },
+          "checkedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkedat"
           }
         },
         "type": "object",
@@ -4278,6 +5152,33 @@
         "type": "object",
         "title": "KeywordSelection",
         "description": "The user's answer at the interrupt. An empty list is a valid answer."
+      },
+      "Language": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "conversational",
+              "professional",
+              "fluent",
+              "native"
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "level"
+        ],
+        "title": "Language"
       },
       "LineChange": {
         "properties": {
@@ -4397,6 +5298,30 @@
               }
             ],
             "title": "Modelname"
+          },
+          "promptVersion": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promptversion"
+          },
+          "gate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gate"
           }
         },
         "type": "object",
@@ -4405,7 +5330,7 @@
           "score"
         ],
         "title": "MatchWrite",
-        "description": "What the matching agent posts. The JD vector goes to Atlas, never here."
+        "description": "What the matching agent posts."
       },
       "MissingKeyword": {
         "properties": {
@@ -4510,6 +5435,41 @@
               }
             ],
             "title": "Minexperience"
+          },
+          "citizenships": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Citizenships"
+          },
+          "workCountries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Workcountries"
+          },
+          "securityClearance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Securityclearance"
+          },
+          "dealBreakers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Dealbreakers"
           }
         },
         "type": "object",
@@ -4519,6 +5479,64 @@
         ],
         "title": "PreferenceFields",
         "description": "The whole Search targets form. A full replace: an omitted field means cleared."
+      },
+      "PrepGap": {
+        "properties": {
+          "requirement": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Requirement"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requirement",
+          "answer"
+        ],
+        "title": "PrepGap"
+      },
+      "PrepStory": {
+        "properties": {
+          "requirement": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Requirement"
+          },
+          "situation": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Situation"
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Action"
+          },
+          "result": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Result"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requirement",
+          "situation",
+          "action",
+          "result",
+          "evidence"
+        ],
+        "title": "PrepStory"
       },
       "PresentKeyword": {
         "properties": {
@@ -4597,6 +5615,14 @@
             },
             "type": "array",
             "title": "Links"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Languages"
           }
         },
         "type": "object",
@@ -4661,11 +5687,26 @@
               }
             ],
             "title": "Links"
+          },
+          "languages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Language"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Languages"
           }
         },
         "type": "object",
         "title": "ProfileUpdate",
-        "description": "A PATCH body: only the fields the caller sent are touched. Distinguishing\n\"absent\" from \"null\" is the point \u2014 an explicit null clears the field, which\n`exclude_unset` preserves and `exclude_none` would swallow.\n\n`links` is all-or-nothing: half a list means nothing, so sending it replaces it."
+        "description": "A PATCH body: only the fields the caller sent are touched. Distinguishing\n\"absent\" from \"null\" is the point \u2014 an explicit null clears the field, which\n`exclude_unset` preserves and `exclude_none` would swallow.\n\n`links` and `languages` are all-or-nothing: half a list means nothing, so sending one\nreplaces it."
       },
       "Project": {
         "properties": {
@@ -4755,6 +5796,18 @@
             },
             "type": "array",
             "title": "Changes"
+          },
+          "promptVersion": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promptversion"
           }
         },
         "type": "object",
@@ -4867,6 +5920,47 @@
         ],
         "title": "ScreeningAnswer"
       },
+      "SearchManyQuery": {
+        "properties": {
+          "vectors": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Vectors"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 1
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vectors"
+        ],
+        "title": "SearchManyQuery",
+        "description": "Several query vectors in one request. The near-miss check has one per missing\nrequirement, and a round trip each was most of its time."
+      },
       "SearchQuery": {
         "properties": {
           "vector": {
@@ -4883,6 +5977,18 @@
             "minimum": 1.0,
             "title": "Limit",
             "default": 50
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
           }
         },
         "type": "object",
@@ -4890,7 +5996,7 @@
           "vector"
         ],
         "title": "SearchQuery",
-        "description": "A query vector, already embedded. The server does not embed anything: the\nmodel and its key live in the AI tier, and the two must agree on the model\nanyway or the search is meaningless."
+        "description": "A query vector, already embedded. The server does not embed anything: the\nmodel lives in the AI tier. `model` names it, and only chunks embedded by the same\nmodel are searched; left out, every embedded chunk is."
       },
       "SignUp": {
         "properties": {
@@ -5007,6 +6113,12 @@
             "type": "array",
             "maxItems": 300,
             "title": "Skills"
+          },
+          "candidateBlock": {
+            "type": "string",
+            "maxLength": 12000,
+            "title": "Candidateblock",
+            "default": ""
           }
         },
         "type": "object",
@@ -5042,13 +6154,27 @@
           "note": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 500
               },
               {
                 "type": "null"
               }
             ],
             "title": "Note"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
           },
           "confirmedByUser": {
             "type": "boolean",
@@ -5132,6 +6258,109 @@
         "type": "object",
         "title": "TemplateUpdate",
         "description": "Every field optional: a PATCH sends only what changed."
+      },
+      "UsageBatch": {
+        "properties": {
+          "runKind": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Runkind"
+          },
+          "runId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runid"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/UsageCall"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Calls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runKind",
+          "calls"
+        ],
+        "title": "UsageBatch",
+        "description": "Every call of one run, or of one request that is not a run."
+      },
+      "UsageCall": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Step"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "promptVersion": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promptversion"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Attempt",
+            "default": 1
+          },
+          "promptTokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prompttokens"
+          },
+          "cachedTokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cachedtokens",
+            "default": 0
+          },
+          "completionTokens": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Completiontokens"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "model",
+          "promptTokens",
+          "completionTokens",
+          "elapsedMs"
+        ],
+        "title": "UsageCall",
+        "description": "One request the AI tier made to the model. The server only stores it: the\ncounts are the model server's own, taken from its reply."
       },
       "WorkMode": {
         "type": "string",

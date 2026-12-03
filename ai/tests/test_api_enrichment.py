@@ -1,0 +1,304 @@
+"""The Enrich button: every unread posting read into its fields, one at a time."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from typing import Any
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from agents import analysis
+from agents.analysis import AnalysisOutcome, StepResult
+from api import deps
+from api.enrichment import service as enrichment_api
+from main import create_app
+from mcp_servers.jobpilot_api.client import JobPilotApiError
+
+AUTH = {"Authorization": "Bearer good"}
+
+
+class FakeClient:
+    """The server as the run sees it: a job leaves `unread` once its stack is written."""
+
+    def __init__(self, unread: list[str]) -> None:
+        self.token: str | None = None
+        self.unread = list(unread)
+
+    def set_token(self, token: str) -> None:
+        self.token = token
+
+    async def get_account(self) -> dict[str, Any]:
+        if self.token not in {"good", "other"}:
+            raise JobPilotApiError(401, "invalid token")
+        return {"id": "u1" if self.token == "good" else "u2"}
+
+    async def unenriched_jobs(self, limit: int) -> dict[str, Any]:
+        jobs = [{"id": job_id, "title": f"Job {job_id}"} for job_id in self.unread[:limit]]
+        return {"total": len(self.unread), "jobs": jobs}
+
+
+def read(job_id: str) -> AnalysisOutcome:
+    ok = StepResult(ok=True, note="")
+    return AnalysisOutcome(jobId=job_id, steps={"techStack": ok, "details": ok})
+
+
+@pytest.fixture
+def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
+    client = FakeClient([f"j{n}" for n in range(1, 4)])
+    monkeypatch.setattr(deps, "client", client)
+    monkeypatch.setattr(deps, "_verified", {})
+    monkeypatch.setattr(enrichment_api, "client", client)
+    monkeypatch.setattr(enrichment_api, "_slot", enrichment_api._Slot())
+
+    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        client.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", enrich)
+    return client
+
+
+@pytest.fixture
+async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=create_app())
+    async with AsyncClient(transport=transport, base_url="http://test/api/runs") as http:
+        yield http
+
+
+async def finish() -> None:
+    task = enrichment_api._slot.task
+    assert task is not None
+    await task
+
+
+async def test_a_run_needs_a_token(api: AsyncClient) -> None:
+    assert (await api.post("/enrichment/start")).status_code == 401
+
+
+async def test_every_unread_job_is_read(api: AsyncClient, fake: FakeClient) -> None:
+    assert (await api.post("/enrichment/start", headers=AUTH)).status_code == 202
+    await finish()
+
+    run = enrichment_api._slot.run
+    assert (run.status, run.enriched, run.failed, run.remaining) == ("done", 3, 0, 0)
+    assert [r.jobId for r in run.results] == ["j1", "j2", "j3"]
+    assert run.total == 3
+    assert fake.unread == []
+
+
+async def test_it_has_no_cap(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Unlike scoring, "all" means all: it keeps asking past one page."""
+    fake.unread = [f"j{n}" for n in range(1, 8)]
+    monkeypatch.setattr(enrichment_api, "BATCH", 2)
+
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    assert enrichment_api._slot.run.enriched == 7
+
+
+async def test_a_failing_job_is_tried_once_and_the_rest_still_read(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        if job_id == "j2":
+            return AnalysisOutcome(jobId=job_id, error="no job description is stored for this job")
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", enrich)
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    run = enrichment_api._slot.run
+    assert (run.status, run.enriched, run.failed, run.remaining) == ("done", 2, 1, 1)
+    assert run.total == 3
+
+
+async def test_an_exception_in_one_job_does_not_end_the_run(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        if job_id == "j1":
+            raise ValueError("the model returned nonsense")
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", enrich)
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    run = enrichment_api._slot.run
+    assert (run.status, run.enriched, run.failed) == ("done", 2, 1)
+    assert "nonsense" in (run.results[0].error or "")
+
+
+async def test_stop_ends_the_run_after_the_job_in_hand(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        started.set()
+        await release.wait()
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", slow)
+    await api.post("/enrichment/start", headers=AUTH)
+    await started.wait()
+    stopped = await api.post("/enrichment/stop", headers=AUTH)
+    release.set()
+    await finish()
+
+    assert stopped.status_code == 200
+    run = enrichment_api._slot.run
+    assert (run.status, run.enriched, run.remaining) == ("stopped", 1, 2)
+
+
+async def test_stop_with_no_run_is_refused(api: AsyncClient) -> None:
+    assert (await api.post("/enrichment/stop", headers=AUTH)).status_code == 422
+
+
+async def test_a_second_start_returns_the_run_and_another_account_waits(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    release = asyncio.Event()
+
+    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        await release.wait()
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", slow)
+    first = (await api.post("/enrichment/start", headers=AUTH)).json()
+    again = await api.post("/enrichment/start", headers=AUTH)
+    other = await api.post("/enrichment/start", headers={"Authorization": "Bearer other"})
+    other_stop = await api.post("/enrichment/stop", headers={"Authorization": "Bearer other"})
+    release.set()
+    await finish()
+
+    assert again.status_code == 200 and again.json()["id"] == first["id"]
+    assert other.status_code == 409
+    assert other_stop.status_code == 422
+
+
+async def test_a_dead_token_ends_the_run(api: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def expired(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        raise JobPilotApiError(401, "expired")
+
+    monkeypatch.setattr(analysis, "enrich", expired)
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    run = enrichment_api._slot.run
+    assert run.status == "failed" and "expired" in (run.error or "")
+
+
+async def test_progress_streams_and_ends_with_the_run(api: AsyncClient) -> None:
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    body = (await api.get("/enrichment/events", headers=AUTH)).text
+    kinds = [
+        json.loads(line[len("data: ") :])["type"]
+        for line in body.splitlines()
+        if line.startswith("data: ")
+    ]
+    # One listing finds all three; a second finds none left.
+    assert kinds == ["run_started", "progress"] + ["job_done"] * 3 + ["progress", "run_done"]
+
+
+# --- chosen jobs: the Process button on one row -------------------------------------
+
+
+async def test_chosen_jobs_are_the_only_ones_read(api: AsyncClient, fake: FakeClient) -> None:
+    started = await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j3", "j1"]})
+    assert started.status_code == 202 and started.json()["mode"] == "chosen"
+    await finish()
+
+    run = enrichment_api._slot.run
+    assert [r.jobId for r in run.results] == ["j3", "j1"]
+    assert (run.status, run.total, run.remaining) == ("done", 2, 1)
+    assert fake.unread == ["j2"]
+
+
+async def test_a_click_during_a_run_queues_the_job_in_it(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        started.set()
+        await release.wait()
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", slow)
+    first = (await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j1"]})).json()
+    await started.wait()
+    again = await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j3", "j1"]})
+    release.set()
+    await finish()
+
+    # The same run, and the job already in hand is not queued twice.
+    assert again.status_code == 200 and again.json()["id"] == first["id"]
+    run = enrichment_api._slot.run
+    assert [r.jobId for r in run.results] == ["j1", "j3"]
+    assert run.total == 2
+
+
+async def test_queued_jobs_go_ahead_of_the_listing(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        started.set()
+        await release.wait()
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", slow)
+    await api.post("/enrichment/start", headers=AUTH)
+    await started.wait()
+    await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j3"]})
+    release.set()
+    await finish()
+
+    assert [r.jobId for r in enrichment_api._slot.run.results] == ["j1", "j3", "j2"]
+
+
+async def test_process_all_during_a_chosen_run_widens_it(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+        started.set()
+        await release.wait()
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", slow)
+    await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j2"]})
+    await started.wait()
+    widened = await api.post("/enrichment/start", headers=AUTH)
+    release.set()
+    await finish()
+
+    assert widened.json()["mode"] == "all"
+    run = enrichment_api._slot.run
+    assert sorted(r.jobId for r in run.results) == ["j1", "j2", "j3"]
+    assert fake.unread == []
+
+
+async def test_too_many_chosen_jobs_are_refused(api: AsyncClient) -> None:
+    ids = [f"j{n}" for n in range(51)]
+    response = await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ids})
+    assert response.status_code == 422

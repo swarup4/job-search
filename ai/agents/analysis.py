@@ -1,5 +1,9 @@
 """Everything done to a stored job after discovery, behind one Analyze button.
 
+`enrich` runs the first two steps alone, for the Enrich button: the posting is read and
+its fields filled so Search can filter on them, with no match. Analyze then finds the
+brief stored and only runs the match.
+
 Three steps, each standing alone so one failing does not cost the others. The job
 page renders the stored markdown itself, so no HTML is produced here:
 
@@ -63,19 +67,59 @@ def _ignore(event: dict[str, Any]) -> None:
     return None
 
 
-async def analyze(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
-    job = await client.get_job(job_id)
-    outcome = AnalysisOutcome(jobId=job_id, title=job["title"], company=job["company"])
-    on_event({"type": "job_started", "jobId": job_id, "title": job["title"]})
+class _Steps:
+    """Runs a job's steps, announcing each as it starts and ends."""
 
-    async def step(name: str, work: Any) -> StepResult:
-        on_event({"type": "step_started", "jobId": job_id, "step": name})
-        result = await _step(work)
-        return done(name, result)
+    def __init__(self, job_id: str, on_event: OnEvent) -> None:
+        self.job_id, self.on_event = job_id, on_event
 
-    def done(name: str, result: StepResult) -> StepResult:
-        on_event({"type": "step", "jobId": job_id, "step": name, **result.model_dump()})
+    async def run(self, name: str, work: Any) -> StepResult:
+        self.on_event({"type": "step_started", "jobId": self.job_id, "step": name})
+        return self.done(name, await _step(work))
+
+    def done(self, name: str, result: StepResult) -> StepResult:
+        self.on_event({"type": "step", "jobId": self.job_id, "step": name, **result.model_dump()})
         return result
+
+
+async def _start(job_id: str, on_event: OnEvent) -> tuple[dict[str, Any], AnalysisOutcome]:
+    job = await client.get_job(job_id)
+    on_event({"type": "job_started", "jobId": job_id, "title": job["title"]})
+    return job, AnalysisOutcome(jobId=job_id, title=job["title"], company=job["company"])
+
+
+async def _read(
+    job: dict[str, Any], outcome: AnalysisOutcome, steps: _Steps
+) -> tuple[bool, matching.Brief | None]:
+    """The techStack and details steps. False when there is no posting text to read."""
+    description = await client.get_description_for_job(job["id"])
+    text = (description or {}).get("jdText", "").strip()
+    if not description or not text:
+        outcome.error = "no job description is stored for this job"
+        return False, None
+
+    # Read once, here, and handed to every later step.
+    briefs: list[matching.Brief] = []
+    outcome.steps["techStack"] = await steps.run("techStack", _tech_stack(job, description, briefs))
+    brief = briefs[0] if briefs else None
+    outcome.steps["details"] = await steps.run("details", _details(job, brief))
+    return True, brief
+
+
+async def enrich(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
+    """Read the posting and fill the job's tech stack and details. No match. A job the
+    server marks processed is skipped whole: no model call, nothing written."""
+    job, outcome = await _start(job_id, on_event)
+    if job.get("processed"):
+        outcome.skipped = "already processed"
+        return outcome
+    await _read(job, outcome, _Steps(job_id, on_event))
+    return outcome
+
+
+async def analyze(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
+    job, outcome = await _start(job_id, on_event)
+    steps = _Steps(job_id, on_event)
 
     existing = await _existing_match(job_id)
     if existing is not None:
@@ -84,23 +128,15 @@ async def analyze(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
             outcome.skipped = "already analyzed"
             return outcome
 
-    description = await client.get_description_for_job(job_id)
-    text = (description or {}).get("jdText", "").strip()
-    if not description or not text:
-        outcome.error = "no job description is stored for this job"
+    readable, brief = await _read(job, outcome, steps)
+    if not readable:
         return outcome
-
-    # Read once, here, and handed to both later steps.
-    briefs: list[matching.Brief] = []
-    outcome.steps["techStack"] = await step("techStack", _tech_stack(job, description, briefs))
-    brief = briefs[0] if briefs else None
-    outcome.steps["details"] = await step("details", _details(job, brief))
 
     if existing is not None:
-        outcome.steps["match"] = done("match", StepResult(ok=True, note="already matched"))
+        outcome.steps["match"] = steps.done("match", StepResult(ok=True, note="already matched"))
         return outcome
     match: dict[str, Any] = {}
-    outcome.steps["match"] = await step("match", _match(job_id, brief, match))
+    outcome.steps["match"] = await steps.run("match", _match(job_id, brief, match))
     outcome.score = match.get("score")
     return outcome
 
@@ -160,6 +196,10 @@ async def _tech_stack(
     brief = await matching.ensure_brief(description, job)
     into.append(brief)
     if job.get("techStack") is not None:
+        if not job.get("processed"):
+            # Read before the server kept `processed`: the same stack written back is
+            # what marks it. The brief above was the stored one, so no call.
+            await client.update_job(job["id"], {"techStack": job["techStack"]})
         return "already read"
     stack = matching.tech_stack(brief.requirements)
     await client.update_job(job["id"], {"techStack": stack})

@@ -15,6 +15,7 @@ from modules.job.models import (
     JobSearch,
     JobSearchResult,
     JobUpdate,
+    UnenrichedJobs,
 )
 
 router = APIRouter(tags=["job"])
@@ -25,6 +26,11 @@ async def locations(_: CurrentUser) -> list[str]:
     return await service.locations()
 
 
+@router.get("/technologies", response_model=list[str])
+async def technologies(_: CurrentUser) -> list[str]:
+    return await service.technologies()
+
+
 @router.get("/expiryCheck", response_model=list[ExpiryCandidate])
 async def expiry_candidates(
     _: CurrentUser,
@@ -33,6 +39,16 @@ async def expiry_candidates(
 ) -> list[Job]:
     """The jobs the AI tier's expiry sweep should ask their board about next."""
     return await service.expiry_candidates(limit, stale_days)
+
+
+@router.get("/unenriched", response_model=UnenrichedJobs)
+async def unenriched_jobs(
+    _: CurrentUser,
+    limit: Annotated[int, Query(ge=0, le=100)] = 50,
+    skip: Annotated[int, Query(ge=0)] = 0,
+) -> UnenrichedJobs:
+    """Jobs whose posting the model has not read yet. `limit=0` answers just the count."""
+    return await service.unenriched_jobs(limit, skip)
 
 
 @router.post("/search", response_model=JobSearchResult)

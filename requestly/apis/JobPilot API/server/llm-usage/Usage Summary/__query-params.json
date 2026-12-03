@@ -1,0 +1,16 @@
+[
+  {
+    "id": 0,
+    "key": "days",
+    "value": "7",
+    "isEnabled": false,
+    "description": ""
+  },
+  {
+    "id": 1,
+    "key": "runId",
+    "value": "",
+    "isEnabled": false,
+    "description": ""
+  }
+]

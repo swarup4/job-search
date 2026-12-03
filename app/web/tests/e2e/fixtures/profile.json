@@ -1,0 +1,17 @@
+{
+  "name": "Test User",
+  "email": "test@example.com",
+  "role": "Software Engineer",
+  "profile": {
+    "headline": "Backend engineer",
+    "phone": "+1 555 0100 200",
+    "location": "Springfield",
+    "summary": "Builds APIs.",
+    "links": [ { "label": "GitHub", "value": "https://example.com/test-user" } ],
+    "languages": [ { "name": "English", "level": "fluent" } ]
+  },
+  "work": [],
+  "education": [],
+  "skill": [],
+  "certification": []
+}

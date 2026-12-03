@@ -24,6 +24,7 @@ __pycache__/
 node_modules/
 .next/
 app/extension/dist/
+app/extension/.vitest/
 
 # Generated resumes
 *.aux
