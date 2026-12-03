@@ -213,9 +213,12 @@ async def update_template(template_id: PydanticObjectId, payload: TemplateUpdate
         return template
 
     name = changes.get("name")
-    if name is not None and name != template.name:
-        if await Template.find_one(Template.name == name) is not None:
-            raise TemplateExists(name)
+    if (
+        name is not None
+        and name != template.name
+        and await Template.find_one(Template.name == name) is not None
+    ):
+        raise TemplateExists(name)
 
     for field, value in changes.items():
         setattr(template, field, value)

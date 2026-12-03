@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field
 
 from agents.analysis import AnalysisOutcome
 
-
 # How many jobs one click may name. "Every unread job" is the empty body.
 MAX_CHOSEN = 50
 

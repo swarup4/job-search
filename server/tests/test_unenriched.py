@@ -6,7 +6,6 @@ from beanie import PydanticObjectId
 from httpx import AsyncClient
 
 from modules.job import Job
-
 from tests.test_expiry import expire
 from tests.test_search import add_job, stack
 

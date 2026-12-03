@@ -14,10 +14,10 @@ from modules.job.models import (
     JobCreate,
     JobCreated,
     JobDetailRead,
+    JobRead,
     JobSearch,
     JobSearchHit,
     JobSearchResult,
-    JobRead,
     JobUpdate,
     UnenrichedJobs,
 )
