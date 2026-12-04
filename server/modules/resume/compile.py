@@ -72,6 +72,9 @@ async def to_pdf(source: str) -> bytes:
             "-no-shell-escape",
             "resume.tex",
             cwd=folder,
+            # TeX Live reads any path by default, so `\input{/…/.env}` would leak the
+            # server's secrets into the PDF or the error. Paranoid: no absolute paths, no `..`.
+            env={**os.environ, "openin_any": "p"},
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
         )

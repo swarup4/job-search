@@ -162,6 +162,19 @@ async def test_base_pdf_that_will_not_compile_is_a_422(signed_in: AsyncClient) -
     assert "Undefined control sequence" in response.json()["detail"]
 
 
+@needs_tex
+async def test_base_pdf_cannot_read_files_outside_its_folder(
+    signed_in: AsyncClient, tmp_path: Path
+) -> None:
+    secret = tmp_path / "secret.tex"
+    secret.write_text("SECRETMARKER\n", encoding="utf-8")
+    await save_base(signed_in, tex=DOCUMENT.replace("Jane Doe", f"\\input{{{secret}}}"))
+
+    response = await signed_in.get("/resume/base/pdf")
+    assert response.status_code == 422, "pdflatex read an absolute path"
+    assert "SECRETMARKER" not in response.text
+
+
 # --- GET pdf/{job_id} --------------------------------------------------------
 
 
