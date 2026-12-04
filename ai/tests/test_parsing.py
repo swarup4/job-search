@@ -43,6 +43,7 @@ class FakeClient:
         self.description = description or DESCRIPTION
         # The shared job as the server already holds it, for a duplicate capture.
         self.existing: dict[str, Any] | None = None
+        self.existing_description: dict[str, Any] | None = None
         self.created: list[dict[str, Any]] = []
         self.linked: list[tuple[str, str]] = []
         self.statuses: list[tuple[str, str]] = []
@@ -62,6 +63,9 @@ class FakeClient:
 
     async def get_job(self, job_id: str) -> dict[str, Any]:
         return self.existing or {}
+
+    async def get_description_for_job(self, job_id: str) -> dict[str, Any] | None:
+        return self.existing_description
 
     async def link_description(self, description_id: str, job_id: str) -> dict[str, Any]:
         self.linked.append((description_id, job_id))
@@ -271,6 +275,32 @@ async def test_a_second_capture_keeps_the_stack_already_read(
 
     assert outcome.parsed and outcome.duplicate
     assert fake.updates == []
+
+
+async def test_a_capture_of_a_job_that_already_has_a_description_is_discarded(
+    fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake.existing = {"id": "j1"}
+    fake.existing_description = {"id": "d0"}
+    monkeypatch.setattr(parsing, "generate", answers(posting()))
+
+    outcome = await parsing.parse_description("d1")
+
+    assert not outcome.parsed and outcome.duplicate and outcome.jobId == "j1"
+    assert fake.linked == [] and fake.briefs == []
+    assert fake.statuses == [("d1", "discarded")]
+
+
+async def test_reparsing_the_capture_a_job_already_holds_links_it_again(
+    fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake.existing = {"id": "j1"}
+    fake.existing_description = {"id": "d1"}
+    monkeypatch.setattr(parsing, "generate", answers(posting()))
+
+    outcome = await parsing.parse_description("d1")
+
+    assert outcome.parsed and fake.linked == [("d1", "j1")]
 
 
 # --- the details, read in the same call ---------------------------------------

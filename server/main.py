@@ -5,9 +5,10 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pymongo.errors import DuplicateKeyError
 
 from config.database import connect, disconnect
-from config.errors import DomainError, handle_domain_error
+from config.errors import DomainError, handle_domain_error, handle_duplicate_key
 from config.logging import configure_logging
 from middleware import REQUEST_ID_HEADER, AccessLogMiddleware, ErrorHandlingMiddleware
 from modules import (
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
 
     # Every service error reaches HTTP here — see errors.py.
     app.add_exception_handler(DomainError, handle_domain_error)
+    app.add_exception_handler(DuplicateKeyError, handle_duplicate_key)
 
     # Authentication is declared per route, not here — see any router.
     for module in MODULES:
