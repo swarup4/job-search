@@ -333,8 +333,9 @@ def apply(
             lines[index] = previous.replace(_tex(placement.bullet), _tex(placement.rewritten))
         else:
             group = _flat(placement.group)
-            anchor = anchors.get(group) or _last_item(by_group.get(group, []))
-            index = _line_with(lines, _tex(anchor)) if anchor else None
+            items = by_group.get(group, [])
+            anchor = anchors.get(group) or _last_item(items)
+            index = _skills_line(lines, [_tex(item) for item in items]) if anchor else None
             if index is None:
                 continue
             previous = lines[index]
@@ -355,7 +356,23 @@ def _add_skill(line: str, anchor: str, addition: str) -> str:
         return line.replace(
             rf"\skilltag{{{anchor}}}", rf"\skilltag{{{anchor}}}\ \skilltag{{{addition}}}", 1
         )
-    return line.replace(anchor, f"{anchor}, {addition}", 1)
+    return _entry(anchor).sub(lambda _: f"{anchor}, {addition}", line, count=1)
+
+
+def _entry(item: str) -> re.Pattern[str]:
+    """`item` as a whole list entry: not part of a longer word, and followed by what
+    ends an entry in a skills row — so "SQL" never matches inside "PostgreSQL" or a
+    summary sentence."""
+    return re.compile(rf"(?<!\w){re.escape(item)}(?=\s*(?:,|&|\\\\|\}}|$))")
+
+
+def _skills_line(lines: list[str], items: list[str]) -> int | None:
+    """The group's own row: the first line holding every one of its items as an entry."""
+    patterns = [_entry(item) for item in items]
+    for index, line in enumerate(lines):
+        if all(pattern.search(line) for pattern in patterns):
+            return index
+    return None
 
 
 def _line_with(lines: list[str], needle: str) -> int | None:

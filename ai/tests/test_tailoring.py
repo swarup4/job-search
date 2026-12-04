@@ -259,6 +259,17 @@ def test_a_skill_lands_as_a_pill_in_a_pill_template() -> None:
     assert r"\skilltag{Docker}\ \skilltag{Kubernetes}" in tex
 
 
+def test_a_skill_never_lands_inside_a_longer_word_or_a_sentence() -> None:
+    groups = [{"name": "Data", "items": ["MongoDB", "SQL"]}]
+    tex = "Ran PostgreSQL and SQL migrations on MongoDB.\nMongoDB, SQL \\\\\n"
+
+    out, changes = apply(tex, [skill("Kubernetes", "Data")], groups)
+
+    assert out.splitlines()[0] == "Ran PostgreSQL and SQL migrations on MongoDB."
+    assert r"MongoDB, SQL, Kubernetes \\" in out
+    assert changes[0]["lineNo"] == 2
+
+
 def test_a_rewritten_bullet_replaces_the_line_it_came_from() -> None:
     placement = bullet(
         "Kubernetes",
