@@ -105,6 +105,13 @@ def test_a_us_state_that_shares_a_countrys_name_is_not_a_country() -> None:
     assert parse_location("Newark, New Jersey") == (None, ["Newark"])
 
 
+@pytest.mark.parametrize(
+    "location", ["San Jose, CA", "Indianapolis, IN", "Boston, MA", "Wilmington, DE"]
+)
+def test_a_us_city_state_pair_is_not_another_country(location: str) -> None:
+    assert parse_location(location) == (None, [location.split(",")[0]])
+
+
 def test_an_office_code_is_not_a_country_code() -> None:
     """`BDC9A`, `TSA`, `SEZ` sit in comma parts too; only a bare capital code counts."""
     assert parse_location("Bengaluru, Maruthi Onyx - TESCO TSA, India") == ("India", ["Bengaluru"])
