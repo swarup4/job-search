@@ -1,5 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+import { signedOut } from "@/store/auth/authSlice";
+
 /**
  * Starts empty. Nothing here is seeded from a fixture any more — `getProfile()`
  * fills it from the API on mount, which can only happen on the client because the
@@ -156,6 +158,8 @@ const profileSlice = createSlice({
             state.saved = snapshot(state.identity);
         },
     },
+    // The next account to sign in on this tab must not see, or save over, the last one's details.
+    extraReducers: (builder) => builder.addCase(signedOut, () => initialState),
 });
 
 export const {
