@@ -153,10 +153,11 @@ async def get_description(description_id: str) -> dict[str, Any]:
 
 
 async def description_stored(url: str) -> bool:
-    """Whether a description already exists for this exact URL — how a re-run learns
-    a posting is stored without fetching it from the board again."""
+    """Whether a description for this exact URL is stored and linked to its job — how
+    a re-run skips a posting without fetching it from the board again. An unlinked one
+    is fetched again, so the run can link it."""
     rows = await _request("GET", "/job-description", params={"url": url, "limit": 1})
-    return bool(rows)
+    return bool(rows) and rows[0].get("jobId") is not None
 
 
 async def store_description_embedding(description_id: str, vector: list[float]) -> dict[str, Any]:

@@ -163,7 +163,13 @@ async def ingest(posting: Posting) -> bool:
             "links": [posting.listingUrl],
         }
     )
-    if not description["duplicate"]:
+    # A duplicate is linked too: a run that died before linking left it unlinked. Only
+    # text another job already holds is left there — stealing it would flip it back
+    # and forth on every run.
+    owner = None
+    if description["duplicate"]:
+        owner = (await client.get_description(description["id"])).get("jobId")
+    if owner in (None, job_id):
         await client.link_description(description["id"], job_id)
     return not created["duplicate"]
 
