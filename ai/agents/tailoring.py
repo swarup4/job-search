@@ -138,7 +138,9 @@ async def tailor(job_id: str) -> dict[str, Any]:
     plan = await plan_placements(selected, role, groups)
 
     accepted, declined = review(plan, selected, role, groups)
-    tex, changes = apply(base["tex"], accepted, groups)
+    tex, changes, placed = apply(base["tex"], accepted, groups)
+    # A placement whose line was not found is not in the file, so it is not incorporated.
+    dropped = [item.keyword for item in accepted if item.keyword not in placed]
 
     path = _write(job_id, tex)
     return await jobpilot_api.store_resume(
@@ -146,8 +148,8 @@ async def tailor(job_id: str) -> dict[str, Any]:
             "jobId": job_id,
             "filePath": str(path),
             "tex": tex,
-            "incorporated": [item.keyword for item in accepted],
-            "declined": [item.label for item in declined],
+            "incorporated": placed,
+            "declined": [item.label for item in declined] + dropped,
             "changes": changes,
             "promptVersion": TAILOR_VERSION,
         }
@@ -307,8 +309,9 @@ def invented_words(original: str, rewritten: str, keyword: str) -> list[str]:
 
 def apply(
     tex: str, accepted: list[Placement], groups: list[dict[str, Any]]
-) -> tuple[str, list[dict[str, Any]]]:
-    """Fold the accepted placements into the stored `.tex`, line by line.
+) -> tuple[str, list[dict[str, Any]], list[str]]:
+    """Fold the accepted placements into the stored `.tex`, line by line. Returns the
+    file, its changed lines, and the keywords actually placed.
 
     A placement whose line cannot be found is dropped rather than guessed at — the
     base resume has moved on since it was rendered, and inventing a place to put the
@@ -323,6 +326,7 @@ def apply(
     # Each skill is inserted after the previous one, so a group gains them in the
     # order the user ticked them rather than in reverse.
     anchors: dict[str, str] = {}
+    placed: list[str] = []
 
     for placement in accepted:
         if placement.kind == "bullet":
@@ -344,9 +348,10 @@ def apply(
 
         edit = edits.setdefault(index, {"lineNo": index + 1, "previous": previous})
         edit["text"] = lines[index]
+        placed.append(placement.keyword)
 
     changes = [edits[index] for index in sorted(edits)]
-    return "\n".join(lines) + ("\n" if tex.endswith("\n") else ""), changes
+    return "\n".join(lines) + ("\n" if tex.endswith("\n") else ""), changes, placed
 
 
 def _add_skill(line: str, anchor: str, addition: str) -> str:
