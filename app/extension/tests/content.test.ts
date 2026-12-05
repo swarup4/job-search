@@ -146,7 +146,7 @@ describe("runAnswers", () => {
         expect(byId("why")).toHaveClass(FILLED_CLASS);
         expect(byId("why")).not.toHaveClass(PENDING_CLASS);
         expect(result.answered).toEqual([
-            { question: "Why do you want to work here?", answer: "Mission", answeredByUser: true },
+            { selector: "#why", question: "Why do you want to work here?", answer: "Mission", answeredByUser: true },
         ]);
     });
 
@@ -164,9 +164,48 @@ describe("runAnswers", () => {
         await vi.waitFor(() =>
             expect(fakeChrome().runtime.sendMessage).toHaveBeenCalledWith({
                 type: "recordAnswers",
-                answered: [{ question: "Why do you want to work here?", answer: "Mission", answeredByUser: true }],
+                answered: [
+                    { selector: "#why", question: "Why do you want to work here?", answer: "Mission", answeredByUser: true },
+                ],
             }),
         );
+    });
+
+    it("says so in the panel when the worker could not save the answers", async () => {
+        html(FORM);
+        await content.runFill(makeFillData({ tracked: true }));
+        fakeChrome().runtime.sendMessage.mockResolvedValue({ ok: false, error: "Sign in again." });
+        const root = document.getElementById("jobpilot-panel-host")?.shadowRoot;
+        const textarea = root?.querySelector("textarea");
+        const apply = Array.from(root?.querySelectorAll("button") ?? []).find((b) => b.textContent === "Fill answers");
+        if (!textarea || !apply) throw new Error("panel incomplete");
+
+        textarea.value = "Mission";
+        apply.click();
+
+        await vi.waitFor(() =>
+            expect(document.getElementById("jobpilot-panel-host")?.shadowRoot?.textContent).toContain(
+                "Filled on the page, but not saved: Sign in again.",
+            ),
+        );
+    });
+
+    it("drops a question from the panel once its field has left the page", async () => {
+        html(FORM.replace("</form>", '<label for="hobby">Favourite hobby?</label><input id="hobby"></form>'));
+        await content.runFill(makeFillData({ tracked: true }));
+        const panel = () => document.getElementById("jobpilot-panel-host")?.shadowRoot;
+        expect(panel()?.textContent).toContain("Favourite hobby?");
+
+        byId("hobby").remove();
+        fakeChrome().runtime.sendMessage.mockResolvedValue({ ok: true, value: null });
+        const textarea = panel()?.querySelector("textarea");
+        const apply = Array.from(panel()?.querySelectorAll("button") ?? []).find((b) => b.textContent === "Fill answers");
+        if (!textarea || !apply) throw new Error("panel incomplete");
+        textarea.value = "Mission";
+        apply.click();
+
+        await vi.waitFor(() => expect(fakeChrome().runtime.sendMessage).toHaveBeenCalled());
+        expect(panel()?.textContent).not.toContain("Favourite hobby?");
     });
 });
 

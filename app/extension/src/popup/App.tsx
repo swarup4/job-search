@@ -149,12 +149,6 @@ export function App() {
                             result={result}
                             busy={busy}
                             tracked={applicationId !== null}
-                            onShowPanel={() =>
-                                void run(async () => {
-                                    if (tabId !== null) await askWorker({ type: "showPanel", tabId });
-                                    window.close();
-                                })
-                            }
                             onClear={() =>
                                 void run(async () => {
                                     if (tabId !== null) {

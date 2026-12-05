@@ -20,7 +20,6 @@ export interface ScannedField {
     key: string;
     selector: string;
     options: string[];
-    required: boolean;
     /** Already answered — by the page, the browser, or a previous fill. */
     prefilled: boolean;
 }
@@ -151,7 +150,6 @@ export function scan(root: ParentNode = document): ScannedField[] {
             key: normalize(label),
             selector: selectorFor(el),
             options: optionsOf(el, kind, group),
-            required: el.getAttribute("aria-required") === "true" || el.hasAttribute("required"),
             prefilled: prefilledCheck(el, kind, group),
         });
     }

@@ -1,4 +1,3 @@
-import type { ScannedField } from "@/features/fieldFill/scan";
 import type { AtsPlatform } from "@/shared/types";
 
 /**
@@ -9,14 +8,19 @@ import type { AtsPlatform } from "@/shared/types";
  */
 export interface AtsAdapter {
     readonly platform: AtsPlatform;
+    /** The board's own domains. The worker reads the tab's platform from these alone. */
+    readonly domains: readonly string[];
     matches(url: URL, doc: Document): boolean;
     /** The application form, when the page holds other forms (search, login). */
     root?(doc: Document): ParentNode | null;
     /** Why the form cannot be filled yet, e.g. an unopened Easy Apply modal. */
     blocked?(doc: Document): string | null;
     resumeInput?(doc: Document): HTMLInputElement | null;
-    /** Platform-specific widget handling. `null` falls through to the engine. */
-    fill?(field: ScannedField, value: string): Promise<boolean | null>;
+}
+
+/** The domain itself or a subdomain of it — never "notlinkedin.com" for "linkedin.com". */
+export function onDomain(hostname: string, domains: readonly string[]): boolean {
+    return domains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 }
 
 export function firstFileInput(root: ParentNode, pattern = /resume|cv|curriculum/i): HTMLInputElement | null {

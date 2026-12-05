@@ -1,4 +1,4 @@
-import type { AtsAdapter } from "@/features/ats/types";
+import { onDomain, type AtsAdapter } from "@/features/ats/types";
 
 const MODAL = ".jobs-easy-apply-modal, [data-test-modal], .jobs-easy-apply-content";
 
@@ -9,9 +9,10 @@ const MODAL = ".jobs-easy-apply-modal, [data-test-modal], .jobs-easy-apply-conte
  */
 export const linkedin: AtsAdapter = {
     platform: "linkedin_easy_apply",
+    domains: ["linkedin.com"],
 
     matches(url) {
-        return url.hostname.endsWith("linkedin.com");
+        return onDomain(url.hostname, linkedin.domains);
     },
 
     root(doc) {

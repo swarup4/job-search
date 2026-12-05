@@ -1,7 +1,7 @@
 import { detect } from "@/features/ats";
 import { capturePage } from "@/features/capture";
 import { attachFile, fillField } from "@/features/fieldFill/fill";
-import { clearMarks, markFilled, markPending, PENDING_CLASS } from "@/features/fieldFill/highlight";
+import { clearMarks, markFilled, markPending } from "@/features/fieldFill/highlight";
 import { resolve } from "@/features/fieldFill/match";
 import { scan, type FieldKind, type ScannedField } from "@/features/fieldFill/scan";
 import { closePanel, renderPanel } from "@/features/panel";
@@ -82,8 +82,7 @@ export async function runFill(data: FillData): Promise<FrameResult> {
             continue;
         }
 
-        const override = await adapter.fill?.(field, resolution.value);
-        const ok = override ?? (await fillField(field, resolution.value));
+        const ok = await fillField(field, resolution.value);
 
         if (!ok) {
             const question = asPending(field);
@@ -124,8 +123,11 @@ export async function runFill(data: FillData): Promise<FrameResult> {
  * through the questions it could not answer.
  */
 function show(result: FrameResult): void {
-    lastResult = result;
-    renderPanel(result, {
+    // A multi-step form swaps its fields out; a question whose control is gone can no
+    // longer be filled, so it leaves the panel rather than failing silently there.
+    const current = { ...result, pending: result.pending.filter((q) => onPage(q.selector)) };
+    lastResult = current;
+    renderPanel(current, {
         onAnswer: applyAnswers,
         onClearHighlights: () => clearMarks(document),
         // NFR-7 — the user saying they pressed Submit, from the page where they
@@ -144,18 +146,33 @@ async function applyAnswers(answers: UserAnswer[]): Promise<void> {
     const outcome = await runAnswers(answers);
     if (outcome.answered.length === 0) return;
 
-    const done = new Set(outcome.answered.map((entry) => entry.question));
+    // By selector: two fields can ask the same question ("Start date" twice).
+    const done = new Set(outcome.filled.map((field) => field.selector));
     const merged: FrameResult = {
         ...(lastResult ?? outcome),
         filled: [...(lastResult?.filled ?? []), ...outcome.filled],
-        pending: (lastResult?.pending ?? []).filter((question) => !done.has(question.question)),
+        pending: (lastResult?.pending ?? []).filter((question) => !done.has(question.selector)),
+        blocked: null,
     };
 
     show(merged);
 
     // Outbound only — the worker holds the token and the application id, and this
     // side never learns either.
-    await chrome.runtime.sendMessage({ type: "recordAnswers", answered: outcome.answered });
+    try {
+        await askWorker({ type: "recordAnswers", answered: outcome.answered });
+    } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        show({ ...merged, blocked: `Filled on the page, but not saved: ${reason}` });
+    }
+}
+
+function onPage(selector: string): boolean {
+    try {
+        return document.querySelector(selector) !== null;
+    } catch {
+        return false;
+    }
 }
 
 function attachResume(
@@ -182,7 +199,7 @@ function attachResume(
     };
 }
 
-/** The user answered a pending question in the popup. Their answer is recorded as
+/** The user answered a pending question in the panel. Their answer is recorded as
  * `answeredByUser`, never as something the extension worked out. */
 export async function runAnswers(answers: UserAnswer[]): Promise<FrameResult> {
     const adapter = detect();
@@ -200,13 +217,16 @@ export async function runAnswers(answers: UserAnswer[]): Promise<FrameResult> {
         const field = fields.get(answer.selector);
         if (!field) continue;
 
-        const override = await adapter.fill?.(field, answer.value);
-        const ok = override ?? (await fillField(field, answer.value));
+        const ok = await fillField(field, answer.value);
         if (!ok) continue;
 
-        field.el.classList.remove(PENDING_CLASS);
         markFilled(field.el, "your own answer");
-        answered.push({ question: answer.question, answer: answer.value, answeredByUser: true });
+        answered.push({
+            selector: field.selector,
+            question: answer.question,
+            answer: answer.value,
+            answeredByUser: true,
+        });
         filled.push({
             selector: field.selector,
             label: field.label,
@@ -244,13 +264,8 @@ function register(): void {
                     return null;
                 case "capture":
                     return capturePage();
-                case "panel":
-                    if (lastResult) show(lastResult);
-                    return null;
                 case "fill":
                     return runFill(request.data);
-                case "answer":
-                    return runAnswers(request.answers);
                 case "clear":
                     clearMarks(document);
                     closePanel();

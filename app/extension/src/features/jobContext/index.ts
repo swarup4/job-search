@@ -1,19 +1,12 @@
+import { platformForHost } from "@/features/ats";
 import type { ApplicationRead, AtsPlatform } from "@/shared/types";
 
 /** Which staged application the tab is looking at. Runs in the worker — the
  * content script never sees the pipeline. */
 
-const PLATFORMS: { platform: AtsPlatform; pattern: RegExp }[] = [
-    { platform: "lever", pattern: /(^|\.)lever\.co$/ },
-    { platform: "greenhouse", pattern: /greenhouse\.io$/ },
-    { platform: "workday", pattern: /myworkdayjobs\.com$|myworkdaysite\.com$/ },
-    { platform: "linkedin_easy_apply", pattern: /(^|\.)linkedin\.com$/ },
-];
-
 export function platformFor(tabUrl: string): AtsPlatform {
     try {
-        const { hostname } = new URL(tabUrl);
-        return PLATFORMS.find((entry) => entry.pattern.test(hostname))?.platform ?? "other";
+        return platformForHost(new URL(tabUrl).hostname);
     } catch {
         return "other";
     }

@@ -16,7 +16,6 @@ function field(label: string): ScannedField {
         key: normalize(label),
         selector: "#x",
         options: [],
-        required: false,
         prefilled: false,
     };
 }
