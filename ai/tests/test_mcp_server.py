@@ -241,3 +241,19 @@ async def test_client_reads_the_pdf_filename_from_the_server(
     assert await client.resume_pdf("j1") == (PDF, "acme.pdf")
     assert await client.resume_pdf() == (PDF, None)
     assert paths == ["/resume/pdf/j1", "/resume/base/pdf"]
+
+
+@pytest.mark.parametrize(
+    ("rows", "stored"),
+    [([], False), ([{"id": "d1", "jobId": None}], False), ([{"id": "d1", "jobId": "j1"}], True)],
+)
+async def test_only_a_linked_description_counts_as_stored(
+    monkeypatch: pytest.MonkeyPatch, rows: list[dict[str, Any]], stored: bool
+) -> None:
+    """An unlinked one is a run that died mid-write: the board is fetched again to link it."""
+
+    async def listed(method: str, path: str, **kwargs: Any) -> list[dict[str, Any]]:
+        return rows
+
+    monkeypatch.setattr(client, "_request", listed)
+    assert await client.description_stored("https://acme.example/job/1") is stored

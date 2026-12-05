@@ -87,9 +87,7 @@ export type WorkerRequest =
     | { type: "signIn"; email: string; password: string }
     | { type: "signOut" }
     | { type: "fillTab"; tabId: number; applicationId: string | null }
-    | { type: "answerTab"; tabId: number; applicationId: string | null; answers: UserAnswer[] }
     | { type: "clearHighlights"; tabId: number }
-    | { type: "showPanel"; tabId: number }
     | { type: "confirmSubmitted"; applicationId: string }
     | { type: "captureTab"; tabId: number }
     // Sent by the content script after the user answers in the in-page panel. It
@@ -102,9 +100,7 @@ export type WorkerRequest =
 export type TabRequest =
     | { type: "ping" }
     | { type: "capture" }
-    | { type: "panel" }
     | { type: "fill"; data: FillData }
-    | { type: "answer"; answers: UserAnswer[] }
     | { type: "clear" };
 
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: string };

@@ -91,7 +91,7 @@ function control(doc: Document, question: PendingQuestion): HTMLElement {
     if (question.kind === "textarea") return doc.createElement("textarea");
 
     const input = doc.createElement("input");
-    input.type = question.kind === "date" ? "text" : "text";
+    input.type = "text";
     return input;
 }
 
@@ -133,6 +133,8 @@ export function renderPanel(result: FrameResult, handlers: PanelHandlers): void 
     body.append(counts);
 
     if (result.resumeHint) body.append(hint(doc, result.resumeHint));
+    // In the panel, `blocked` is the reason answers filled here were not saved.
+    if (result.blocked) body.append(hint(doc, result.blocked));
 
     if (result.filled.length === 0 && result.pending.length > 0) {
         body.append(

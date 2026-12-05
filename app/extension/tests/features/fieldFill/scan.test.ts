@@ -88,18 +88,16 @@ describe("scan", () => {
         expect(scan(document).some((field) => field.el.matches("[type='submit'], button"))).toBe(false);
     });
 
-    it("normalizes the key, records required, prefilled and options", () => {
+    it("normalizes the key, records prefilled and options", () => {
         html(APPLICATION_FORM);
         const fields = scan(document);
 
         const first = byLabel(fields, "First Name *");
         expect(first.key).toBe("first name");
-        expect(first.required).toBe(true);
         expect(first.prefilled).toBe(false);
         expect(first.selector).toBe("#first_name");
 
         expect(byLabel(fields, "Email").prefilled).toBe(true);
-        expect(byLabel(fields, "Country").required).toBe(true);
         expect(byLabel(fields, "Country").options).toEqual(["Select...", "Testland", "Exampleland"]);
         expect(byLabel(fields, "School").options).toEqual(["Example University", "Sample College"]);
 

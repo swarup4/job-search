@@ -46,8 +46,18 @@ class _Slot:
 _slot = _Slot()
 
 
+# The "already running?" check and the claim are split by awaits, so without this two
+# quick clicks both pass the check and start two runs.
+_starting = asyncio.Lock()
+
+
 async def start(token: str, account_id: str, limit: int | None) -> tuple[DiscoveryRun, bool]:
     """The run, and whether this call started it — False when yours was already going."""
+    async with _starting:
+        return await _start(token, account_id, limit)
+
+
+async def _start(token: str, account_id: str, limit: int | None) -> tuple[DiscoveryRun, bool]:
     if _slot.run is not None and _slot.run.status == "running":
         if _slot.owner != account_id:
             raise Conflict("a discovery run is already in progress")

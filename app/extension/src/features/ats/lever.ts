@@ -1,11 +1,12 @@
-import { firstFileInput, type AtsAdapter } from "@/features/ats/types";
+import { firstFileInput, onDomain, type AtsAdapter } from "@/features/ats/types";
 
 /** The simplest of the four: plain inputs, real names, one form. */
 export const lever: AtsAdapter = {
     platform: "lever",
+    domains: ["lever.co"],
 
     matches(url) {
-        return /(^|\.)lever\.co$/.test(url.hostname);
+        return onDomain(url.hostname, lever.domains);
     },
 
     root(doc) {

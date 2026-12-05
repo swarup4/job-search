@@ -13,7 +13,6 @@ import { Button, buttonVariants } from "@/component/ui/button";
 import { ResumePreview } from "@/component/ResumePreview";
 import { LayoutCheck } from "@/component/LayoutCheck";
 import { SuggestedCuts } from "@/component/SuggestedCuts";
-import { ResumeChat } from "@/component/ResumeChat";
 import { toast } from "@/component/ui/toast";
 import { ROUTES } from "@/routes";
 import { buildDocument } from "@/util/resumeDoc";
@@ -99,7 +98,10 @@ export default function Page() {
     }
 
     const selectedKeys = match?.review.state === "selected" ? match.review.selectedKeys : null;
-    const stale = resume && selectedKeys && !sameKeys(resume.selectedKeys, selectedKeys);
+    // Skipped after tailoring: the resume carries keywords no longer chosen, and the server
+    // tailors only from a selection, so the way out is the gate, not Re-tailor.
+    const withdrawn = Boolean(resume) && match?.review.state === "skipped";
+    const stale = withdrawn || (resume && selectedKeys && !sameKeys(resume.selectedKeys, selectedKeys));
 
     // The server refuses to tailor without an answered keyword gate, so there is
     // nothing to offer here but the way back to it.
@@ -154,13 +156,22 @@ export default function Page() {
             {stale && (
                 <Panel className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                     <p className="text-[14px]">
-                        Your keyword selection changed since this resume was tailored.
+                        {withdrawn
+                            ? "You skipped the keywords since this resume was tailored, so it carries ones you no longer chose."
+                            : "Your keyword selection changed since this resume was tailored."}
                     </p>
                     <span className="grow" />
-                    <Button size="sm" onClick={tailor} disabled={tailoring}>
-                        {tailoring ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                        {tailoring ? "Tailoring…" : "Re-tailor"}
-                    </Button>
+                    {withdrawn ? (
+                        <Link href={ROUTES.keywords(jobId, from)} className={buttonVariants({ size: "sm" })}>
+                            Select keywords
+                            <ArrowRight />
+                        </Link>
+                    ) : (
+                        <Button size="sm" onClick={tailor} disabled={tailoring}>
+                            {tailoring ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                            {tailoring ? "Tailoring…" : "Re-tailor"}
+                        </Button>
+                    )}
                     {tailorError && <p className="basis-full text-[13.5px] text-risk-ink">{tailorError}</p>}
                 </Panel>
             )}
@@ -204,12 +215,8 @@ export default function Page() {
                 </div>
             </Panel>
 
-            <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
+            <div className="mt-5">
                 <ResumePreview doc={doc} onDownloadPdf={downloadPdf} />
-
-                <div className="xl:sticky xl:bottom-6 xl:self-end">
-                    <ResumeChat />
-                </div>
             </div>
 
             <Panel className="mt-5 p-4">

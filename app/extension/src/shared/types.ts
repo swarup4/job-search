@@ -104,6 +104,9 @@ export interface FieldFill {
 }
 
 export interface ScreeningAnswer {
+    /** The extension's own key, so two fields asking one question stay two. The
+     * server does not store it. */
+    selector?: string;
     question: string;
     answer: string | null;
     answeredByUser: boolean;

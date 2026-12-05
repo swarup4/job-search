@@ -122,7 +122,6 @@ async def test_the_answer_bank_needs_a_token(client: AsyncClient) -> None:
 
 async def test_the_answer_bank_lists_the_most_used_first(signed_in: AsyncClient) -> None:
     owner = await user_id(signed_in)
-    # No route writes the bank yet, so the rows go in through the model.
     for key, used in (("notice_period", 1), ("relocate", 7), ("visa", 3)):
         await AnswerBank(
             userId=owner, key=key, question=f"{key}?", answer="yes", usedCount=used
@@ -142,3 +141,51 @@ async def test_the_answer_bank_is_per_account(client: AsyncClient) -> None:
         row["key"] for row in (await client.get("/application/answer-bank", headers=one)).json()
     ] == ["visa"]
     assert (await client.get("/application/answer-bank", headers=two)).json() == []
+
+
+async def test_saved_answers_are_kept_one_per_question(signed_in: AsyncClient) -> None:
+    first = await signed_in.post(
+        "/application/saveAnswers",
+        json={"answers": [{"question": "Why do you want to work here?", "answer": "Mission"}]},
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()[0]["key"] == "why_do_you_want_to_work_here"
+
+    # The same question as another form words it: replaced, not added.
+    await signed_in.post(
+        "/application/saveAnswers",
+        json={"answers": [{"question": "WHY do you want to work here", "answer": "The team"}]},
+    )
+
+    rows = (await signed_in.get("/application/answer-bank")).json()
+    assert [(row["question"], row["answer"]) for row in rows] == [
+        ("WHY do you want to work here", "The team")
+    ]
+
+
+async def test_saved_answers_are_per_account(client: AsyncClient) -> None:
+    one, two = await sign_up(client, "One"), await sign_up(client, "Two")
+    await client.post(
+        "/application/saveAnswers",
+        json={"answers": [{"question": "Visa?", "answer": "No"}]},
+        headers=one,
+    )
+
+    assert (await client.get("/application/answer-bank", headers=two)).json() == []
+
+
+async def test_a_read_token_cannot_save_answers(signed_in: AsyncClient) -> None:
+    token = (await signed_in.post("/account/token", json={"name": "ext"})).json()["token"]
+    response = await signed_in.post(
+        "/application/saveAnswers",
+        json={"answers": [{"question": "Visa?", "answer": "No"}]},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 403
+
+
+async def test_an_empty_answer_is_refused(signed_in: AsyncClient) -> None:
+    response = await signed_in.post(
+        "/application/saveAnswers", json={"answers": [{"question": "Visa?", "answer": ""}]}
+    )
+    assert response.status_code == 422

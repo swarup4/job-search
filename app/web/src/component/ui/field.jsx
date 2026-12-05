@@ -53,36 +53,4 @@ function Select({ className, invalid, ...props }) {
     );
 }
 
-/** Removable token — the reference's tag input, used for roles and locations.
- * `readOnly` drops the remove and add affordances, for a list shown but not edited here. */
-function TokenList({ items, tone = "soft", readOnly = false }) {
-    return (
-        <div className="flex flex-wrap gap-2">
-            {items.map((it) => (
-                <span
-                    key={it}
-                    className={cn(
-                        "inline-flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-[13px]",
-                        tone === "soft"
-                            ? "bg-primary-tint text-accent-foreground"
-                            : "bg-secondary text-muted-foreground"
-                    )}
-                >
-                    {it}
-                    {readOnly ? null : (
-                        <span className="cursor-pointer text-[15px] leading-none opacity-45 hover:opacity-100">
-                            ×
-                        </span>
-                    )}
-                </span>
-            ))}
-            {readOnly ? null : (
-                <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-dashed border-border px-2.5 py-1.5 text-[13px] text-muted-foreground hover:border-primary hover:text-primary">
-                    + add
-                </span>
-            )}
-        </div>
-    );
-}
-
-export { Field, Input, Select, Textarea, TokenList };
+export { Field, Input, Select, Textarea };

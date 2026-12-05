@@ -12,7 +12,7 @@ import re
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from agents.evidence import flatten, occurrences, slug, verified_span
+from agents.evidence import flatten, occurrences, sentence_with, slug, verified_span
 from config.llm import as_document
 
 text = st.text(
@@ -68,3 +68,23 @@ def test_no_text_can_close_its_own_fence(value: str) -> None:
     fenced = as_document("job_description", value)
     assert len(re.findall(r"<\s*/\s*document", fenced, re.IGNORECASE)) == 1
     assert fenced.endswith("</document>")
+
+
+def test_sentence_with_names_a_label_only_as_a_whole_word() -> None:
+    posting = "We build in JavaScript at Google scale. You will write Go and C++ daily."
+
+    assert sentence_with("Java", posting) is None
+    assert sentence_with("Go", posting) == "You will write Go and C++ daily."
+    assert sentence_with("C++", posting) == "You will write Go and C++ daily."
+    assert sentence_with("javascript", posting) == "We build in JavaScript at Google scale."
+    assert sentence_with("  ", posting) is None
+
+
+@given(words, words)
+def test_sentence_with_only_returns_a_sentence_that_names_the_label(
+    label_words: list[str], sentence_words: list[str]
+) -> None:
+    label = " ".join(label_words)
+    found = sentence_with(label, " ".join(sentence_words) + ".")
+
+    assert found is None or occurrences(label, flatten(found)) > 0

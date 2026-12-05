@@ -26,11 +26,8 @@ import { useRefreshStatus } from "@/hooks/useStatus";
 import { MATCH_SCORED } from "@/hooks/useScoringRun";
 import { ROUTES } from "@/routes";
 import { renderMarkdown } from "@/util/markdown";
-import { cn } from "@/util/helper";
+import { JOB_TYPE_LABEL, SOURCE_LABEL, WORK_MODE_LABEL, ago, cn } from "@/util/helper";
 
-const JOB_TYPE = { full_time: "Full-time", contract: "Contract", part_time: "Part-time", internship: "Internship" };
-const WORK_MODE = { on_site: "On-site", hybrid: "Hybrid", remote: "Remote" };
-const SOURCE = { career_page: "Career page", linkedin: "LinkedIn", indeed: "Indeed", naukri: "Naukri", serpapi: "Google" };
 
 /**
  * Job details, from the database through the API: the job, its stored description
@@ -127,8 +124,8 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                             <p className="text-[15px] text-muted-foreground">{job.company}</p>
                             <ExpiredBadge expiredAt={job.expiredAt} />
-                            {job.jobType ? <Badge variant="soft">{JOB_TYPE[job.jobType]}</Badge> : null}
-                            <Badge variant="source">{SOURCE[job.source] ?? job.source}</Badge>
+                            {job.jobType ? <Badge variant="soft">{JOB_TYPE_LABEL[job.jobType]}</Badge> : null}
+                            <Badge variant="source">{SOURCE_LABEL[job.source] ?? job.source}</Badge>
                         </div>
                         <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-muted-foreground">
                             <Meta icon={MapPin}>{job.location}</Meta>
@@ -137,7 +134,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             </Meta>
                             {job.salaryText ? <Meta icon={Wallet}>{job.salaryText}</Meta> : null}
                             {job.experienceBand ? <Meta icon={Briefcase}>{job.experienceBand}</Meta> : null}
-                            {job.workMode ? <Meta icon={Laptop}>{WORK_MODE[job.workMode]}</Meta> : null}
+                            {job.workMode ? <Meta icon={Laptop}>{WORK_MODE_LABEL[job.workMode]}</Meta> : null}
                         </div>
                     </div>
 
@@ -294,7 +291,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                                 Industry, size and a company profile are not collected yet.
                             </p>
                             <dl className="flex flex-col divide-y divide-border">
-                                <Row icon={Laptop} label="Workplace">{WORK_MODE[job.workMode] ?? "—"}</Row>
+                                <Row icon={Laptop} label="Workplace">{WORK_MODE_LABEL[job.workMode] ?? "—"}</Row>
                                 <Row icon={Briefcase} label="Experience">{job.experienceBand ?? "—"}</Row>
                                 <Row icon={Wallet} label="Salary">{job.salaryText ?? "—"}</Row>
                                 <Row icon={Users} label="Applicants">{job.applicantCount ?? "—"}</Row>
@@ -448,11 +445,3 @@ function hostOf(url) {
     }
 }
 
-function ago(timestamp) {
-    if (!timestamp) return "recently";
-    const minutes = Math.round((Date.now() - new Date(timestamp).getTime()) / 60000);
-    if (minutes < 60) return minutes < 1 ? "just now" : `${minutes}m ago`;
-    if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
-    if (minutes < 60 * 24 * 30) return `${Math.round(minutes / (60 * 24))}d ago`;
-    return new Date(timestamp).toLocaleDateString(undefined, { dateStyle: "medium" });
-}

@@ -13,7 +13,8 @@ const card = (overrides) => ({
     match: 72,
     scored: true,
     gate: null,
-    meta: "Springfield · 2h ago · LinkedIn",
+    location: "Springfield",
+    since: "2h ago · LinkedIn",
     flag: null,
     file: null,
     ...overrides,
@@ -48,10 +49,16 @@ describe("JobCard", () => {
         expect(container.querySelector(".match-score")).toBeNull();
     });
 
-    it("splits the meta line into location and the rest", () => {
+    it("shows the location and the time on their own lines", () => {
         render(<JobCard card={card()} />);
         expect(screen.getByText("Springfield")).toBeInTheDocument();
         expect(screen.getByText("2h ago · LinkedIn")).toBeInTheDocument();
+    });
+
+    it("puts no pin by the time when there is no location", () => {
+        const { container } = render(<JobCard card={card({ location: null, since: "Interview · 3d ago" })} />);
+        expect(screen.getByText("Interview · 3d ago")).toBeInTheDocument();
+        expect(container.querySelector(".lucide-map-pin")).toBeNull();
     });
 
     it("shows the flag, the deadline and the tailored file", () => {

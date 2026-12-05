@@ -125,7 +125,6 @@ class Application(Document):
     lastActivityAt: datetime | None = None
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
-    followUpSentAt: datetime | None = None
     # Every status change, oldest first.
     history: list[StageChange] = Field(default_factory=list)
     # Fixed when the user confirms they submitted, so a later re-tailor or re-capture
@@ -175,6 +174,18 @@ class AnswerBank(Document):
                 [("userId", pymongo.ASCENDING), ("key", pymongo.ASCENDING)], unique=True
             )
         ]
+
+
+class AnswerWrite(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    answer: str = Field(min_length=1, max_length=5000)
+
+
+class AnswersWrite(BaseModel):
+    """What the user typed into the extension's panel, kept for the next form that
+    asks the same question."""
+
+    answers: list[AnswerWrite] = Field(min_length=1, max_length=50)
 
 
 # --- the applicant's standing answers ----------------------------------------
@@ -227,25 +238,8 @@ class ApplicantFields(BaseModel):
     referredBy: str | None = None
 
 
-class ApplicantProfile(Document):
+class ApplicantProfile(Document, ApplicantFields):
     userId: PydanticObjectId
-
-    address: Address = Field(default_factory=Address)
-    demographics: Demographics = Field(default_factory=Demographics)
-
-    totalExperienceYears: float | None = None
-    noticePeriod: str | None = None
-    earliestStartDate: str | None = None
-
-    currentSalary: str | None = None
-    expectedSalary: str | None = None
-
-    workAuthorization: str | None = None
-    requiresSponsorship: bool | None = None
-    willingToRelocate: bool | None = None
-
-    howHeard: str | None = None
-    referredBy: str | None = None
 
     createdAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updatedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
@@ -297,7 +291,6 @@ class ApplicationRead(BaseModel):
     lastActivityAt: datetime | None = None
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
-    followUpSentAt: datetime | None = None
     history: list[StageChange] = Field(default_factory=list)
     submittedResumeId: PydanticObjectId | None = None
     submittedResumeVersion: int | None = None
@@ -422,7 +415,6 @@ class TrackerRow(BaseModel):
     lastActivityAt: datetime | None = None
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
-    followUpSentAt: datetime | None = None
     history: list[StageChange] = Field(default_factory=list)
     submittedResumeVersion: int | None = None
 

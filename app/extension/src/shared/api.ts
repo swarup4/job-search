@@ -140,6 +140,14 @@ export function getAnswerBank(): Promise<AnswerBankEntry[]> {
     return request<AnswerBankEntry[]>("/application/answer-bank");
 }
 
+/** The user's own panel answers, kept so the next form asking the same question is filled. */
+export function saveAnswers(answers: { question: string; answer: string }[]): Promise<AnswerBankEntry[]> {
+    return request<AnswerBankEntry[]>("/application/saveAnswers", {
+        method: "POST",
+        body: JSON.stringify({ answers }),
+    });
+}
+
 export function listStaged(): Promise<ApplicationRead[]> {
     return request<ApplicationRead[]>("/application?status=staged");
 }

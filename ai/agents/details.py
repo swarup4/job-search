@@ -14,6 +14,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from agents.evidence import flatten, occurrences
+
 WorkMode = Literal["on_site", "hybrid", "remote"]
 JobType = Literal["full_time", "contract", "part_time", "internship"]
 
@@ -80,7 +82,7 @@ class JobDetails(BaseModel):
 
 
 def verify_details(proposed: JobDetails, text: str) -> JobDetails:
-    flat = _flatten(text)
+    flat = flatten(text)
     return JobDetails(
         experience=proposed.experience if _verbatim(proposed.experience, flat) else None,
         salary=proposed.salary if _verbatim(proposed.salary, flat) else None,
@@ -108,16 +110,22 @@ def parse_deadline(text: str | None) -> date | None:
         return None
 
 
+# Below this a "verbatim" value proves nothing: "5" sits in "50 employees", "10" in a
+# phone number. A real band or salary ("5+ years", "40 LPA") is longer.
+MIN_VERBATIM = 3
+
+
 def _verbatim(value: str | None, flat_text: str) -> bool:
-    return bool(value) and _flatten(value) in flat_text
+    """Stated in the text as whole words, and long enough for that to mean something."""
+    return (
+        value is not None
+        and len(flatten(value)) >= MIN_VERBATIM
+        and occurrences(value, flat_text) > 0
+    )
 
 
 def _said(words: dict[str, str], value: str | None, text: str) -> bool:
     return value is not None and re.search(words[value], text, re.IGNORECASE) is not None
-
-
-def _flatten(value: str) -> str:
-    return " ".join(value.lower().split())
 
 
 if __name__ == "__main__":

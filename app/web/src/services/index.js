@@ -43,10 +43,6 @@ export {
     addExperience,
     addSkill,
     createProfile,
-    deleteCertification,
-    deleteEducation,
-    deleteExperience,
-    deleteSkill,
     getProfile,
     updateCertification,
     updateEducation,
@@ -63,3 +59,4 @@ export { buildInterviewPrep, getInterviewPrep } from "./interview";
 export { followRun, startRun, stopRun } from "./runs";
 export { applyCuts, suggestCuts, tailorResume } from "./tailoring";
 export { clearErrorLog, getErrorLog } from "./errorLog";
+export { login, signup, updateAccount } from "./auth";

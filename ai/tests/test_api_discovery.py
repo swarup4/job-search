@@ -148,6 +148,29 @@ async def test_one_run_at_a_time(api: AsyncClient, monkeypatch: pytest.MonkeyPat
     await finish()
 
 
+async def test_two_quick_starts_make_one_run(
+    fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A double click: both calls are inside `start` before either has claimed the slot."""
+    release = scrape_with(monkeypatch, reports_each)
+    sources = fake.list_career_sources
+
+    async def slow_sources(enabled: bool | None = None) -> list[dict[str, Any]]:
+        await asyncio.sleep(0.01)
+        return await sources(enabled)
+
+    monkeypatch.setattr(fake, "list_career_sources", slow_sources)
+
+    (first, started_a), (second, started_b) = await asyncio.gather(
+        discovery.start("good", "u1", None), discovery.start("good", "u1", None)
+    )
+
+    assert first is second
+    assert sorted([started_a, started_b]) == [False, True]
+    release.set()
+    await finish()
+
+
 async def test_another_account_does_not_see_the_run(
     api: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

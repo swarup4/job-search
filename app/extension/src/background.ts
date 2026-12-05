@@ -213,6 +213,7 @@ async function fillTab(tabId: number, applicationId: string | null): Promise<Fra
 
     const answered = result.pending.map(
         (question): ScreeningAnswer => ({
+            selector: question.selector,
             question: question.question,
             answer: null,
             answeredByUser: false,
@@ -222,25 +223,6 @@ async function fillTab(tabId: number, applicationId: string | null): Promise<Fra
     await writeState(tabId, { applicationId, filled: result.filled, answered });
     if (applicationId) await api.recordFill(applicationId, result.filled, answered);
     await badge(tabId, result.filled.length);
-
-    return result;
-}
-
-async function answerTab(
-    tabId: number,
-    applicationId: string | null,
-    answers: UserAnswer[],
-): Promise<FrameResult> {
-    const result = merge(await broadcast(tabId, { type: "answer", answers }));
-
-    const state = (await readState(tabId)) ?? { applicationId, filled: [], answered: [] };
-    const byQuestion = new Map(state.answered.map((entry) => [entry.question, entry]));
-    for (const entry of result.answered) byQuestion.set(entry.question, entry);
-
-    const answered = [...byQuestion.values()];
-    await writeState(tabId, { applicationId, filled: state.filled, answered });
-    if (applicationId) await api.recordFill(applicationId, state.filled, answered);
-    await badge(tabId, state.filled.length + result.answered.length);
 
     return result;
 }
@@ -307,13 +289,6 @@ const handlers: {
 
     captureTab: (request) => captureTab(request.tabId),
 
-    answerTab: (request) => answerTab(request.tabId, request.applicationId, request.answers),
-
-    showPanel: async (request) => {
-        await broadcast(request.tabId, { type: "panel" });
-        return null;
-    },
-
     clearHighlights: async (request) => {
         await broadcast(request.tabId, { type: "clear" });
         await badge(request.tabId, 0);
@@ -344,14 +319,21 @@ const handlers: {
         const tabId = sender.tab?.id;
         if (tabId === undefined) return null;
 
+        // Into the bank whether or not this page is tracked: the question will come up again.
+        const typed = request.answered.flatMap((entry) =>
+            entry.answeredByUser && entry.answer ? [{ question: entry.question, answer: entry.answer }] : [],
+        );
+        if (typed.length > 0) await api.saveAnswers(typed);
+
         const state = await readState(tabId);
         // Nothing staged matched this tab, so the fill was never recorded and
         // these answers have no application to belong to either.
         if (!state?.applicationId) return null;
 
-        const byQuestion = new Map(state.answered.map((entry) => [entry.question, entry]));
-        for (const entry of request.answered) byQuestion.set(entry.question, entry);
-        const answered = [...byQuestion.values()];
+        const key = (entry: ScreeningAnswer) => entry.selector ?? entry.question;
+        const byField = new Map(state.answered.map((entry) => [key(entry), entry]));
+        for (const entry of request.answered) byField.set(key(entry), entry);
+        const answered = [...byField.values()];
 
         await writeState(tabId, { ...state, answered });
         await api.recordFill(state.applicationId, state.filled, answered);
@@ -359,8 +341,17 @@ const handlers: {
     },
 };
 
+// A content script runs inside a page the extension does not control, so it may only
+// ask for what concerns its own tab. Signing in, filling, capturing or marking any
+// application applied are the popup's — an extension page, which has no `sender.tab`.
+const FROM_A_TAB = new Set<WorkerRequest["type"]>(["recordAnswers", "confirmTabSubmitted"]);
+
 chrome.runtime.onMessage.addListener(
     (request: WorkerRequest, sender, respond: (reply: Reply<unknown>) => void) => {
+        if (sender.id !== chrome.runtime.id || (sender.tab && !FROM_A_TAB.has(request.type))) {
+            respond({ ok: false, error: `Not allowed from here: ${request.type}` });
+            return false;
+        }
         const handler = handlers[request.type] as (
             req: WorkerRequest,
             from: chrome.runtime.MessageSender,

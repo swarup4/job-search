@@ -77,6 +77,19 @@ async def test_a_posting_comes_back_as_its_job(
     }  # fmt: skip
 
 
+async def test_a_second_capture_of_a_described_job_comes_back_as_that_job(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    parse_with(
+        monkeypatch,
+        ParseOutcome(descriptionId="d2", parsed=False, jobId="j1", duplicate=True),
+    )
+
+    body = (await api.post("/capture/d2", headers=AUTH)).json()
+
+    assert body["parsed"] and body["duplicate"] and body["title"] == "LLM Engineer"
+
+
 async def test_a_page_that_is_not_a_posting_says_why(
     api: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

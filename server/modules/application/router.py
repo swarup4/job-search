@@ -7,6 +7,7 @@ from modules.account import CurrentUser
 from modules.application import service
 from modules.application.models import (
     AnswerBank,
+    AnswersWrite,
     ApplicantFields,
     ApplicantProfile,
     ApplicantRead,
@@ -45,6 +46,12 @@ async def save_applicant(payload: ApplicantFields, user_id: CurrentUser) -> Appl
 async def answer_bank(user_id: CurrentUser) -> list[AnswerBank]:
     """Read by the extension's background worker for screening questions."""
     return await service.list_answer_bank(user_id)
+
+
+@router.post("/saveAnswers", response_model=list[AnswerBank])
+async def save_answers(payload: AnswersWrite, user_id: CurrentUser) -> list[AnswerBank]:
+    """Written by the extension when the user answers a question in its panel."""
+    return await service.save_answers(user_id, payload.answers)
 
 
 @router.get("/tracker", response_model=Tracker)

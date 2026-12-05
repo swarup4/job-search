@@ -118,7 +118,7 @@ describe("toListItem", () => {
             location: "Springfield",
             posted: "3d ago",
             source: "Career page",
-            type: "Full time",
+            type: "Full-time",
             mode: "Hybrid",
             salary: "$100k",
             match: 81,

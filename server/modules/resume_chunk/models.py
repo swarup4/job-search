@@ -124,19 +124,11 @@ class ChunkMatch(BaseModel):
     score: float
 
 
-class SearchQuery(BaseModel):
-    """A query vector, already embedded. The server does not embed anything: the
-    model lives in the AI tier. `model` names it, and only chunks embedded by the same
-    model are searched; left out, every embedded chunk is."""
-
-    vector: list[float] = Field(min_length=1)
-    limit: int = Field(default=50, ge=1, le=200)
-    model: str | None = Field(default=None, max_length=MAX_MODEL_NAME)
-
-
 class SearchManyQuery(BaseModel):
-    """Several query vectors in one request. The near-miss check has one per missing
-    requirement, and a round trip each was most of its time."""
+    """Query vectors, already embedded — the server embeds nothing; the model lives in
+    the AI tier. `model` names it, and only chunks embedded by the same model are
+    searched; left out, every embedded chunk is. Several per request because the
+    near-miss check has one per missing requirement."""
 
     vectors: list[list[float]] = Field(min_length=1, max_length=50)
     limit: int = Field(default=1, ge=1, le=50)

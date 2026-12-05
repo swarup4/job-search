@@ -40,6 +40,8 @@ function visibleAnchor(el: HTMLElement): HTMLElement {
 export function markFilled(el: HTMLElement, note: string): void {
     ensureStyle(el.ownerDocument);
     const anchor = visibleAnchor(el);
+    // A pending question answered later: the dashed outline went on this same anchor.
+    anchor.classList.remove(PENDING_CLASS);
     anchor.classList.add(FILLED_CLASS);
     anchor.setAttribute("title", `JobPilot filled this from ${note}`);
 }

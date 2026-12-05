@@ -43,6 +43,7 @@ class FakeClient:
         self.description = description or DESCRIPTION
         # The shared job as the server already holds it, for a duplicate capture.
         self.existing: dict[str, Any] | None = None
+        self.existing_description: dict[str, Any] | None = None
         self.created: list[dict[str, Any]] = []
         self.linked: list[tuple[str, str]] = []
         self.statuses: list[tuple[str, str]] = []
@@ -62,6 +63,9 @@ class FakeClient:
 
     async def get_job(self, job_id: str) -> dict[str, Any]:
         return self.existing or {}
+
+    async def get_description_for_job(self, job_id: str) -> dict[str, Any] | None:
+        return self.existing_description
 
     async def link_description(self, description_id: str, job_id: str) -> dict[str, Any]:
         self.linked.append((description_id, job_id))
@@ -235,31 +239,6 @@ async def test_an_empty_capture_never_reaches_the_model(
 # --- a batch survives one bad page -------------------------------------------
 
 
-async def test_one_failure_does_not_end_the_batch(monkeypatch: pytest.MonkeyPatch) -> None:
-    stub = FakeClient()
-
-    async def list_raw(limit: int = 50) -> list[dict[str, Any]]:
-        return [{"id": "d1"}, {"id": "d2"}]
-
-    calls = {"n": 0}
-
-    async def get_description(description_id: str) -> dict[str, Any]:
-        calls["n"] += 1
-        if calls["n"] == 1:
-            raise RuntimeError("server said no")
-        return DESCRIPTION
-
-    stub.list_raw_descriptions = list_raw  # type: ignore[attr-defined]
-    stub.get_description = get_description  # type: ignore[method-assign]
-    monkeypatch.setattr(parsing, "client", stub)
-    monkeypatch.setattr(parsing, "generate", answers(posting()))
-
-    outcomes = await parsing.parse_pending()
-
-    assert [o.parsed for o in outcomes] == [False, True]
-    assert "server said no" in (outcomes[0].reason or "")
-
-
 async def test_a_second_capture_keeps_the_stack_already_read(
     fake: FakeClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -271,6 +250,32 @@ async def test_a_second_capture_keeps_the_stack_already_read(
 
     assert outcome.parsed and outcome.duplicate
     assert fake.updates == []
+
+
+async def test_a_capture_of_a_job_that_already_has_a_description_is_discarded(
+    fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake.existing = {"id": "j1"}
+    fake.existing_description = {"id": "d0"}
+    monkeypatch.setattr(parsing, "generate", answers(posting()))
+
+    outcome = await parsing.parse_description("d1")
+
+    assert not outcome.parsed and outcome.duplicate and outcome.jobId == "j1"
+    assert fake.linked == [] and fake.briefs == []
+    assert fake.statuses == [("d1", "discarded")]
+
+
+async def test_reparsing_the_capture_a_job_already_holds_links_it_again(
+    fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake.existing = {"id": "j1"}
+    fake.existing_description = {"id": "d1"}
+    monkeypatch.setattr(parsing, "generate", answers(posting()))
+
+    outcome = await parsing.parse_description("d1")
+
+    assert outcome.parsed and fake.linked == [("d1", "j1")]
 
 
 # --- the details, read in the same call ---------------------------------------

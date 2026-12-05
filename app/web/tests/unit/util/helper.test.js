@@ -125,12 +125,13 @@ describe("ago", () => {
         [23 * 60, "23h ago"],
         [24 * 60, "1d ago"],
         [6 * 24 * 60, "6d ago"],
+        [12 * 24 * 60, "12d ago"],
     ])("%i minutes ago -> %s", (minutes, expected) => {
         expect(ago(minus(minutes * MIN))).toBe(expected);
     });
 
-    it("falls back to a date after a week", () => {
-        const stamp = minus(8 * 24 * 60 * MIN);
+    it("falls back to a date after a month", () => {
+        const stamp = minus(31 * 24 * 60 * MIN);
         expect(ago(stamp)).toBe(new Date(stamp).toLocaleDateString(undefined, { dateStyle: "medium" }));
     });
 

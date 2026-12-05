@@ -57,7 +57,8 @@ describe("usePipeline", () => {
                     gate: null,
                     deadlineAt: null,
                     expiredAt: null,
-                    meta: "Springfield · 2h ago · LinkedIn",
+                    location: "Springfield",
+                    since: "2h ago · LinkedIn",
                     flag: null,
                     file: null,
                     strong: false,
@@ -109,8 +110,8 @@ describe("usePipeline", () => {
         const { result } = renderHook(() => usePipeline());
         await waitFor(() => expect(result.current.status).toBe("ready"));
         const [a, b] = result.current.columns.interview.cards;
-        expect(a.meta).toBe("Springfield · Panel on Friday");
-        expect(b.meta).toBe("Springfield · Interview · 3d ago");
+        expect([a.location, a.since]).toEqual(["Springfield", "Panel on Friday"]);
+        expect(b.since).toBe("Interview · 3d ago");
         expect(a.strong).toBe(true);
     });
 

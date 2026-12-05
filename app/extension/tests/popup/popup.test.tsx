@@ -183,36 +183,28 @@ describe("SignIn", () => {
 });
 
 describe("Review", () => {
-    const callbacks = () => ({ onShowPanel: vi.fn(), onClear: vi.fn(), onSubmitted: vi.fn() });
+    const callbacks = () => ({ onClear: vi.fn(), onSubmitted: vi.fn() });
 
-    it("shows what was filled, what needs the user, and the resume state", async () => {
+    // The popup only reaches Review when the fill left nothing to look at: anything
+    // filled or pending closes it, and the in-page panel takes over.
+    it("shows the counts and the resume state, and its two actions", async () => {
         const handlers = callbacks();
         const user = userEvent.setup();
         render(
             <Review
-                result={frame({
-                    filled: [
-                        { selector: "#a", label: "Email", value: "x", source: "profile", highlighted: true },
-                        { selector: "#b", label: "Phone", value: "y", source: "profile", highlighted: true },
-                    ],
-                    pending: [{ selector: "#c", question: "Why us?", kind: "textarea", options: [] }],
-                    resumeHint: "Attach resume.pdf yourself.",
-                })}
+                result={frame({ resumeHint: "Attach resume.pdf yourself." })}
                 busy={false}
                 tracked
                 {...handlers}
             />,
         );
 
-        expect(screen.getByText("2 filled")).toBeInTheDocument();
-        expect(screen.getByText("1 need you")).toBeInTheDocument();
+        expect(screen.getByText("0 filled")).toBeInTheDocument();
         expect(screen.getByText("no resume")).toBeInTheDocument();
         expect(screen.getByText("Attach resume.pdf yourself.")).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Show the panel" }));
         await user.click(screen.getByRole("button", { name: "I submitted this" }));
         await user.click(screen.getByRole("button", { name: "Clear highlights" }));
-        expect(handlers.onShowPanel).toHaveBeenCalledTimes(1);
         expect(handlers.onSubmitted).toHaveBeenCalledTimes(1);
         expect(handlers.onClear).toHaveBeenCalledTimes(1);
     });

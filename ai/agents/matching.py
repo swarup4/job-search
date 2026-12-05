@@ -263,12 +263,27 @@ class NoDescription(RuntimeError):
     """Nothing to score: no job description is stored for this job."""
 
 
-async def score_job(job_id: str) -> dict[str, Any]:
-    """Score one job from scratch — the scoring run's entry point."""
-    return await rectify(job_id)
+# One scoring per job at a time: scoring and analysis can both reach a job at once,
+# and two runs would pay for the compare twice and race on the match they write.
+_in_flight: dict[str, asyncio.Task[dict[str, Any]]] = {}
 
 
 async def rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:
+    """`_rectify`, joined by a second caller for the same job rather than repeated."""
+    running = _in_flight.get(job_id)
+    if running is not None:
+        # Shielded so a waiter giving up does not cancel the run it joined.
+        return await asyncio.shield(running)
+    task = asyncio.ensure_future(_rectify(job_id, brief))
+    _in_flight[job_id] = task
+    try:
+        return await task
+    finally:
+        if _in_flight.get(job_id) is task:
+            del _in_flight[job_id]
+
+
+async def _rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:
     """Score one job against the profile and persist the result through `server`.
 
     `brief` is the posting's, when the caller has already read it — analysis does, to
@@ -283,7 +298,7 @@ async def rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:
     profile = await jobpilot_api.get_profile()
 
     if brief is None:
-        brief = await ensure_brief(description, job)
+        brief = await ensure_brief(description)
 
     # Decided in code, before anything more is paid for: a posting outside the user's
     # own search targets gets a match that says so, and the compare call is never made.
@@ -348,9 +363,9 @@ def _gated(job_id: str, gate: Gate) -> dict[str, Any]:
 # --- the brief: the posting, read once ---------------------------------------
 
 
-async def ensure_brief(description: dict[str, Any] | None, job: dict[str, Any]) -> Brief:
+async def ensure_brief(description: dict[str, Any] | None) -> Brief:
     """The stored brief if it is current, else a fresh one, stored for next time."""
-    text = _jd_text(description, job.get("techStack"))
+    text = _jd_text(description)
     if not description or not text.strip():
         raise NoDescription("no job description is stored for this job")
 
@@ -508,7 +523,7 @@ async def compare(
     literal = {
         item.key
         for item in brief.requirements
-        if occurrences(item.label, flat_profile) or flatten(item.label) in names
+        if _stands_alone(item.label, flat_profile) or flatten(item.label) in names
     }
     undecided = [item for item in brief.requirements if item.key not in literal]
 
@@ -639,6 +654,16 @@ def coverage_score(present: list[Requirement], missing: list[Requirement]) -> in
     return round(100 * covered / total) if total else 0
 
 
+def _stands_alone(label: str, flat_profile: str) -> bool:
+    """`occurrences`, with a hyphen also counted as part of the word: "Go" is not in
+    "go-to-market", nor "C" in "C-suite". A miss here only means the model decides it."""
+    pattern = re.escape(flatten(label))
+    return (
+        bool(pattern)
+        and re.search(rf"(?<![a-z0-9-]){pattern}(?![a-z0-9-])", flat_profile) is not None
+    )
+
+
 # --- JD text -----------------------------------------------------------------
 
 
@@ -647,18 +672,16 @@ def tech_stack(requirements: list[Requirement]) -> list[str]:
     return list(dict.fromkeys(item.label for item in requirements if item.kind == "tech"))
 
 
-def _jd_text(description: dict[str, Any] | None, stack: list[str] | None = None) -> str:
-    """The posting's prose, with its stored stack appended as a hint. Empty when the
-    job has no description yet — nothing to score rather than an error.
+def _jd_text(description: dict[str, Any] | None) -> str:
+    """The posting's prose alone. Empty when the job has no description yet — nothing
+    to score rather than an error.
+
+    The stored tech stack is never added: it came from an earlier brief, and in the
+    text a brief is verified against it would vouch for itself.
 
     Not trimmed here: `build_brief` cleans the text and trims it by section, and a cut
     at a character count before that is what used to lose the requirements."""
-    if not description:
-        return ""
-    # The hint leads, so it sits in the page's opening, which trimming drops last.
-    parts = ["Tech stack named in the posting: " + ", ".join(stack)] if stack else []
-    parts.append(description.get("jdText", ""))
-    return "\n\n".join(part for part in parts if part)
+    return (description or {}).get("jdText", "")
 
 
 if __name__ == "__main__":

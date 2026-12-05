@@ -36,12 +36,14 @@ def verified_span(span: str, flat_source: str) -> str | None:
 
 
 def sentence_with(label: str, source: str) -> str | None:
-    """The source's own sentence naming the label — the fallback when the model's quote
-    cannot be found but the label itself can."""
-    flat_label = flatten(label)
+    """The source's own sentence naming the label as a whole word — the fallback when
+    the model's quote cannot be found but the label itself can. "Java" is not named by
+    a sentence about JavaScript, nor "Go" by one about Google."""
+    if not flatten(label):
+        return None
     for sentence in re.split(r"(?<=[.!?\n])\s+", source):
         cleaned = re.sub(r"\s+", " ", sentence).strip()
-        if flat_label and flat_label in flatten(cleaned):
+        if occurrences(label, flatten(cleaned)):
             return cleaned[:300]
     return None
 

@@ -1272,51 +1272,13 @@
         }
       }
     },
-    "/api/resume-chunk/search": {
-      "post": {
-        "tags": [
-          "resume-chunk"
-        ],
-        "summary": "Search",
-        "description": "Nearest chunks to an already-embedded query, by exact cosine.",
-        "operationId": "search_api_resume_chunk_search_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SearchQuery"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/resume-chunk/search-many": {
       "post": {
         "tags": [
           "resume-chunk"
         ],
         "summary": "Search Many",
-        "description": "`search` for several vectors at once: one list of hits per vector.",
+        "description": "The nearest chunks to each already-embedded vector, by exact cosine: one list\nof hits per vector.",
         "operationId": "search_many_api_resume_chunk_search_many_post",
         "parameters": [
           {
@@ -1768,6 +1730,44 @@
             }
           }
         ]
+      }
+    },
+    "/api/application/saveAnswers": {
+      "post": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Save Answers",
+        "description": "Written by the extension when the user answers a question in its panel.",
+        "operationId": "save_answers_api_application_saveAnswers_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswersWrite"
+              }
+            }
+          }
+        }
       }
     },
     "/api/application/tracker": {
@@ -3681,6 +3681,47 @@
         "title": "Address",
         "description": "ATS forms want the parts separately; `profile.location` is one free-text\nline, which is right for a resume header and useless for a form."
       },
+      "AnswerWrite": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "AnswerWrite"
+      },
+      "AnswersWrite": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerWrite"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers"
+        ],
+        "title": "AnswersWrite",
+        "description": "What the user typed into the extension's panel, kept for the next form that\nasks the same question."
+      },
       "ApiTokenCreate": {
         "properties": {
           "name": {
@@ -4872,11 +4913,6 @@
             "minLength": 1,
             "title": "Markdown"
           },
-          "htmlString": {
-            "type": "string",
-            "title": "Htmlstring",
-            "default": ""
-          },
           "region": {
             "$ref": "#/components/schemas/CaptureRegion"
           },
@@ -5771,11 +5807,6 @@
             "minLength": 1,
             "title": "Tex"
           },
-          "templatePath": {
-            "type": "string",
-            "title": "Templatepath",
-            "default": "templates/base_resume.tex"
-          },
           "incorporated": {
             "items": {
               "type": "string"
@@ -5959,44 +5990,7 @@
           "vectors"
         ],
         "title": "SearchManyQuery",
-        "description": "Several query vectors in one request. The near-miss check has one per missing\nrequirement, and a round trip each was most of its time."
-      },
-      "SearchQuery": {
-        "properties": {
-          "vector": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Vector"
-          },
-          "limit": {
-            "type": "integer",
-            "maximum": 200.0,
-            "minimum": 1.0,
-            "title": "Limit",
-            "default": 50
-          },
-          "model": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model"
-          }
-        },
-        "type": "object",
-        "required": [
-          "vector"
-        ],
-        "title": "SearchQuery",
-        "description": "A query vector, already embedded. The server does not embed anything: the\nmodel lives in the AI tier. `model` names it, and only chunks embedded by the same\nmodel are searched; left out, every embedded chunk is."
+        "description": "Query vectors, already embedded \u2014 the server embeds nothing; the model lives in\nthe AI tier. `model` names it, and only chunks embedded by the same model are\nsearched; left out, every embedded chunk is. Several per request because the\nnear-miss check has one per missing requirement."
       },
       "SignUp": {
         "properties": {

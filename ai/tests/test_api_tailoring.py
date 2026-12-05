@@ -14,6 +14,7 @@ from api.tailoring import service as tailoring_api
 from config.llm import BudgetExceeded, GenerationError
 from main import create_app
 from mcp_servers.jobpilot_api.client import JobPilotApiError
+from rag import EmbeddingError
 
 AUTH = {"Authorization": "Bearer good"}
 
@@ -138,3 +139,17 @@ async def test_a_model_failure_is_a_bad_gateway_with_its_reason(
 
     assert response.status_code == 502
     assert response.json()["detail"] == str(error)
+
+
+async def test_an_embedding_outage_on_cuts_is_a_bad_gateway(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def down(job_id: str) -> list[dict[str, Any]]:
+        raise EmbeddingError("bge-m3 did not answer after 3 attempts")
+
+    monkeypatch.setattr(tailoring_api.cuts, "suggest_cuts", down)
+
+    response = await api.post("/j1/cuts", headers=AUTH)
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "bge-m3 did not answer after 3 attempts"

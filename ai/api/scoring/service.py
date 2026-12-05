@@ -136,7 +136,7 @@ async def _score_one(job: dict[str, str], log: EventLog) -> ScoringResult:
     title = job.get("title", "")
     log.emit({"type": "job_started", "jobId": job["id"], "title": title})
     try:
-        match = await matching.score_job(job["id"])
+        match = await matching.rectify(job["id"])
     except JobPilotApiError as error:
         if error.status == 401:
             raise

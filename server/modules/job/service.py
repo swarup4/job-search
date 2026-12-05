@@ -168,8 +168,7 @@ async def get_job_detail(job_id: PydanticObjectId, user_id: PydanticObjectId) ->
     One of two places the job module reads other modules' collections (search is the
     other), so the details page costs one round trip instead of three. The match and
     the application are filtered on the caller: the posting is shared, those are not.
-    The projection leaves out the embedding (~20 KB of floats) and the unused
-    `htmlString`. A job with no description still comes back, with `description`
+    The projection leaves out the embedding (~20 KB of floats). A job with no description still comes back, with `description`
     null — "no description" is not "no job"."""
     rows = await Job.aggregate(
         [

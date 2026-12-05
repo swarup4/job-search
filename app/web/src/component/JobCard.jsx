@@ -28,16 +28,18 @@ export function JobCard({ card, from = "board" }) {
                     )}
                 </div>
     
-                {card.meta ? (
+                {card.location || card.since ? (
                     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                            <MapPin className="size-[12px]" />
-                            {card.meta.split(" · ")[0]}
-                        </span>
-                        {card.meta.split(" · ")[1] ? (
+                        {card.location ? (
+                            <span className="inline-flex items-center gap-1">
+                                <MapPin className="size-[12px]" />
+                                {card.location}
+                            </span>
+                        ) : null}
+                        {card.since ? (
                             <span className="inline-flex items-center gap-1">
                                 <Clock className="size-[12px]" />
-                                {card.meta.split(" · ").slice(1).join(" · ")}
+                                {card.since}
                             </span>
                         ) : null}
                     </div>

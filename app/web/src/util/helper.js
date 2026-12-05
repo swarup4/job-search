@@ -51,13 +51,29 @@ export function joinMonthYear(month, year) {
     return month ? `${month} ${y}` : y;
 }
 
-/** "5m ago", "3h ago", "2d ago", then a date. Null for no timestamp. */
+/** "5m ago", "3h ago", "12d ago", then a date after a month. Null for no timestamp. */
 export function ago(timestamp) {
     if (!timestamp) return null;
     const minutes = Math.round((Date.now() - new Date(timestamp).getTime()) / 60000);
     if (minutes < 1) return "just now";
     if (minutes < 60) return `${minutes}m ago`;
     if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
-    if (minutes < 60 * 24 * 7) return `${Math.round(minutes / (60 * 24))}d ago`;
+    if (minutes < 60 * 24 * 30) return `${Math.round(minutes / (60 * 24))}d ago`;
     return new Date(timestamp).toLocaleDateString(undefined, { dateStyle: "medium" });
 }
+
+// How the server's enum values read on screen, in one place so every page says the same.
+export const SOURCE_LABEL = {
+    career_page: "Career page",
+    linkedin: "LinkedIn",
+    indeed: "Indeed",
+    naukri: "Naukri",
+    serpapi: "Google",
+};
+export const JOB_TYPE_LABEL = {
+    full_time: "Full-time",
+    contract: "Contract",
+    part_time: "Part-time",
+    internship: "Internship",
+};
+export const WORK_MODE_LABEL = { on_site: "On-site", hybrid: "Hybrid", remote: "Remote" };

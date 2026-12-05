@@ -131,11 +131,17 @@ async def run_all(
 
         results = await asyncio.gather(*(one(source) for source in sources))
         # After the run, on the same fetcher, so its per-host limits and robots cache hold.
-        swept = await sweep(http)
-        logger.info(
-            "expiry sweep: %d checked, %d expired, %d unanswered",
-            swept.checked,
-            swept.expired,
-            swept.unanswered,
-        )
+        try:
+            swept = await sweep(http)
+        except Exception:
+            # The companies are scraped and recorded; a sweep that fails must not turn
+            # that into a failed run. Tomorrow's run sweeps again.
+            logger.exception("expiry sweep failed")
+        else:
+            logger.info(
+                "expiry sweep: %d checked, %d expired, %d unanswered",
+                swept.checked,
+                swept.expired,
+                swept.unanswered,
+            )
         return results

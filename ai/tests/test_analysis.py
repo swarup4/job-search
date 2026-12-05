@@ -64,7 +64,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     client = FakeClient()
     monkeypatch.setattr(analysis, "client", client)
 
-    async def ensure_brief(description: dict[str, Any], job: dict[str, Any]) -> matching.Brief:
+    async def ensure_brief(description: dict[str, Any]) -> matching.Brief:
         client.briefs_read += 1
         return matching.Brief(
             requirements=[
@@ -111,6 +111,14 @@ def test_only_what_the_posting_says_is_kept() -> None:
     assert kept.salary is None
     assert kept.jobType is None
     assert kept.workMode == "hybrid"
+
+
+def test_a_fragment_of_another_number_is_not_a_detail() -> None:
+    """ "5" sits inside "50" and "10" inside "6-10": too short to prove anything."""
+    text = "A team of 50 engineers. 6-10 years of experience."
+    kept = verify_details(JobDetails(experience="5", salary="10"), text)
+    assert (kept.experience, kept.salary) == (None, None)
+    assert verify_details(JobDetails(experience="0 years"), text).experience is None
 
 
 def test_a_work_mode_needs_a_word_that_says_so() -> None:
@@ -206,7 +214,7 @@ async def test_one_failing_step_spares_the_others(
     """The brief cannot be read: the stack step fails, the details step says why it
     wrote nothing, and the match still runs — it reads the posting itself."""
 
-    async def down(description: dict[str, Any], job: dict[str, Any]) -> matching.Brief:
+    async def down(description: dict[str, Any]) -> matching.Brief:
         raise RuntimeError("model unavailable")
 
     monkeypatch.setattr(matching, "ensure_brief", down)
@@ -444,3 +452,25 @@ async def test_a_captured_job_fills_only_what_it_lacks(fake: FakeClient) -> None
     assert outcome.steps["techStack"].note == "already read"
     assert outcome.steps["details"].note == "filled workMode"
     assert outcome.steps["match"].ok
+
+
+async def test_two_scorings_of_one_job_share_one_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    release = asyncio.Event()
+
+    async def slow(job_id: str, brief: Any = None) -> dict[str, Any]:
+        calls.append(job_id)
+        await release.wait()
+        return {"jobId": job_id, "score": 70}
+
+    monkeypatch.setattr(matching, "_rectify", slow)
+    first = asyncio.create_task(matching.rectify("j1"))
+    second = asyncio.create_task(matching.rectify("j1"))
+    other = asyncio.create_task(matching.rectify("j2"))
+    await asyncio.sleep(0)
+    release.set()
+
+    assert await first == await second == {"jobId": "j1", "score": 70}
+    assert (await other)["jobId"] == "j2"
+    assert calls == ["j1", "j2"]
+    assert matching._in_flight == {}

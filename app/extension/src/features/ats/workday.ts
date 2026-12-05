@@ -1,4 +1,4 @@
-import { firstFileInput, type AtsAdapter } from "@/features/ats/types";
+import { firstFileInput, onDomain, type AtsAdapter } from "@/features/ats/types";
 
 /**
  * Workday names every control with `data-automation-id`, which makes it the most
@@ -7,9 +7,10 @@ import { firstFileInput, type AtsAdapter } from "@/features/ats/types";
  */
 export const workday: AtsAdapter = {
     platform: "workday",
+    domains: ["myworkdayjobs.com", "myworkdaysite.com"],
 
     matches(url) {
-        return /myworkdayjobs\.com$|myworkdaysite\.com$/.test(url.hostname);
+        return onDomain(url.hostname, workday.domains);
     },
 
     root(doc) {

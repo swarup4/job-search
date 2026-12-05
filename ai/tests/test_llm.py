@@ -237,3 +237,34 @@ async def test_cached_prompt_tokens_are_counted_when_the_server_reports_them(
 
     assert usage.records[0].cached_tokens == 3200
     assert usage.summary()["cachedTokens"] == 3200
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost:11434/v1",
+        "http://127.0.0.1:8000/v1",
+        "http://[::1]:8000/v1",
+        "http://192.168.1.20:8000/v1",
+        "http://10.0.0.5/v1",
+        "http://vllm:8000/v1",
+        "http://gpu-box.local:8000/v1",
+    ],
+)
+def test_a_local_model_url_is_accepted(url: str) -> None:
+    assert llm.require_local(url, "LLM_BASE_URL") == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://router.huggingface.co/v1",
+        "https://api.openai.com/v1",
+        "http://8.8.8.8/v1",
+        "http://localhost.evil.example/v1",
+        "not a url",
+    ],
+)
+def test_a_model_url_off_this_network_is_refused(url: str) -> None:
+    with pytest.raises(RuntimeError, match="invariant 3"):
+        llm.require_local(url, "LLM_BASE_URL")

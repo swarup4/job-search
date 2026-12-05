@@ -11,6 +11,9 @@ describe("platformFor", () => {
         ["https://examplecorp.wd5.myworkdayjobs.com/x", "workday"],
         ["https://www.linkedin.com/jobs/view/1", "linkedin_easy_apply"],
         ["https://careers.example.com/", "other"],
+        ["https://notlinkedin.com/jobs/view/1", "other"],
+        ["https://evilgreenhouse.io/apply", "other"],
+        ["https://myworkdayjobs.com.evil.example/x", "other"],
         ["not a url", "other"],
         ["", "other"],
     ])("%s → %s", (url, platform) => {

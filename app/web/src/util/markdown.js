@@ -4,8 +4,7 @@ import MarkdownIt from "markdown-it";
  * Job descriptions arrive as markdown converted from a third party's page, and are
  * rendered with dangerouslySetInnerHTML — so raw HTML inside them is escaped rather
  * than passed through (`html: false`), and markdown-it's default link check already
- * refuses `javascript:` and `data:` URLs. The same settings the AI tier renders
- * `htmlString` with, so both paths produce the same markup.
+ * refuses `javascript:` and `data:` URLs.
  */
 const md = new MarkdownIt({ html: false, linkify: true });
 

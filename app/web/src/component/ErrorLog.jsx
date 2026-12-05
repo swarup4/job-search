@@ -23,10 +23,10 @@ export function ErrorLogButton() {
     const [loading, setLoading] = useState(false);
     const [clearing, setClearing] = useState(false);
 
-    const load = useCallback(async () => {
+    const load = useCallback(async (limit) => {
         setLoading(true);
         try {
-            setEntries(await getErrorLog());
+            setEntries(await getErrorLog(limit));
             setLoadError(null);
         } catch (failure) {
             setLoadError(failure instanceof ApiError ? failure.message : "Could not read the error log.");
@@ -35,9 +35,10 @@ export function ErrorLogButton() {
         }
     }, []);
 
-    // Once for the badge; again on every open, since errors land while it is shut.
+    // Once for the badge, which stops at "99+" so needs no more than 100; the full list
+    // again on every open, since errors land while it is shut.
     useEffect(() => {
-        load();
+        load(100);
     }, [load]);
 
     function show() {
@@ -71,7 +72,7 @@ export function ErrorLogButton() {
             >
                 <Bug className="size-[17px] text-muted-foreground" />
                 {count > 0 ? (
-                    <span className="absolute right-1 top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-risk-solid px-1 text-[10px] font-bold text-white">
+                    <span className="absolute right-1 top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-risk-solid px-1 text-[10px] font-bold text-primary-foreground">
                         {count > 99 ? "99+" : count}
                     </span>
                 ) : null}
@@ -89,7 +90,7 @@ export function ErrorLogButton() {
                         {count} {count === 1 ? "entry" : "entries"}
                     </span>
                     <span className="grow" />
-                    <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+                    <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
                         {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
                         Refresh
                     </Button>

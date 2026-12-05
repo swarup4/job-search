@@ -16,7 +16,6 @@ the text the model was shown.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import re
 from typing import Any
@@ -26,6 +25,7 @@ from pydantic import BaseModel, Field
 from agents import matching
 from agents.cleaning import POSTING_CHARS, clean_posting
 from agents.details import JobType, WorkMode
+from agents.evidence import flatten
 from agents.inventory import KIND_RULE
 from agents.matching import (
     AUTHORIZATION_RULE,
@@ -164,7 +164,7 @@ async def parse_description(description_id: str) -> ParseOutcome:
         version=PARSE_VERSION,
     )
 
-    flat = _flatten(page)
+    flat = flatten(page)
     if not posting.isPosting:
         await client.set_description_status(description_id, "discarded")
         return ParseOutcome(
@@ -190,7 +190,7 @@ async def parse_description(description_id: str) -> ParseOutcome:
         "source": "career_page",
         "listingUrl": description.get("url"),
     }
-    if posting.refId and _flatten(posting.refId) in flat:
+    if posting.refId and flatten(posting.refId) in flat:
         payload["refId"] = posting.refId
     # The same checks the brief call applies, so a capture never has to be read twice:
     # quotes verbatim, figures verbatim, and a work mode or job type only when a word
@@ -200,6 +200,19 @@ async def parse_description(description_id: str) -> ParseOutcome:
 
     created = await client.create_job(payload)
     job_id = created["id"]
+    if created.get("duplicate"):
+        linked = await client.get_description_for_job(job_id)
+        if linked is not None and linked["id"] != description_id:
+            # A job holds one description; left raw, this capture would be parsed,
+            # and paid for, on every run.
+            await client.set_description_status(description_id, "discarded")
+            return ParseOutcome(
+                descriptionId=description_id,
+                parsed=False,
+                jobId=job_id,
+                duplicate=True,
+                reason="the job already has a description",
+            )
     await client.link_description(description_id, job_id)
     # Stored on the capture, so scoring this job later starts from the brief instead of
     # sending the page to a model a second time.
@@ -217,37 +230,12 @@ async def parse_description(description_id: str) -> ParseOutcome:
     )
 
 
-async def parse_pending(limit: int = 25) -> list[ParseOutcome]:
-    """Every capture nobody has parsed yet. One failure does not stop the batch."""
-    outcomes: list[ParseOutcome] = []
-    for description in await client.list_raw_descriptions(limit=limit):
-        try:
-            outcomes.append(await parse_description(description["id"]))
-        except Exception as exc:  # a bad page must not end the run
-            logger.exception("parsing description %s failed", description["id"])
-            outcomes.append(
-                ParseOutcome(
-                    descriptionId=description["id"],
-                    parsed=False,
-                    reason=f"{type(exc).__name__}: {exc}",
-                )
-            )
-    return outcomes
-
-
-# --- text checks -------------------------------------------------------------
-
-
-def _flatten(value: str) -> str:
-    return re.sub(r"\s+", " ", value).strip().lower()
-
-
 def _verified(value: str, flat_page: str) -> str | None:
     """The value, if the page really contains it."""
     cleaned = re.sub(r"\s+", " ", value).strip()
     if not cleaned:
         return None
-    return cleaned if _flatten(cleaned) in flat_page else None
+    return cleaned if flatten(cleaned) in flat_page else None
 
 
 def _location(value: str, flat_page: str) -> str:
@@ -257,10 +245,10 @@ def _location(value: str, flat_page: str) -> str:
     cleaned = re.sub(r"\s+", " ", value).strip()
     if not cleaned:
         return ""
-    if _flatten(cleaned) in flat_page:
+    if flatten(cleaned) in flat_page:
         return cleaned
     parts = [part.strip() for part in cleaned.split(",") if part.strip()]
-    return cleaned if any(_flatten(part) in flat_page for part in parts) else ""
+    return cleaned if any(flatten(part) in flat_page for part in parts) else ""
 
 
 def _verified_stack(tokens: list[str], flat_page: str) -> list[str]:
@@ -274,7 +262,7 @@ def _verified_stack(tokens: list[str], flat_page: str) -> list[str]:
     seen: set[str] = set()
     for token in tokens:
         cleaned = token.strip()
-        flat = _flatten(cleaned)
+        flat = flatten(cleaned)
         if not flat or flat in seen:
             continue
         if re.search(rf"(?<![a-z0-9]){re.escape(flat)}(?![a-z0-9])", flat_page):
@@ -283,13 +271,3 @@ def _verified_stack(tokens: list[str], flat_page: str) -> list[str]:
         if len(kept) == MAX_STACK:
             break
     return kept
-
-
-if __name__ == "__main__":
-
-    async def main() -> None:
-        for outcome in await parse_pending():
-            state = f"job {outcome.jobId}" if outcome.parsed else f"skipped — {outcome.reason}"
-            print(f"{outcome.descriptionId}  {state}")
-
-    asyncio.run(main())

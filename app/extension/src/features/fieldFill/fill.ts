@@ -160,6 +160,16 @@ function openOptions(el: HTMLElement): HTMLElement[] {
     return Array.from(doc.querySelectorAll<HTMLElement>(OPTION)).filter(onScreen);
 }
 
+// A <button> with no type, or any type but "button", submits or resets its form —
+// with the `form` attribute, even from outside it.
+const SUBMITTER = "button:not([type='button']), input[type='submit'], input[type='image'], input[type='reset']";
+
+/** Whether clicking `el` could submit: it is, sits inside, or holds a submit control.
+ * The option lookup falls back to the whole page, so this is checked, not assumed. (FR-5.3, NFR-7) */
+function couldSubmit(el: HTMLElement): boolean {
+    return el.closest(SUBMITTER) !== null || el.querySelector(SUBMITTER) !== null;
+}
+
 /**
  * The widget every modern ATS uses instead of `<select>`: an input or button that
  * opens a listbox. It has to be driven the way a person drives it — open, filter,
@@ -190,7 +200,7 @@ async function fillCombobox(el: HTMLElement, value: string): Promise<boolean> {
     }
 
     const option = options[index];
-    if (!option) return false;
+    if (!option || couldSubmit(option)) return false;
 
     option.click();
     // Workday commits on selection; Greenhouse needs the input to settle first.

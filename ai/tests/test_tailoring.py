@@ -199,6 +199,20 @@ def test_invented_words_reports_a_new_tool() -> None:
     ) == ["terraform"]
 
 
+def test_a_rewrite_that_swaps_the_numbers_is_declined() -> None:
+    original = "Cut latency 30% across 5 services"
+    role = {**ROLE, "bullets": [original]}
+    swapped = bullet("Kubernetes", original, "Cut latency 5% across 30 services with Kubernetes")
+    kept = bullet("Kubernetes", original, "Cut latency 30% across 5 services with Kubernetes")
+
+    accepted, declined = review(plan(swapped), ["Kubernetes"], role, GROUPS)
+    assert accepted == []
+    assert "numbers" in declined[0].reason
+
+    accepted, _ = review(plan(kept), ["Kubernetes"], role, GROUPS)
+    assert [item.keyword for item in accepted] == ["Kubernetes"]
+
+
 # --- skill placement ---------------------------------------------------------
 
 
@@ -247,16 +261,27 @@ PILLS_TEX = r"""\skilltag{Python}\ \skilltag{Go}
 
 
 def test_a_skill_lands_next_to_its_group_in_a_grid_template() -> None:
-    tex, changes = apply(GRID_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
+    tex, changes, _ = apply(GRID_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
 
     assert r"AWS, Docker, Kubernetes \\" in tex
     assert changes[0]["previous"] == r"AWS, Docker \\"
 
 
 def test_a_skill_lands_as_a_pill_in_a_pill_template() -> None:
-    tex, _ = apply(PILLS_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
+    tex, _, _ = apply(PILLS_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
 
     assert r"\skilltag{Docker}\ \skilltag{Kubernetes}" in tex
+
+
+def test_a_skill_never_lands_inside_a_longer_word_or_a_sentence() -> None:
+    groups = [{"name": "Data", "items": ["MongoDB", "SQL"]}]
+    tex = "Ran PostgreSQL and SQL migrations on MongoDB.\nMongoDB, SQL \\\\\n"
+
+    out, changes, _ = apply(tex, [skill("Kubernetes", "Data")], groups)
+
+    assert out.splitlines()[0] == "Ran PostgreSQL and SQL migrations on MongoDB."
+    assert r"MongoDB, SQL, Kubernetes \\" in out
+    assert changes[0]["lineNo"] == 2
 
 
 def test_a_rewritten_bullet_replaces_the_line_it_came_from() -> None:
@@ -265,7 +290,7 @@ def test_a_rewritten_bullet_replaces_the_line_it_came_from() -> None:
         "Built the payments service and cut checkout latency by 30%",
         "Built the payments service on Kubernetes and cut checkout latency by 30%",
     )
-    tex, changes = apply(GRID_TEX, [placement], GROUPS)
+    tex, changes, _ = apply(GRID_TEX, [placement], GROUPS)
 
     assert r"\item Built the payments service on Kubernetes and cut checkout latency by 30\%" in tex
     assert "Built the payments service and cut" not in tex
@@ -278,7 +303,7 @@ def test_a_placement_whose_line_is_not_in_the_tex_is_dropped() -> None:
         "A bullet the stored resume does not contain",
         "A bullet the stored resume does not contain, on Kubernetes",
     )
-    tex, changes = apply(GRID_TEX, [placement], GROUPS)
+    tex, changes, _ = apply(GRID_TEX, [placement], GROUPS)
 
     assert tex == GRID_TEX
     assert changes == []
@@ -308,7 +333,7 @@ def test_without_a_current_flag_the_latest_role_is_used() -> None:
 
 
 def test_two_keywords_on_one_line_are_recorded_as_a_single_change() -> None:
-    tex, changes = apply(
+    tex, changes, _ = apply(
         PILLS_TEX, [skill("Kubernetes", "Cloud"), skill("Terraform", "Cloud")], GROUPS
     )
 
@@ -369,7 +394,20 @@ async def test_the_tailored_tex_is_sent_with_the_resume(
     await tailoring.tailor("j1")
 
     assert "AWS, Docker, Kubernetes" in stored[0]["tex"]
+    assert stored[0]["incorporated"] == ["Kubernetes"] and stored[0]["declined"] == []
     assert stored[0]["tex"] == Path(stored[0]["filePath"]).read_text(encoding="utf-8")
+
+
+async def test_a_placement_that_found_no_line_is_recorded_as_declined(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The record is the selection-to-file trace: it must not claim what is not there."""
+    stored = fake_run(monkeypatch, tmp_path, {"tex": "\\section{Experience}\n"})
+
+    await tailoring.tailor("j1")
+
+    assert stored[0]["incorporated"] == []
+    assert stored[0]["declined"] == ["Kubernetes"]
 
 
 async def test_no_default_resume_is_named_rather_than_a_bare_404(

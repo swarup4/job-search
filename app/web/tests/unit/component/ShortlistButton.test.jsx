@@ -16,15 +16,6 @@ describe("ShortlistButton", () => {
         expect(button).toHaveTextContent("Shortlist");
     });
 
-    it("toggles locally without onToggle", async () => {
-        render(<ShortlistButton shortlisted />);
-        const button = screen.getByRole("button", { name: "Remove from shortlist" });
-        expect(button).toHaveTextContent("Shortlisted");
-        await userEvent.click(button);
-        expect(screen.getByRole("button", { name: "Add to shortlist" })).toHaveAttribute("aria-pressed", "false");
-        expect(toast.success).not.toHaveBeenCalled();
-    });
-
     it("saves through onToggle and confirms", async () => {
         const onToggle = vi.fn().mockResolvedValue(undefined);
         render(<ShortlistButton size="sm" onToggle={onToggle} />);
@@ -57,7 +48,7 @@ describe("ShortlistButton", () => {
         render(
             // eslint-disable-next-line jsx-a11y/click-events-have-key-events
             <div onClick={onClick}>
-                <ShortlistButton />
+                <ShortlistButton onToggle={vi.fn().mockResolvedValue(undefined)} />
             </div>
         );
         await userEvent.click(screen.getByRole("button"));

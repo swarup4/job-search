@@ -1,8 +1,8 @@
 """The one LLM client, against an OpenAI-compatible endpoint.
 
 Generation runs locally — Ollama in development, vLLM in production — so no prompt
-and no generated text leaves the machine. Pointing `LLM_BASE_URL` at a hosted
-router is possible, and is a breach of invariant 3 the moment it happens.
+and no generated text leaves the machine. A `*_LLM_BASE_URL` off this machine or its
+network is refused at import by `require_local` (invariant 3).
 
 Every call is schema-constrained: the model is handed a JSON Schema with
 `strict: true` and the reply is validated against the Pydantic model that produced
@@ -16,6 +16,7 @@ counts are added to the run in progress — see `check_budget` and `track_usage`
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 import math
 import os
@@ -71,8 +72,26 @@ REPAIR_TOKENS = math.ceil(REPAIR_ECHO_CHARS / CHARS_PER_TOKEN) + 150
 
 
 def _host(base_url: str) -> str:
-    host = urlparse(base_url).hostname or ""
-    return "huggingface" if "huggingface" in host else host or "unknown"
+    return urlparse(base_url).hostname or "unknown"
+
+
+def require_local(base_url: str, setting: str) -> str:
+    """Invariant 3 at the one place it can be broken: refuses a model URL on another
+    network. Loopback, a private address, a bare name (a compose service) or `.local`
+    pass; anything else would send prompts or profile text off the machine."""
+    host = (urlparse(base_url).hostname or "").lower()
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        local = host == "localhost" or (bool(host) and "." not in host) or host.endswith(".local")
+    else:
+        local = address.is_loopback or address.is_private or address.is_link_local
+    if not local:
+        raise RuntimeError(
+            f"{setting} points at {host or base_url!r}, which is not on this machine or its "
+            "network. Generation and embedding stay local (invariant 3)."
+        )
+    return base_url
 
 
 @dataclass(frozen=True)
@@ -119,8 +138,15 @@ BRIEF = _role("BRIEF")
 # every later comparison inherits its mistakes, so it is the last place to economise.
 INVENTORY = _role("INVENTORY")
 
+for _name, _endpoint in (
+    ("", DEFAULT),
+    ("MATCH_", MATCH),
+    ("BRIEF_", BRIEF),
+    ("INVENTORY_", INVENTORY),
+):
+    require_local(_endpoint.base_url, f"{_name}LLM_BASE_URL")
+
 LLM_HOST = DEFAULT.host
-PROVENANCE = DEFAULT.provenance
 
 
 class GenerationError(RuntimeError):
@@ -456,6 +482,6 @@ if __name__ == "__main__":
                 "We are hiring a Python engineer with Kubernetes experience.",
                 system="Extract the technologies named in the text.",
             )
-        print(PROVENANCE, "->", answer.skills, usage.summary())
+        print(DEFAULT.provenance, "->", answer.skills, usage.summary())
 
     asyncio.run(main())

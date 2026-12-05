@@ -36,10 +36,6 @@ export function updateExperience(entryId, entry) {
     return axiosInstance.put(`/profile/updateExperience/${entryId}`, entry);
 }
 
-export function deleteExperience(entryId) {
-    return axiosInstance.delete(`/profile/deleteExperience/${entryId}`);
-}
-
 // education
 
 export function addEducation(entry) {
@@ -48,10 +44,6 @@ export function addEducation(entry) {
 
 export function updateEducation(entryId, entry) {
     return axiosInstance.put(`/profile/updateEducation/${entryId}`, entry);
-}
-
-export function deleteEducation(entryId) {
-    return axiosInstance.delete(`/profile/deleteEducation/${entryId}`);
 }
 
 // skills — one entry per group
@@ -64,10 +56,6 @@ export function updateSkill(entryId, group) {
     return axiosInstance.put(`/profile/updateSkill/${entryId}`, group);
 }
 
-export function deleteSkill(entryId) {
-    return axiosInstance.delete(`/profile/deleteSkill/${entryId}`);
-}
-
 // certifications
 
 export function addCertification(entry) {
@@ -76,8 +64,4 @@ export function addCertification(entry) {
 
 export function updateCertification(entryId, entry) {
     return axiosInstance.put(`/profile/updateCertification/${entryId}`, entry);
-}
-
-export function deleteCertification(entryId) {
-    return axiosInstance.delete(`/profile/deleteCertification/${entryId}`);
 }

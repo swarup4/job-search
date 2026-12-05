@@ -268,6 +268,25 @@ async def test_the_expiry_sweep_runs_once_on_the_runs_own_fetcher(
     assert all(fetcher is sweeps[0] for fetcher in fetchers)
 
 
+async def test_a_failed_sweep_still_returns_the_runs_results(
+    monkeypatch: pytest.MonkeyPatch, client: RunClient
+) -> None:
+    async def sweep(http: Fetcher) -> Sweep:
+        raise JobPilotApiError(500, "server down")
+
+    async def fetch(
+        source: Any, http: Fetcher, is_stored: Any, filters: Any, limit: Any = None
+    ) -> Harvest:
+        return Harvest(fetched=4)
+
+    monkeypatch.setattr(run, "sweep", sweep)
+    monkeypatch.setitem(run.ADAPTERS, "workday", fetch)
+
+    results = await run.run_all([{"id": "s1", "name": "Co1", "platform": "workday"}], FILTERS)
+
+    assert [name for name, _ in results] == ["Co1"]
+
+
 async def test_a_dead_token_ends_the_whole_run(
     monkeypatch: pytest.MonkeyPatch, client: RunClient, sweeps: list[Fetcher]
 ) -> None:

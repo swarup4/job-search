@@ -167,7 +167,7 @@ function Nav({ active }) {
                                 className={cn(
                                     "grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-[11px] font-semibold",
                                     item.badgeKey === "pending"
-                                        ? "bg-attention-solid text-white"
+                                        ? "bg-attention-solid text-primary-foreground"
                                         : "bg-primary text-primary-foreground"
                                 )}
                             >
@@ -230,7 +230,7 @@ function MobileLinks({ active }) {
                                     className={cn(
                                         "grid h-[18px] min-w-[18px] place-items-center rounded-pill px-1 text-[10.5px] font-semibold",
                                         item.badgeKey === "pending"
-                                            ? "bg-attention-solid text-white"
+                                            ? "bg-attention-solid text-primary-foreground"
                                             : "bg-primary text-primary-foreground"
                                     )}
                                 >

@@ -81,6 +81,36 @@ async def test_a_bullet_carrying_a_ticked_keyword_is_never_offered(api: Api) -> 
     assert not any("LangGraph" in row["text"] for row in offered)
 
 
+@pytest.mark.parametrize(
+    ("line", "text"),
+    [
+        (r"  \item Wrote \textbf{C\#} services", "Wrote C# services"),
+        (r"  \item Led R\&D on scikit\_learn models", "Led R&D on scikit_learn models"),
+        (r"  \item Cut costs by 30\% and \$2M", "Cut costs by 30% and $2M"),
+    ],
+)
+def test_escaped_characters_read_as_written(line: str, text: str) -> None:
+    assert cuts.plain(line) == text
+
+
+async def test_a_bullet_with_a_ticked_escaped_keyword_is_never_offered(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sharp = r"  \item Wrote C\# services for billing"
+    monkeypatch.setattr(cuts.jobpilot_api, "get_resume", _resume_with(sharp, ["C#"]))
+
+    offered = await suggest_cuts("j1")
+
+    assert offered and sharp not in [row["line"] for row in offered]
+
+
+def _resume_with(line: str, ticked: list[str]):
+    async def get_resume(job_id: str) -> dict[str, Any]:
+        return {"tex": TEX.replace(LEAGUE, line), "incorporated": ticked}
+
+    return get_resume
+
+
 async def test_applying_cuts_removes_only_those_lines(api: Api) -> None:
     await apply_cuts("j1", [LEAGUE, INTERNS])
 

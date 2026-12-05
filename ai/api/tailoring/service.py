@@ -18,6 +18,7 @@ from api.usage import store_usage
 from config.errors import BadGateway, Conflict, Invalid, Unauthorized, Upstream
 from config.llm import GenerationError, track_usage
 from mcp_servers.jobpilot_api.client import JobPilotApiError
+from rag import EmbeddingError
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,8 @@ async def suggest_cuts(job_id: str) -> list[dict[str, Any]]:
         if error.status == 401:
             raise Unauthorized(EXPIRED) from error
         raise Upstream(error.status, error.detail) from error
+    except EmbeddingError as error:
+        raise BadGateway(str(error)) from error
     except httpx.HTTPError as error:
         raise BadGateway(
             f"could not reach the embedding model or the API server: {error}"

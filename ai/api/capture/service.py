@@ -36,7 +36,8 @@ async def process_capture(description_id: str) -> CaptureResult:
                 # A failed parse still spent its tokens.
                 await store_usage("capture", None, usage)
         logger.info("capture %s: tokens %s", description_id, usage.summary())
-        if not outcome.parsed or outcome.jobId is None:
+        # A capture of a job that already has its description still names the job.
+        if outcome.jobId is None:
             return CaptureResult(parsed=False, reason=outcome.reason)
         job = await client.get_job(outcome.jobId)
     except JobPilotApiError as error:

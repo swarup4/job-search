@@ -19,15 +19,14 @@ does not depend on this process behaving. (FR-4.2, NFR-8)
 
 from __future__ import annotations
 
-import asyncio
 import re
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from agents.evidence import flatten
 from config.llm import UNTRUSTED_RULE, as_document, generate
 from config.paths import TAILORED_DIR
 from mcp_servers import jobpilot_api
@@ -138,7 +137,9 @@ async def tailor(job_id: str) -> dict[str, Any]:
     plan = await plan_placements(selected, role, groups)
 
     accepted, declined = review(plan, selected, role, groups)
-    tex, changes = apply(base["tex"], accepted, groups)
+    tex, changes, placed = apply(base["tex"], accepted, groups)
+    # A placement whose line was not found is not in the file, so it is not incorporated.
+    dropped = [item.keyword for item in accepted if item.keyword not in placed]
 
     path = _write(job_id, tex)
     return await jobpilot_api.store_resume(
@@ -146,8 +147,8 @@ async def tailor(job_id: str) -> dict[str, Any]:
             "jobId": job_id,
             "filePath": str(path),
             "tex": tex,
-            "incorporated": [item.keyword for item in accepted],
-            "declined": [item.label for item in declined],
+            "incorporated": placed,
+            "declined": [item.label for item in declined] + dropped,
             "changes": changes,
             "promptVersion": TAILOR_VERSION,
         }
@@ -219,16 +220,16 @@ def review(
     groups: list[dict[str, Any]],
 ) -> tuple[list[Placement], list[Declined]]:
     """Keep the placements that survive scrutiny; say why the others did not."""
-    allowed = {_flat(label): label for label in selected}
-    group_names = {_flat(group.get("name", "")) for group in groups}
-    bullets = {_flat(bullet): bullet for bullet in role.get("bullets", [])}
+    allowed = {flatten(label): label for label in selected}
+    group_names = {flatten(group.get("name", "")) for group in groups}
+    bullets = {flatten(bullet): bullet for bullet in role.get("bullets", [])}
 
     accepted: list[Placement] = []
     placed: set[str] = set()
     reasons: dict[str, str] = {}
 
     for placement in plan.placements:
-        label = allowed.get(_flat(placement.keyword))
+        label = allowed.get(flatten(placement.keyword))
         if label is None:
             # Not a refusal to record against a keyword — the model named something
             # the user never ticked, and it simply does not go in.
@@ -247,7 +248,7 @@ def review(
                 keyword=label,
                 kind=placement.kind,
                 group=placement.group.strip(),
-                bullet=bullets.get(_flat(placement.bullet), ""),
+                bullet=bullets.get(flatten(placement.bullet), ""),
                 rewritten=placement.rewritten.strip(),
             )
         )
@@ -267,24 +268,34 @@ def _fault(
     bullets: dict[str, str],
 ) -> str | None:
     if placement.kind == "skill":
-        if _flat(placement.group) not in group_names:
+        if flatten(placement.group) not in group_names:
             return f"'{placement.group}' is not one of the resume's skill groups"
         return None
 
-    original = bullets.get(_flat(placement.bullet))
+    original = bullets.get(flatten(placement.bullet))
     if original is None:
         return "the bullet it rewrites is not one of the current role's bullets"
 
     rewritten = placement.rewritten.strip()
     if not rewritten:
         return "no rewritten bullet was given"
-    if _flat(label) not in _flat(rewritten):
+    if flatten(label) not in flatten(rewritten):
         return "the rewritten bullet does not contain the keyword"
 
     invented = invented_words(original, rewritten, label)
     if invented:
         return "the rewrite adds wording the resume does not support: " + ", ".join(invented)
+    # Every word may be the original's and the claim still change: "30% across 5
+    # services" swapped to "5% across 30 services".
+    if _numbers(rewritten, label) != _numbers(original, label):
+        return "the rewrite changes, drops or reorders the bullet's numbers"
     return None
+
+
+def _numbers(text: str, keyword: str) -> list[str]:
+    """The text's numbers in order, leaving out any the keyword brings (S3, EC2)."""
+    own = _words(keyword)
+    return [word for word in _word_list(text) if any(c.isdigit() for c in word) and word not in own]
 
 
 def invented_words(original: str, rewritten: str, keyword: str) -> list[str]:
@@ -307,8 +318,9 @@ def invented_words(original: str, rewritten: str, keyword: str) -> list[str]:
 
 def apply(
     tex: str, accepted: list[Placement], groups: list[dict[str, Any]]
-) -> tuple[str, list[dict[str, Any]]]:
-    """Fold the accepted placements into the stored `.tex`, line by line.
+) -> tuple[str, list[dict[str, Any]], list[str]]:
+    """Fold the accepted placements into the stored `.tex`, line by line. Returns the
+    file, its changed lines, and the keywords actually placed.
 
     A placement whose line cannot be found is dropped rather than guessed at — the
     base resume has moved on since it was rendered, and inventing a place to put the
@@ -319,10 +331,11 @@ def apply(
     # row. The diff screen should show that line changing once, from what it was to
     # what it ends up as, not once per keyword.
     edits: dict[int, dict[str, Any]] = {}
-    by_group = {_flat(group.get("name", "")): group.get("items", []) for group in groups}
+    by_group = {flatten(group.get("name", "")): group.get("items", []) for group in groups}
     # Each skill is inserted after the previous one, so a group gains them in the
     # order the user ticked them rather than in reverse.
     anchors: dict[str, str] = {}
+    placed: list[str] = []
 
     for placement in accepted:
         if placement.kind == "bullet":
@@ -332,9 +345,10 @@ def apply(
             previous = lines[index]
             lines[index] = previous.replace(_tex(placement.bullet), _tex(placement.rewritten))
         else:
-            group = _flat(placement.group)
-            anchor = anchors.get(group) or _last_item(by_group.get(group, []))
-            index = _line_with(lines, _tex(anchor)) if anchor else None
+            group = flatten(placement.group)
+            items = by_group.get(group, [])
+            anchor = anchors.get(group) or _last_item(items)
+            index = _skills_line(lines, [_tex(item) for item in items]) if anchor else None
             if index is None:
                 continue
             previous = lines[index]
@@ -343,9 +357,10 @@ def apply(
 
         edit = edits.setdefault(index, {"lineNo": index + 1, "previous": previous})
         edit["text"] = lines[index]
+        placed.append(placement.keyword)
 
     changes = [edits[index] for index in sorted(edits)]
-    return "\n".join(lines) + ("\n" if tex.endswith("\n") else ""), changes
+    return "\n".join(lines) + ("\n" if tex.endswith("\n") else ""), changes, placed
 
 
 def _add_skill(line: str, anchor: str, addition: str) -> str:
@@ -355,7 +370,23 @@ def _add_skill(line: str, anchor: str, addition: str) -> str:
         return line.replace(
             rf"\skilltag{{{anchor}}}", rf"\skilltag{{{anchor}}}\ \skilltag{{{addition}}}", 1
         )
-    return line.replace(anchor, f"{anchor}, {addition}", 1)
+    return _entry(anchor).sub(lambda _: f"{anchor}, {addition}", line, count=1)
+
+
+def _entry(item: str) -> re.Pattern[str]:
+    """`item` as a whole list entry: not part of a longer word, and followed by what
+    ends an entry in a skills row — so "SQL" never matches inside "PostgreSQL" or a
+    summary sentence."""
+    return re.compile(rf"(?<!\w){re.escape(item)}(?=\s*(?:,|&|\\\\|\}}|$))")
+
+
+def _skills_line(lines: list[str], items: list[str]) -> int | None:
+    """The group's own row: the first line holding every one of its items as an entry."""
+    patterns = [_entry(item) for item in items]
+    for index, line in enumerate(lines):
+        if all(pattern.search(line) for pattern in patterns):
+            return index
+    return None
 
 
 def _line_with(lines: list[str], needle: str) -> int | None:
@@ -422,28 +453,9 @@ def _tex(value: str) -> str:
     return _SPECIAL_RE.sub(lambda match: _SPECIALS[match.group()], value)
 
 
-def _flat(value: str) -> str:
-    return re.sub(r"\s+", " ", value).strip().lower()
-
-
 def _word_list(value: str) -> list[str]:
     return _WORD_RE.findall(value.lower())
 
 
 def _words(value: str) -> set[str]:
     return set(_word_list(value))
-
-
-if __name__ == "__main__":
-
-    async def main() -> None:
-        job_id = sys.argv[1] if len(sys.argv) > 1 else ""
-        if not job_id:
-            print("usage: python agents/tailoring.py <job_id>")
-            return
-        resume = await tailor(job_id)
-        print(f"v{resume['version']} -> {resume['filePath']}")
-        print("incorporated:", resume["incorporated"])
-        print("declined:    ", resume["declined"])
-
-    asyncio.run(main())

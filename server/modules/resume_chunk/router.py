@@ -3,7 +3,6 @@ from fastapi import APIRouter
 from modules.account import CurrentUser
 from modules.resume_chunk import service
 from modules.resume_chunk.models import (
-    ChunkMatch,
     EmbeddingBatch,
     EmbeddingsStored,
     IndexStats,
@@ -11,7 +10,6 @@ from modules.resume_chunk.models import (
     ResumeChunkRead,
     SearchManyQuery,
     SearchManyResult,
-    SearchQuery,
 )
 
 # Every route is scoped to the caller by the token, as in the profile module: a chunk
@@ -39,15 +37,10 @@ async def store_embeddings(payload: EmbeddingBatch, user_id: CurrentUser) -> Emb
     return EmbeddingsStored(stored=await service.store_embeddings(user_id, payload))
 
 
-@router.post("/search", response_model=list[ChunkMatch])
-async def search(payload: SearchQuery, user_id: CurrentUser) -> list[ChunkMatch]:
-    """Nearest chunks to an already-embedded query, by exact cosine."""
-    return await service.search(user_id, payload.vector, payload.limit, payload.model)
-
-
 @router.post("/search-many", response_model=SearchManyResult)
 async def search_many(payload: SearchManyQuery, user_id: CurrentUser) -> SearchManyResult:
-    """`search` for several vectors at once: one list of hits per vector."""
+    """The nearest chunks to each already-embedded vector, by exact cosine: one list
+    of hits per vector."""
     return SearchManyResult(
         results=await service.search_many(user_id, payload.vectors, payload.limit, payload.model)
     )

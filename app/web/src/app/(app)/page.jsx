@@ -108,7 +108,7 @@ function ReviewGate() {
     return (
         <Panel className="mt-5 overflow-hidden">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3 bg-attention px-5 py-4">
-                <div className="grid size-11 shrink-0 place-items-center rounded-md bg-attention-solid text-white">
+                <div className="grid size-11 shrink-0 place-items-center rounded-md bg-attention-solid text-primary-foreground">
                     <span className="text-[18px] font-bold">{total}</span>
                 </div>
                 <div className="min-w-0">

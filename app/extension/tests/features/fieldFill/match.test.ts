@@ -16,7 +16,6 @@ function field(label: string): ScannedField {
         key: normalize(label),
         selector: "#x",
         options: [],
-        required: false,
         prefilled: false,
     };
 }
@@ -45,6 +44,11 @@ describe("canonicalKey", () => {
         ["Total years of experience", "yearsExperience"],
         ["Will you now or in the future require visa sponsorship?", "sponsorship"],
         ["Are you legally authorized to work in this country?", "workAuthorization"],
+        ["Are you legally authorized to work in the US without visa sponsorship?", "workAuthorization"],
+        ["Do you require sponsorship for work authorization?", "sponsorship"],
+        ["How many years of experience do you have?", "yearsExperience"],
+        ["Years of relevant work experience", "yearsExperience"],
+        ["When are you available to start?", "startDate"],
         ["Are you willing to relocate?", "relocate"],
         ["How did you hear about us?", "howHeard"],
         ["Were you referred by an employee?", "referral"],
@@ -62,8 +66,14 @@ describe("canonicalKey", () => {
         expect(canonicalKey(normalize(label))).toBe(key);
     });
 
-    it("returns null for a question it does not know", () => {
-        expect(canonicalKey(normalize("Describe a time you failed"))).toBeNull();
+    it.each([
+        "Describe a time you failed",
+        "Years of experience with Kubernetes",
+        "Years of Kubernetes experience",
+        "How many years of experience do you have in React?",
+        "Are you available on-site 3 days a week?",
+    ])("returns null for a question it does not know: %s", (label) => {
+        expect(canonicalKey(normalize(label))).toBeNull();
     });
 });
 

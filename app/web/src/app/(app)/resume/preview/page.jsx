@@ -10,7 +10,7 @@ export default function Page() {
         <>
             <PageHeader
                 title="Your resume"
-                subtitle="The document every tailored version starts from. Regenerate it after editing My details, or ask the model to rectify it."
+                subtitle="The document every tailored version starts from. Regenerate it after editing My details."
             />
 
             <ResumeReview />

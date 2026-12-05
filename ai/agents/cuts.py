@@ -22,13 +22,15 @@ from agents.evidence import flatten, occurrences
 from agents.tailoring import TAILOR_VERSION
 from config.paths import TAILORED_DIR
 from mcp_servers import jobpilot_api
-from rag.embeddings import Embeddings, cosine
+from rag import Embeddings, cosine
 
 MAX_SUGGESTIONS = 8
 
 _ITEM = re.compile(r"^\s*\\item\b\s*(.*)$")
 _COMMAND_WITH_ARG = re.compile(r"\\[a-zA-Z]+\*?\{([^{}]*)\}")
 _COMMAND = re.compile(r"\\[a-zA-Z]+\*?")
+# What `_tex` escapes: `C\#`, `R\&D` and `scikit\_learn` must read as the ticked keyword.
+_ESCAPED = re.compile(r"\\([#&_$%{}])")
 
 
 class CutRefused(ValueError):
@@ -38,10 +40,10 @@ class CutRefused(ValueError):
 def plain(line: str) -> str:
     """A bullet's words without its LaTeX: `\\textbf{RAG}` reads as "RAG"."""
     found = _ITEM.match(line)
-    text = found[1] if found else line
+    text = _ESCAPED.sub(r"\1", found[1] if found else line)
     for _ in range(3):  # nested commands, innermost first
         text = _COMMAND_WITH_ARG.sub(r"\1", text)
-    text = _COMMAND.sub("", text).replace("{", "").replace("}", "").replace("\\%", "%")
+    text = _COMMAND.sub("", text).replace("{", "").replace("}", "")
     return " ".join(text.split())
 
 

@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
     getProfile: vi.fn(),
     getApplicant: vi.fn(),
     getAnswerBank: vi.fn(),
+    saveAnswers: vi.fn(),
     listStaged: vi.fn(),
     getJob: vi.fn(),
     recordFill: vi.fn(),
@@ -174,7 +175,7 @@ describe("fillTab", () => {
         expect(result).toMatchObject({ platform: "greenhouse", scanned: 2, resumeAttached: true, blocked: null });
         expect(result.filled).toEqual([FILLED]);
 
-        const pendingAnswer = { question: "Why us?", answer: null, answeredByUser: false };
+        const pendingAnswer = { selector: "#why", question: "Why us?", answer: null, answeredByUser: false };
         expect(api.recordFill).toHaveBeenCalledWith("app-1", [FILLED], [pendingAnswer]);
         expect(fakeChrome().action.setBadgeText).toHaveBeenCalledWith({ tabId: 3, text: "1" });
         expect(fakeChrome().storage.session.data.get("fill:3")).toEqual({
@@ -224,20 +225,6 @@ describe("fillTab", () => {
 describe("answers and submission", () => {
     const sender = { tab: { id: 4 } } as chrome.runtime.MessageSender;
 
-    it("answerTab merges answers into stored state and records them", async () => {
-        fakeChrome().storage.session.data.set("fill:4", {
-            applicationId: "app-1",
-            filled: [FILLED],
-            answered: [{ question: "Why us?", answer: null, answeredByUser: false }],
-        });
-        const answered = { question: "Why us?", answer: "Mission", answeredByUser: true };
-        framesReply({ 0: { ok: true, value: frame({ answered: [answered] }) } });
-
-        await ask({ type: "answerTab", tabId: 4, applicationId: "app-1", answers: [] });
-        expect(api.recordFill).toHaveBeenCalledWith("app-1", [FILLED], [answered]);
-        expect(fakeChrome().action.setBadgeText).toHaveBeenCalledWith({ tabId: 4, text: "2" });
-    });
-
     it("recordAnswers from the panel uses the sender tab's application", async () => {
         fakeChrome().storage.session.data.set("fill:4", { applicationId: "app-1", filled: [], answered: [] });
         const answered = [{ question: "Q", answer: "A", answeredByUser: true }];
@@ -245,8 +232,41 @@ describe("answers and submission", () => {
         expect(api.recordFill).toHaveBeenCalledWith("app-1", [], answered);
     });
 
+    it.each([
+        { type: "signIn", email: "a@example.com", password: "pw" },
+        { type: "confirmSubmitted", applicationId: "app-1" },
+        { type: "fillTab", tabId: 4, applicationId: null },
+    ])("refuses $type from a page's content script", async (request) => {
+        const reply = await ask(request, sender);
+        expect(reply).toEqual({ ok: false, error: `Not allowed from here: ${request.type}` });
+        expect(api.login).not.toHaveBeenCalled();
+        expect(api.setStatus).not.toHaveBeenCalled();
+    });
+
+    it("recordAnswers keeps two fields that ask the same question apart", async () => {
+        const first = { selector: "#start-1", question: "Start date", answer: null, answeredByUser: false };
+        const second = { selector: "#start-2", question: "Start date", answer: null, answeredByUser: false };
+        fakeChrome().storage.session.data.set("fill:4", { applicationId: "app-1", filled: [], answered: [first, second] });
+
+        const typed = { ...second, answer: "June", answeredByUser: true };
+        await ask({ type: "recordAnswers", answered: [typed] }, sender);
+
+        expect(api.recordFill).toHaveBeenCalledWith("app-1", [], [first, typed]);
+    });
+
     it("recordAnswers is a no-op for an untracked tab", async () => {
         await ask({ type: "recordAnswers", answered: [] }, sender);
+        expect(api.recordFill).not.toHaveBeenCalled();
+        expect(api.saveAnswers).not.toHaveBeenCalled();
+    });
+
+    it("recordAnswers keeps the user's own answers in the bank, tracked or not", async () => {
+        const answered = [
+            { question: "Why us?", answer: "Mission", answeredByUser: true },
+            { question: "Visa?", answer: null, answeredByUser: false },
+        ];
+        await ask({ type: "recordAnswers", answered }, sender);
+        expect(api.saveAnswers).toHaveBeenCalledWith([{ question: "Why us?", answer: "Mission" }]);
         expect(api.recordFill).not.toHaveBeenCalled();
     });
 

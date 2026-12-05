@@ -48,7 +48,7 @@ export default function Page() {
   );
 
   const enrichment = useEnrichment({
-    onEvent: (event) => {
+    onEvent: (event, { replay }) => {
       switch (event.type) {
         case "queued":
           for (const id of event.jobIds) mark(id, { phase: "queued" });
@@ -63,7 +63,8 @@ export default function Page() {
           if (event.skipped) mark(event.jobId, { phase: "skipped" });
           else if (hadProblem(event)) mark(event.jobId, { phase: "failed", error: problemOf(event) });
           else mark(event.jobId, { phase: "done" });
-          if (!event.error) refresh(event.jobId);
+          // A joined run replays every job it has done; one fetch each would be a burst.
+          if (!event.error && !replay) refresh(event.jobId);
           break;
         default:
           break;

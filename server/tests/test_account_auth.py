@@ -50,6 +50,19 @@ async def test_login_needs_no_token(client: AsyncClient) -> None:
     assert response.status_code == 200, response.text
 
 
+async def test_the_email_is_matched_whatever_its_case(signed_in: AsyncClient) -> None:
+    response = await signed_in.post(
+        "/account/login", json={**CREDENTIALS, "email": "Test@Example.com"}
+    )
+    assert response.status_code == 200, response.text
+
+    again = await signed_in.post(
+        "/account/signup",
+        json={"name": "Twin", "email": "TEST@example.com", "password": "correct-horse"},
+    )
+    assert again.status_code == 409, again.text
+
+
 async def test_a_wrong_password_and_an_unknown_email_look_the_same(
     signed_in: AsyncClient,
 ) -> None:

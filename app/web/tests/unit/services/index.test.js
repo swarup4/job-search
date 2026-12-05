@@ -17,12 +17,12 @@ describe("services public interface", () => {
             "getTemplatePreview", "listTemplates", "renderTemplate", "getBoard", "getBoardColumn", "getShortlist",
             "getSubmittedRecord", "getTracker", "setApplicationStatus", "setShortlisted", "shortlistJob",
             "unshortlistJob", "getIndexStats", "reindexProfile", "addCertification", "addEducation", "addExperience",
-            "addSkill", "createProfile", "deleteCertification", "deleteEducation", "deleteExperience", "deleteSkill",
+            "addSkill", "createProfile",
             "getProfile", "updateCertification", "updateEducation", "updateExperience", "updateProfile", "updateSkill",
             "getStatus", "getTierSettings", "listCareerSources", "updateCareerSource", "getPreferences",
             "savePreferences", "createApiToken", "listApiTokens", "revokeApiToken", "getInsights", "getSkillGaps",
             "buildInterviewPrep", "getInterviewPrep", "followRun", "startRun", "stopRun", "applyCuts", "suggestCuts",
-            "tailorResume", "clearErrorLog", "getErrorLog",
+            "tailorResume", "clearErrorLog", "getErrorLog", "login", "signup", "updateAccount",
         ];
         for (const name of calls) expect(typeof services[name], name).toBe("function");
     });

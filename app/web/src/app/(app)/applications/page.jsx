@@ -14,7 +14,7 @@ import { Tooltip } from "@/component/ui/tooltip";
 import { ApiError, getTracker, unshortlistJob } from "@/services";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { ROUTES } from "@/routes";
-import { cn } from "@/util/helper";
+import { ago, cn } from "@/util/helper";
 
 const ATS = {
     workday: "Workday",
@@ -359,10 +359,9 @@ function OpenAndAutofill({ url }) {
     );
 }
 
-/** Sent beats due; a due date today or past is the one to act on, so it is the one highlighted. */
+/** A due date today or past is the one to act on, so it is the one highlighted. */
 function FollowUp({ row }) {
     if (CLOSED.has(row.status)) return <span className="text-muted-foreground">—</span>;
-    if (row.followUpSentAt) return <span className="text-muted-foreground">Sent {ago(row.followUpSentAt)}</span>;
     if (!row.followUpDueAt) return <span className="text-muted-foreground">—</span>;
 
     const days = Math.ceil((new Date(row.followUpDueAt).getTime() - Date.now()) / 86_400_000);
@@ -390,11 +389,3 @@ function fileName(path) {
     return path ? path.split("/").pop() : null;
 }
 
-function ago(timestamp) {
-    if (!timestamp) return "recently";
-    const minutes = Math.round((Date.now() - new Date(timestamp).getTime()) / 60000);
-    if (minutes < 60) return minutes < 1 ? "just now" : `${minutes}m ago`;
-    if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
-    if (minutes < 60 * 24 * 30) return `${Math.round(minutes / (60 * 24))}d ago`;
-    return new Date(timestamp).toLocaleDateString(undefined, { dateStyle: "medium" });
-}

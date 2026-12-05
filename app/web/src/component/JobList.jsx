@@ -9,25 +9,11 @@ import { Panel } from "@/component/ui/panel";
 import { Tooltip } from "@/component/ui/tooltip";
 import { buttonVariants } from "@/component/ui/button";
 import { ROUTES } from "@/routes";
+import { JOB_TYPE_LABEL, SOURCE_LABEL, WORK_MODE_LABEL, ago } from "@/util/helper";
 
-const SOURCE_LABEL = {
-  career_page: "Career page",
-  linkedin: "LinkedIn",
-  indeed: "Indeed",
-  naukri: "Naukri",
-  serpapi: "Google",
-};
-const JOB_TYPE_LABEL = {
-  full_time: "Full time",
-  contract: "Contract",
-  part_time: "Part time",
-  internship: "Internship",
-};
-const WORK_MODE_LABEL = { on_site: "On-site", hybrid: "Hybrid", remote: "Remote" };
 
 /**
- * `onShortlist(job, next)`, if given, saves the bookmark; without it the bookmark is
- * local only, as on the screens still on fixtures. A job with `scored: false` shows no
+ * `onShortlist(job, next)` saves the bookmark. A job with `scored: false` shows no
  * match ring and no Review link — there is nothing to review yet.
  */
 export function JobList({ jobs, view = "list", from, onShortlist }) {
@@ -98,7 +84,7 @@ function ListRow({ job, from, onShortlist }) {
             <ShortlistButton
               shortlisted={job.shortlisted}
               size="sm"
-              onToggle={onShortlist ? (next) => onShortlist(job, next) : undefined}
+              onToggle={(next) => onShortlist(job, next)}
             />
             {job.scored === false || job.gate ? null : (
               <Link
@@ -183,7 +169,7 @@ function GridCard({ job, from, onShortlist }) {
         <ShortlistButton
           shortlisted={job.shortlisted}
           size="sm"
-          onToggle={onShortlist ? (next) => onShortlist(job, next) : undefined}
+          onToggle={(next) => onShortlist(job, next)}
         />
         {job.scored === false || job.gate ? null : (
           <Link
@@ -220,7 +206,7 @@ export function toListItem(job, summary, { shortlisted = false } = {}) {
     role: job.title,
     company: job.company,
     location: job.location,
-    posted: ago(job.postedAt ?? job.discoveredAt),
+    posted: ago(job.postedAt ?? job.discoveredAt) ?? "recently",
     source: SOURCE_LABEL[job.source] ?? job.source,
     type: JOB_TYPE_LABEL[job.jobType] ?? null,
     mode: WORK_MODE_LABEL[job.workMode] ?? null,
@@ -238,11 +224,3 @@ export function toListItem(job, summary, { shortlisted = false } = {}) {
   };
 }
 
-function ago(timestamp) {
-  if (!timestamp) return "recently";
-  const minutes = Math.round((Date.now() - new Date(timestamp).getTime()) / 60000);
-  if (minutes < 60) return minutes < 1 ? "just now" : `${minutes}m ago`;
-  if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
-  if (minutes < 60 * 24 * 30) return `${Math.round(minutes / (60 * 24))}d ago`;
-  return new Date(timestamp).toLocaleDateString(undefined, { dateStyle: "medium" });
-}

@@ -235,7 +235,6 @@ erDiagram
         ObjectId matchId FK
         string   filePath "ai/output/tailored/{job}-{ts}.tex"
         string   tex "the whole file"
-        string   templatePath
         array    incorporated
         array    declined
         array    changes "embedded LineChange: lineNo, text, previous"
@@ -262,7 +261,6 @@ erDiagram
         datetime lastActivityAt
         string   lastActivityNote
         datetime followUpDueAt "submittedAt + 5 days"
-        datetime followUpSentAt
     }
 
     BASE_RESUMES {
@@ -445,7 +443,7 @@ The two vector indexes are created at startup by `server/config/database.py`, on
 | Resume | `templates`, `base_resumes` | `base_resumes` |
 | Settings | `preferences`, `career_sources` | `preferences`, `career_sources.enabled` |
 | Header and sidebar badges | `GET /status`: `applications`, `jobs`, `matches`, `career_sources`, `resume_chunks`, `base_resumes` | — |
-| Extension: fill | `profile` (aggregate), `applicant_profile`, `answer_bank`, staged `applications`, `jobs`, `base_resumes` (PDF) | `applications.fieldsFilled` / `.screeningAnswers`; `status = applied` on your confirmation |
+| Extension: fill | `profile` (aggregate), `applicant_profile`, `answer_bank`, staged `applications`, `jobs`, `base_resumes` (PDF) | `applications.fieldsFilled` / `.screeningAnswers`; `answer_bank` from your panel answers; `status = applied` on your confirmation |
 | Extension: capture | — | `job_descriptions`, then `jobs` through the ai tier |
 
 The ai tier writes `jobs`, `job_descriptions`, `matches`, `skill_inventories`,
@@ -461,7 +459,6 @@ API.
 | `matches` | `jobId` is unique on its own, but jobs are shared. A second account scoring the same job gets a duplicate-key error (500). | make the index `(userId, jobId)` unique |
 | `resumes` | `(jobId, version)` is unique without `userId`, so two accounts tailoring one job collide on version 1 | make it `(userId, jobId, version)` unique |
 | `job_descriptions` | every JD is embedded through Voyage and indexed, but nothing queries `jd_embedding_index` | query it, or stop embedding JDs |
-| `applications` | `followUpSentAt` is never written; the tracking agent is not built | lands with the tracking agent |
 
 ---
 

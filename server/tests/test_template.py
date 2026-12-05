@@ -339,3 +339,11 @@ async def test_render_of_an_unknown_template_is_a_404(signed_in: AsyncClient, ro
 @pytest.mark.parametrize("route", ["render", "download"])
 async def test_render_needs_a_token(client: AsyncClient, route: str) -> None:
     assert (await client.get(f"/template/{route}/{PydanticObjectId()}")).status_code == 401
+
+
+def test_a_link_cannot_break_out_of_href() -> None:
+    from modules.template.latex import _href
+
+    assert _href("example.com/a b#top?q=100%{x}\\", "site") == (
+        r"\href{https://example.com/a\%20b\#top?q=100\%\%7Bx\%7D\%5C}{site}"
+    )
