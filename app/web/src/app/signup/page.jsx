@@ -11,9 +11,8 @@ import { Field, Input } from "@/component/ui/field";
 import { Button } from "@/component/ui/button";
 import { toast } from "@/component/ui/toast";
 import { MIN_PASSWORD, signupInitialValues, signupSchema } from "@/util/schema";
-import { signup } from "@/services/auth";
 import { signedIn } from "@/store/auth/authSlice";
-import { ApiError } from "@/services";
+import { ApiError, signup } from "@/services";
 import { ROUTES } from "@/routes";
 
 export default function Page() {

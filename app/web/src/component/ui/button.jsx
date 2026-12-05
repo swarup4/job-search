@@ -10,7 +10,7 @@ const buttonVariants = cva(
                 outline: "border border-border bg-card text-foreground hover:border-primary hover:text-primary",
                 soft: "bg-primary-tint text-accent-foreground hover:bg-primary hover:text-primary-foreground",
                 ghost: "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                attention: "bg-attention-solid text-white hover:brightness-95",
+                attention: "bg-attention-solid text-primary-foreground hover:brightness-95",
                 attentionQuiet: "border border-attention-rule bg-card text-attention-ink hover:bg-attention",
                 link: "text-primary underline-offset-4 hover:underline",
             },

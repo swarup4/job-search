@@ -25,7 +25,7 @@ export function ResumeDocument({ blocks, className }) {
     return (
         <div className={cn("bg-well px-6 py-8", className)}>
             <FitToWidth>
-                <article className="w-[840px] bg-white px-14 py-12 text-slate-800 shadow-card">
+                <article className="w-[840px] bg-card px-14 py-12 text-slate-800 shadow-card">
                     {group(blocks).map((block, i) => (
                         <Block key={i} block={block} first={i === 0} />
                     ))}

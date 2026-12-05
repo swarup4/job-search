@@ -11,9 +11,8 @@ import { Field, Input } from "@/component/ui/field";
 import { Button } from "@/component/ui/button";
 import { toast } from "@/component/ui/toast";
 import { loginInitialValues, loginSchema } from "@/util/schema";
-import { login } from "@/services/auth";
 import { signedIn } from "@/store/auth/authSlice";
-import { ApiError } from "@/services";
+import { ApiError, login } from "@/services";
 import { ROUTES } from "@/routes";
 
 export default function Page() {
@@ -30,7 +29,7 @@ export default function Page() {
                 // Back to whatever the guard interrupted, or the dashboard. Read here
                 // rather than with useSearchParams, which needs a Suspense boundary.
                 const next = new URLSearchParams(window.location.search).get("next");
-                router.replace(next || ROUTES.board);
+                router.replace(isLocalPath(next) ? next : ROUTES.board);
             } catch (error) {
                 toast.error(error instanceof ApiError ? error.message : "Could not sign you in.");
             }
@@ -97,4 +96,9 @@ export default function Page() {
             </form>
         </AuthShell>
     );
+}
+
+/** Only a path on this site: "//evil.example" and "/\\evil.example" are other sites to a browser. */
+function isLocalPath(next) {
+    return typeof next === "string" && next.startsWith("/") && !["/", "\\"].includes(next[1]);
 }

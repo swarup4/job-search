@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError, getBoard, getBoardColumn } from "@/services";
-import { ago } from "@/util/helper";
+import { SOURCE_LABEL, ago } from "@/util/helper";
 
 /** Cards loaded per column at a time; "Show more" fetches the next page. */
 const PAGE = 5;
@@ -20,14 +20,6 @@ export const COLUMNS = [
     { key: "applied", label: "Applied", empty: "Jobs you have applied to." },
     { key: "interview", label: "Interview", empty: "Applications that reached an interview." },
 ];
-
-const SOURCE_LABEL = {
-    career_page: "Career page",
-    linkedin: "LinkedIn",
-    indeed: "Indeed",
-    naukri: "Naukri",
-    serpapi: "Google",
-};
 
 /**
  * The Pipeline's cards, in one request: the first few of each column with your match
@@ -98,9 +90,9 @@ function toCard(key, card) {
         key === "interview"
             ? card.lastActivityNote || `Interview · ${ago(card.lastActivityAt ?? card.stagedAt)}`
             : null;
-    const meta = [card.location, when ?? ago(card.discoveredAt), when ? null : SOURCE_LABEL[card.source]]
-        .filter(Boolean)
-        .join(" · ");
+    // Two fields, not one joined line: the card puts a pin by one and a clock by the
+    // other, and "Interview · 3d ago" must not be split at its own " · ".
+    const since = when ?? [ago(card.discoveredAt), SOURCE_LABEL[card.source]].filter(Boolean).join(" · ");
 
     return {
         id: card.id,
@@ -112,7 +104,8 @@ function toCard(key, card) {
         gate: card.gate ?? null,
         deadlineAt: card.deadlineAt ?? null,
         expiredAt: card.expiredAt ?? null,
-        meta,
+        location: card.location || null,
+        since: since || null,
         flag,
         file: key === "staged" ? fileName(card.texPath) : null,
         strong: key === "interview",

@@ -28,7 +28,7 @@ function Toggle({ on: controlled, defaultOn = false, disabled = false, onChange,
         >
             <span
                 className={cn(
-                    "absolute top-[3px] size-4 rounded-full bg-white transition-all",
+                    "absolute top-[3px] size-4 rounded-full bg-card transition-all",
                     on ? "left-[19px]" : "left-[3px]"
                 )}
             />
