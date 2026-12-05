@@ -209,6 +209,29 @@ async def test_a_failed_detail_is_counted_not_fatal() -> None:
     assert [p.title for p in harvest.postings] == ["LLM Engineer"]
 
 
+async def test_a_malformed_posting_is_counted_not_fatal() -> None:
+    http = FakeFetcher(
+        {
+            ("LLM", 0): {
+                "total": 3,
+                "jobPostings": [
+                    listing("LLM Engineer", "/job/Pune/ok"),
+                    listing("LLM Lead", "/job/Pune/date"),
+                    listing("LLM Architect", "/job/Pune/shape"),
+                ],
+            }
+        },
+        {
+            "/job/Pune/ok": detail("LLM Engineer", "/job/Pune/ok"),
+            "/job/Pune/date": detail("LLM Lead", "/job/Pune/date", startDate="yesterday"),
+            "/job/Pune/shape": {"unexpected": True},
+        },
+    )
+    harvest = await workday.fetch(SOURCE, http, nothing_stored, FILTERS)
+    assert harvest.failed == 2
+    assert [p.title for p in harvest.postings] == ["LLM Engineer"]
+
+
 async def test_a_stored_posting_is_not_fetched_again() -> None:
     stored_path = "/job/Pune/old"
     http = FakeFetcher(

@@ -21,6 +21,9 @@ from sources.http import Fetcher, RobotsDisallowed
 
 # Workday answers 400 to anything larger.
 PAGE_SIZE = 20
+# Stored-checks go to the local server; a 2,000-listing tenant would otherwise open
+# 2,000 requests at once. Detail fetches are already capped per host by the Fetcher.
+STORED_CHECKS_AT_ONCE = 10
 
 JOB_TYPES = {"full time": "full_time", "part time": "part_time"}
 WORK_MODES = {"remote": "remote", "hybrid": "hybrid", "on-site": "on_site", "onsite": "on_site"}
@@ -91,7 +94,13 @@ async def fetch(
     # it differently is never recognised, and is simply fetched as before.
     # Title matches first, so a limited run spends its budget on the surest ones.
     ordered = sorted(paths) + sorted(by_skill)
-    stored = await asyncio.gather(*(is_stored(f"{origin}/{site}{path}") for path in ordered))
+    checks = asyncio.Semaphore(STORED_CHECKS_AT_ONCE)
+
+    async def known(path: str) -> bool:
+        async with checks:
+            return await is_stored(f"{origin}/{site}{path}")
+
+    stored = await asyncio.gather(*(known(path) for path in ordered))
     fresh = [path for path, known in zip(ordered, stored, strict=True) if not known]
     harvest.known = len(ordered) - len(fresh)
     if limit is not None:
@@ -104,7 +113,13 @@ async def fetch(
         if isinstance(detail, BaseException):
             harvest.failed += 1
             continue
-        posting = _posting(detail["jobPostingInfo"], source["name"], filters)
+        try:
+            posting = _posting(detail["jobPostingInfo"], source["name"], filters)
+        except (KeyError, TypeError, ValueError):
+            # One malformed posting (a missing title, a bad date) costs that posting,
+            # not the company's whole harvest.
+            harvest.failed += 1
+            continue
         if posting is None:
             continue
         if path in by_skill:

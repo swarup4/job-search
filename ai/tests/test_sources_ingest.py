@@ -134,6 +134,13 @@ def test_titles_are_matched_on_word_boundaries() -> None:
     assert not filters.title_wanted("Email Marketing Specialist")
 
 
+def test_locations_are_matched_on_word_boundaries() -> None:
+    filters = Filters(titles=["AI"], locations=["India"], workdayMaxPages=5)
+    assert filters.location_wanted("Bengaluru, Karnataka, India")
+    assert filters.location_wanted("Remote", "india")
+    assert not filters.location_wanted("Indianapolis, IN")
+
+
 def adapter_returning(harvest: Harvest):
     async def fetch(
         source: dict[str, Any], http: Any, is_stored: Any, filters: Any, limit: Any = None

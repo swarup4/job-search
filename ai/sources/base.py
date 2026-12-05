@@ -75,7 +75,8 @@ class Filters(BaseModel):
         return bool(self.skills) and _mentions(self.skills, text)
 
     def location_wanted(self, *places: str) -> bool:
-        return any(want.lower() in place.lower() for place in places for want in self.locations)
+        """Word-bounded too: "India" is not "Indianapolis"."""
+        return any(_mentions(self.locations, place) for place in places)
 
 
 def _mentions(terms: list[str], text: str) -> bool:
