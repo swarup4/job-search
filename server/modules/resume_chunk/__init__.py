@@ -14,7 +14,7 @@ from modules.resume_chunk.models import (
     ResumeChunk,
 )
 from modules.resume_chunk.router import router
-from modules.resume_chunk.service import replace_chunks, search, stats
+from modules.resume_chunk.service import replace_chunks, stats
 
 NAME = "resume-chunk"
 
@@ -28,6 +28,5 @@ __all__ = [
     "ResumeChunk",
     "replace_chunks",
     "router",
-    "search",
     "stats",
 ]

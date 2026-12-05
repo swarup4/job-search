@@ -197,35 +197,10 @@ class DetailMatch(BaseModel):
     gate: str | None = None
 
 
-class JobDetailRead(BaseModel):
+class JobDetailRead(JobRead):
     """A job and its description in one read, for the Job Details page. `description`
     is null when the job has none stored."""
 
-    # A response always carries every field, defaults included.
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
-
-    id: PydanticObjectId
-    refId: str | None = None
-    title: str
-    company: str
-    location: str
-    country: str | None = None
-    cities: list[str] = Field(default_factory=list)
-    techStack: list[str] | None = None
-    processed: bool = False
-    jobType: JobType | None = None
-    workMode: WorkMode | None = None
-    experienceBand: str | None = None
-    experienceMin: int | None = None
-    experienceMax: int | None = None
-    salaryText: str | None = None
-    source: JobSource
-    listingUrl: HttpUrl | None = None
-    postedAt: datetime | None = None
-    deadlineAt: datetime | None = None
-    applicantCount: int | None = None
-    expiredAt: datetime | None = None
-    discoveredAt: datetime
     description: JobDescriptionPart | None = None
     # The caller's own: null before they analyze it, false before they shortlist it.
     match: DetailMatch | None = None
@@ -264,35 +239,10 @@ class JobSearch(BaseModel):
     includeExpired: bool = False
 
 
-class JobSearchHit(BaseModel):
+class JobSearchHit(JobRead):
     """One search result: the shared job, plus what is the caller's own about it — their
     match, if they have one, and whether they shortlisted it."""
 
-    # A response always carries every field, defaults included.
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
-
-    id: PydanticObjectId
-    refId: str | None = None
-    title: str
-    company: str
-    location: str
-    country: str | None = None
-    cities: list[str] = Field(default_factory=list)
-    techStack: list[str] | None = None
-    processed: bool = False
-    jobType: JobType | None = None
-    workMode: WorkMode | None = None
-    experienceBand: str | None = None
-    experienceMin: int | None = None
-    experienceMax: int | None = None
-    salaryText: str | None = None
-    source: JobSource
-    listingUrl: HttpUrl | None = None
-    postedAt: datetime | None = None
-    deadlineAt: datetime | None = None
-    applicantCount: int | None = None
-    expiredAt: datetime | None = None
-    discoveredAt: datetime
     # Null until the job is scored against the caller's resume.
     score: int | None = None
     riskCount: int = 0

@@ -331,10 +331,12 @@ async def test_search_ranks_this_users_chunks_by_cosine(signed_in: AsyncClient) 
     await signed_in.post("/profile/addSkill", json=SKILLS)
     await embed_as(signed_in, {"LangChain": [0.0, 1.0], "LangGraph": [1.0, 0.0], "RAG": [0.8, 0.6]})
 
-    response = await signed_in.post("/resume-chunk/search", json={"vector": [1.0, 0.0], "limit": 2})
+    response = await signed_in.post(
+        "/resume-chunk/search-many", json={"vectors": [[1.0, 0.0]], "limit": 2}
+    )
 
     assert response.status_code == 200, response.text
-    hits = response.json()
+    hits = response.json()["results"][0]
     assert [hit["text"] for hit in hits] == ["LangGraph", "RAG"]
     assert hits[0]["score"] == pytest.approx(1.0)
     assert hits[1]["score"] == pytest.approx(0.8)
@@ -347,8 +349,10 @@ async def test_search_leaves_out_chunks_still_waiting_for_a_vector(
     await embed_as(signed_in, {"LangGraph": [1.0, 0.0]})
 
     hits = (
-        await signed_in.post("/resume-chunk/search", json={"vector": [1.0, 0.0], "limit": 10})
-    ).json()
+        await signed_in.post(
+            "/resume-chunk/search-many", json={"vectors": [[1.0, 0.0]], "limit": 10}
+        )
+    ).json()["results"][0]
 
     assert [hit["text"] for hit in hits] == ["LangGraph"]
 
@@ -368,11 +372,11 @@ async def test_search_never_returns_another_users_chunk(
     theirs = {"Authorization": f"Bearer {other.json()['accessToken']}"}
 
     hits = await client.post(
-        "/resume-chunk/search", json={"vector": [1.0, 0.0], "limit": 10}, headers=theirs
+        "/resume-chunk/search-many", json={"vectors": [[1.0, 0.0]], "limit": 10}, headers=theirs
     )
 
     assert hits.status_code == 200, hits.text
-    assert hits.json() == []
+    assert hits.json()["results"] == [[]]
 
 
 async def test_search_many_answers_each_vector_in_order(signed_in: AsyncClient) -> None:

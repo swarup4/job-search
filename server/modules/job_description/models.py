@@ -139,9 +139,6 @@ class JobDescriptionCreate(BaseModel):
     # Empty markdown is the shadow-DOM failure mode and belongs in the 422 rather
     # than in the collection.
     jdText: str = Field(min_length=1, max_length=MAX_MARKDOWN_CHARS, alias="markdown")
-    # Rendered from the markdown for the job detail page. Never embedded — tags in
-    # the vector would cost similarity accuracy for nothing.
-    htmlString: str = ""
     region: CaptureRegion
     textLength: int
     # Also inline in the markdown. Flat and deduped here because the apply URL is
@@ -162,10 +159,9 @@ class JobDescription(Document):
     region: CaptureRegion
 
     jdText: str
-    htmlString: str = ""
     links: list[str] = Field(default_factory=list)
 
-    # Built from `jdText`, never from `htmlString`. Null until the AI tier has
+    # Built from `jdText`. Null until the AI tier has
     # embedded it. Nothing reads it today (docs/12, CE-06).
     embedding: list[float] | None = None
 
@@ -201,7 +197,7 @@ class JobDescription(Document):
 
 
 class JobDescriptionRead(BaseModel):
-    """`jdText`, `htmlString`, `links` and `embedding` stay out — a page of
+    """`jdText`, `links` and `embedding` stay out — a page of
     descriptions is a list, not a read. `GET /job-description/{id}` returns the text."""
 
     # A response always carries every field, defaults included.
@@ -223,7 +219,6 @@ class JobDescriptionDetail(JobDescriptionRead):
     withheld: it is several kilobytes of floats no caller of this endpoint reads."""
 
     jdText: str
-    htmlString: str = ""
     links: list[str] = Field(default_factory=list)
     # Whether the AI tier has embedded it, so Analyze can skip that step.
     hasEmbedding: bool = False

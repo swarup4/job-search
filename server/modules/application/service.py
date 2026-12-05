@@ -1,4 +1,5 @@
 import asyncio
+import re
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from statistics import median
@@ -9,6 +10,7 @@ from beanie import PydanticObjectId
 from config.errors import Conflict, NotFound
 from modules.application.models import (
     AnswerBank,
+    AnswerWrite,
     ApplicantFields,
     ApplicantProfile,
     Application,
@@ -404,38 +406,31 @@ async def _application_for_job(user_id: PydanticObjectId, job_id: PydanticObject
     return application
 
 
-async def due_for_follow_up(
-    user_id: PydanticObjectId, now: datetime | None = None
-) -> list[Application]:
-    moment = now or datetime.now(UTC)
-    return await Application.find(
-        {"userId": user_id, "followUpDueAt": {"$ne": None, "$lte": moment}},
-    ).to_list()
-
-
-async def staged_count(user_id: PydanticObjectId) -> int:
-    return await Application.find(
-        Application.userId == user_id, Application.status == ApplicationStatus.STAGED
-    ).count()
-
-
 async def list_answer_bank(user_id: PydanticObjectId) -> list[AnswerBank]:
     return await AnswerBank.find(AnswerBank.userId == user_id).sort(-AnswerBank.usedCount).to_list()
 
 
-async def upsert_answer(
-    user_id: PydanticObjectId, key: str, question: str, answer: str, tags: list[str]
-) -> AnswerBank:
-    entry = await AnswerBank.find_one(AnswerBank.userId == user_id, AnswerBank.key == key)
-    if entry is None:
-        entry = AnswerBank(userId=user_id, key=key, question=question, answer=answer, tags=tags)
-    else:
-        entry.question = question
-        entry.answer = answer
-        entry.tags = tags
-        entry.updatedAt = datetime.now(UTC)
-    await entry.save()
-    return entry
+def _answer_key(question: str) -> str:
+    """One entry per question, however its case or punctuation differs between forms."""
+    return re.sub(r"[^a-z0-9]+", "_", question.lower()).strip("_")[:120]
+
+
+async def save_answers(user_id: PydanticObjectId, answers: list[AnswerWrite]) -> list[AnswerBank]:
+    """Store each answer under its question, replacing the one given last time."""
+    saved: list[AnswerBank] = []
+    for item in answers:
+        key = _answer_key(item.question)
+        if not key:
+            continue
+        entry = await AnswerBank.find_one(AnswerBank.userId == user_id, AnswerBank.key == key)
+        if entry is None:
+            entry = AnswerBank(userId=user_id, key=key, question=item.question, answer=item.answer)
+        else:
+            entry.question, entry.answer = item.question, item.answer
+            entry.updatedAt = datetime.now(UTC)
+        await entry.save()
+        saved.append(entry)
+    return saved
 
 
 async def get_applicant(user_id: PydanticObjectId) -> ApplicantProfile:
@@ -594,7 +589,6 @@ _STORED = (
     "lastActivityAt",
     "lastActivityNote",
     "followUpDueAt",
-    "followUpSentAt",
     "history",
     "submittedResumeVersion",
 )

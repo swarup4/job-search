@@ -150,24 +150,18 @@ async def _embedded(user_id: PydanticObjectId, model: str | None = None) -> list
     return await ResumeChunk.find(query).sort(+ResumeChunk.ordinal).to_list()
 
 
-async def search(
-    user_id: PydanticObjectId, vector: list[float], limit: int = 50, model: str | None = None
-) -> list[ChunkMatch]:
-    """The nearest of this user's chunks to `vector`, by exact cosine.
-
-    Done in this process, over an ordinary query: a profile is a few dozen chunks, so
-    scoring every one is fast and exact, and it runs on any MongoDB. A vector index
-    earns its keep at millions of rows, which one person's resume will never reach."""
-    return rank(await _embedded(user_id, model), vector, limit)
-
-
 async def search_many(
     user_id: PydanticObjectId,
     vectors: list[list[float]],
     limit: int = 1,
     model: str | None = None,
 ) -> list[list[ChunkMatch]]:
-    """`search` for several vectors, reading the chunks once for all of them."""
+    """The nearest of this user's chunks to each vector, by exact cosine, reading the
+    chunks once for all of them.
+
+    Done in this process, over an ordinary query: a profile is a few dozen chunks, so
+    scoring every one is fast and exact, and it runs on any MongoDB. A vector index
+    earns its keep at millions of rows, which one person's resume will never reach."""
     chunks = await _embedded(user_id, model)
     return [rank(chunks, vector, limit) for vector in vectors]
 
