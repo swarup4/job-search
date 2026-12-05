@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
-import { Bell, RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { Button } from "@/component/ui/button";
 import { ErrorLogButton } from "@/component/ErrorLog";
 import { SignOutButton } from "@/component/SignOutButton";
@@ -14,8 +14,7 @@ import { ROUTES } from "@/routes";
 import { selectStatus } from "@/store/status/statusSlice";
 
 export function Topbar() {
-    const { badges, syncedAt } = useSelector(selectStatus);
-    const { pending } = badges;
+    const { syncedAt } = useSelector(selectStatus);
     const refreshStatus = useRefreshStatus();
     const router = useRouter();
     const [term, setTerm] = useState("");
@@ -79,15 +78,6 @@ export function Topbar() {
                 ) : null}
 
                 <ErrorLogButton />
-
-                <button className="relative grid size-10 place-items-center rounded-pill hover:bg-secondary">
-                    <Bell className="size-[17px] text-muted-foreground" />
-                    {pending > 0 ? (
-                        <span className="absolute right-1.5 top-1.5 grid size-[17px] place-items-center rounded-full bg-attention-solid text-[10px] font-bold text-white">
-                            {pending}
-                        </span>
-                    ) : null}
-                </button>
 
                 <Button
                     size="sm"

@@ -8,9 +8,8 @@ import { ApiError } from "@/services";
 import { cn } from "@/util/helper";
 
 /**
- * Toggles a job on and off the shortlist. With `onToggle` the change is saved: the
- * button moves first and snaps back if the save is refused. Without it the state is
- * local only — the screens still on fixtures use it that way.
+ * Toggles a job on and off the shortlist through `onToggle`: the button moves first
+ * and snaps back if the save is refused.
  */
 export function ShortlistButton({ shortlisted = false, size = "md", className, onToggle }) {
   const [on, setOn] = useState(shortlisted);
@@ -30,7 +29,6 @@ export function ShortlistButton({ shortlisted = false, size = "md", className, o
         e.stopPropagation();
         const next = !on;
         setOn(next);
-        if (!onToggle) return;
         setSaving(true);
         try {
           await onToggle(next);

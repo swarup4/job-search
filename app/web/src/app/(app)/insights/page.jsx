@@ -11,6 +11,7 @@ import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel"
 import { Tooltip } from "@/component/ui/tooltip";
 import { ApiError, getInsights, getSkillGaps } from "@/services";
 import { ROUTES } from "@/routes";
+import { SOURCE_LABEL } from "@/util/helper";
 
 const STAGE_LABEL = {
     shortlisted: "Shortlisted",
@@ -19,13 +20,6 @@ const STAGE_LABEL = {
     screening: "Screening",
     interview: "Interview",
     offer: "Offer",
-};
-
-const SOURCE_LABEL = {
-    career_page: "Career pages",
-    linkedin: "LinkedIn",
-    indeed: "Indeed",
-    naukri: "Naukri",
 };
 
 /**

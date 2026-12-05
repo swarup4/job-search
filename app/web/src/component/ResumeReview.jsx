@@ -13,7 +13,6 @@ import {
 } from "@/services";
 import { Button, buttonVariants } from "@/component/ui/button";
 import { Panel, PanelBody } from "@/component/ui/panel";
-import { ResumeChat } from "@/component/ResumeChat";
 import { ResumeView } from "@/component/ResumeView";
 import { toast } from "@/component/ui/toast";
 import { ROUTES } from "@/routes";
@@ -123,49 +122,43 @@ export function ResumeReview() {
     }
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]">
-            <div className="flex flex-col gap-5">
-                <Panel className="p-4">
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                        <div className="min-w-0">
-                            <p className="text-[14px] font-medium">{resume.templateName}</p>
-                            <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-                                Saved {when(resume.updatedAt)}
-                            </p>
-                        </div>
-
-                        <span className="grow" />
-
-                        {/* One group, so the two buttons wrap together onto the next
-                            line rather than splitting across two. */}
-                        <div className="flex items-center gap-3">
-                            <Link
-                                href={ROUTES.resume}
-                                className={buttonVariants({ variant: "outline", size: "sm" })}
-                            >
-                                <LayoutTemplate />
-                                Change template
-                            </Link>
-                            <Button size="sm" onClick={regenerate} disabled={busy}>
-                                {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                                Regenerate resume
-                            </Button>
-                        </div>
+        <div className="flex flex-col gap-5">
+            <Panel className="p-4">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <div className="min-w-0">
+                        <p className="text-[14px] font-medium">{resume.templateName}</p>
+                        <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+                            Saved {when(resume.updatedAt)}
+                        </p>
                     </div>
-                </Panel>
 
-                <ResumeView
-                    tex={resume.tex}
-                    filename={filenameFor(resume.templateName)}
-                    onDownloadPdf={downloadPdf}
-                    busy={busy}
-                    busyLabel="Regenerating from your details…"
-                />
-            </div>
+                    <span className="grow" />
 
-            <div className="xl:sticky xl:top-6">
-                <ResumeChat />
-            </div>
+                    {/* One group, so the two buttons wrap together onto the next
+                        line rather than splitting across two. */}
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href={ROUTES.resume}
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                        >
+                            <LayoutTemplate />
+                            Change template
+                        </Link>
+                        <Button size="sm" onClick={regenerate} disabled={busy}>
+                            {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                            Regenerate resume
+                        </Button>
+                    </div>
+                </div>
+            </Panel>
+
+            <ResumeView
+                tex={resume.tex}
+                filename={filenameFor(resume.templateName)}
+                onDownloadPdf={downloadPdf}
+                busy={busy}
+                busyLabel="Regenerating from your details…"
+            />
         </div>
     );
 }
