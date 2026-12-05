@@ -1,10 +1,9 @@
 /**
  * A rendered template's `.tex` → the blocks `ResumeDocument` draws.
  *
- * `texToBlocks` reads the tailored document line by line, because that screen lets
- * you click a line. This one reads the whole file: the six templates wrap their
- * skills table and their timeline roles in braces that stay open across several
- * lines, so a line is not a unit here — a brace-balanced chunk is.
+ * It reads the whole file, not line by line: the six templates wrap their skills
+ * table and their timeline roles in braces that stay open across several lines, so a
+ * line is not a unit here — a brace-balanced chunk is.
  *
  * It understands the commands `modules/template/latex.py` emits and nothing else.
  * Add a builder there and add its command here, or it renders as plain text.

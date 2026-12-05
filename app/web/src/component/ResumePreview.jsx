@@ -9,7 +9,7 @@ import { Tooltip } from "@/component/ui/tooltip";
 import { ResumeDocument } from "@/component/ResumeDocument";
 import { TexDiff } from "@/component/TexDiff";
 import { deriveHunks } from "@/util/resumeDoc";
-import { texToBlocks } from "@/util/texToBlocks";
+import { texToResume } from "@/util/texResume";
 import { cn } from "@/util/helper";
 
 const TABS = [
@@ -24,7 +24,7 @@ export function ResumePreview({ doc, onDownloadPdf }) {
     const [compiling, setCompiling] = useState(false);
 
     const source = useMemo(() => doc.lines.map((line) => line.text).join("\n") + "\n", [doc.lines]);
-    const blocks = useMemo(() => texToBlocks(doc.lines), [doc.lines]);
+    const blocks = useMemo(() => texToResume(source), [source]);
     const hunks = useMemo(() => deriveHunks(doc.lines), [doc.lines]);
 
     async function savePdf() {
