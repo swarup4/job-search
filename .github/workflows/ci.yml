@@ -1,12 +1,15 @@
 # Lint and tests on every push and pull request. (roadmap CC-05, launch plan EV-05)
 #
-# Three jobs, one per tier that has checks:
+# Four jobs, one per tier:
 #   ai        ruff, then the suite — which includes the prompt budget tests
 #             (tests/test_budgets.py), so an oversized prompt fails the build.
 #             The live-model tests are marked `llm` and are not run here.
 #   server    ruff, then the suite against a throwaway MongoDB service container.
 #             No Atlas, no Voyage: the suite is written never to reach either.
-#   extension the TypeScript type check.
+#   extension the TypeScript type check, then the suite — which includes the
+#             no-auto-submit guardrails (tests/guardrails.test.ts).
+#   web       the suite, then a production build: `next dev` passing is no proof
+#             the build does (see .claude/rules/frontend-web.md).
 #
 # No job needs a secret. JWT_SECRET for the server suite is set by tests/conftest.py.
 
@@ -91,3 +94,25 @@ jobs:
         run: npm ci
       - name: Type check
         run: npm run typecheck
+      - name: Tests and guardrails
+        run: npm test
+
+  web:
+    name: Dashboard
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
