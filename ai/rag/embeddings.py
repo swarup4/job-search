@@ -20,8 +20,11 @@ from collections.abc import Sequence
 import httpx
 
 import config  # noqa: F401 — imported for its .env load
+from config.llm import require_local
 
-EMBED_BASE_URL = os.environ.get("EMBED_BASE_URL", "http://localhost:11434/v1")
+EMBED_BASE_URL = require_local(
+    os.environ.get("EMBED_BASE_URL", "http://localhost:11434/v1"), "EMBED_BASE_URL"
+)
 EMBED_API_KEY = os.environ.get("EMBED_API_KEY", "")
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "bge-m3")
 # What the model is expected to return, checked on every reply. A model swapped for
