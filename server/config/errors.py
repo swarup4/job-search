@@ -6,6 +6,7 @@ in `main.py` turns it into a response. Routers catch nothing.
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from pymongo.errors import DuplicateKeyError
 
 
 class DomainError(Exception):
@@ -41,3 +42,9 @@ async def handle_domain_error(request: Request, exc: DomainError) -> JSONRespons
             "request_id": getattr(request.state, "request_id", None),
         },
     )
+
+
+async def handle_duplicate_key(request: Request, exc: DuplicateKeyError) -> JSONResponse:
+    """A unique index refusing a write is a conflict — a double click, a racing
+    signup, a second capture for one job — not a server fault."""
+    return await handle_domain_error(request, Conflict("that already exists"))

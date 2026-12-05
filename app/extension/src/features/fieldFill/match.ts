@@ -71,11 +71,15 @@ const RULES: { key: AnswerKey; patterns: RegExp[] }[] = [
     { key: "degree", patterns: [/\bdegree\b/, /\bqualification\b/] },
     { key: "school", patterns: [/\b(school|university|college|institution|institute)\b/] },
     { key: "gradYear", patterns: [/\b(graduation|grad)\b.*\b(year|date)\b/, /\byear of (graduation|passing)\b/] },
-    { key: "yearsExperience", patterns: [/\b(years|yrs)\b.{0,16}\bexperience\b/, /\b(total|overall) experience\b/] },
+    // Total years only: "years of Kubernetes experience" or "experience with Go" asks for a
+    // per-skill number the profile does not hold.
+    { key: "yearsExperience", patterns: [/\b(years|yrs)( (of|total|overall|professional|relevant|work|industry))* experience\b(?!.*\b(with|in|using)\b)/, /\b(total|overall) experience\b/] },
+    // Ahead of sponsorship: "authorized to work without visa sponsorship" asks about authorization.
+    { key: "workAuthorization", patterns: [/\b(authori[sz]ed to work|right to work|legally (able|authori[sz]ed))\b/] },
     { key: "sponsorship", patterns: [/\bsponsor(ship)?\b/, /\bvisa\b/] },
-    { key: "workAuthorization", patterns: [/\b(work authori[sz]ation|authori[sz]ed to work|right to work|work permit|legally (able|authori[sz]ed))\b/] },
+    { key: "workAuthorization", patterns: [/\b(work authori[sz]ation|work permit)\b/] },
     { key: "relocate", patterns: [/\brelocat/] },
-    { key: "startDate", patterns: [/\b(start date|earliest start|available|availability|when can you)\b/, /\bjoining date\b/] },
+    { key: "startDate", patterns: [/\b(start date|earliest start|when can you|availab(le|ility) to (start|join))\b/, /\bjoining date\b/] },
     { key: "howHeard", patterns: [/\bhow did you (hear|find|learn)\b/, /\b(how|where) did you hear about\b/] },
     { key: "referral", patterns: [/\brefer(r?al|red by)\b/] },
     { key: "gender", patterns: [/\bgender\b/] },

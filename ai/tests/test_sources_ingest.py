@@ -39,6 +39,9 @@ class FakeClient:
         self.jobs: list[dict[str, Any]] = []
         self.descriptions: list[dict[str, Any]] = []
         self.linked: list[tuple[str, str]] = []
+        # The stored description with the same text, and the job it belongs to.
+        self.description_duplicate = False
+        self.description_owner: str | None = None
 
     async def create_job(self, payload: dict[str, Any]) -> dict[str, Any]:
         if self.fail_with:
@@ -51,7 +54,10 @@ class FakeClient:
 
     async def create_description(self, payload: dict[str, Any]) -> dict[str, Any]:
         self.descriptions.append(payload)
-        return {"id": "d1", "duplicate": False}
+        return {"id": "d1", "duplicate": self.description_duplicate}
+
+    async def get_description(self, description_id: str) -> dict[str, Any]:
+        return {"id": description_id, "jobId": self.description_owner}
 
     async def link_description(self, description_id: str, job_id: str) -> dict[str, Any]:
         self.linked.append((description_id, job_id))
@@ -99,6 +105,19 @@ async def test_a_stored_posting_missing_its_description_is_repaired(fake: FakeCl
     fake.job_duplicate = True
     assert await ingest(POSTING) is False
     assert fake.linked == [("d1", "j1")]
+
+
+async def test_a_description_stored_before_a_run_died_is_still_linked(fake: FakeClient) -> None:
+    fake.job_duplicate = fake.description_duplicate = True
+    assert await ingest(POSTING) is False
+    assert fake.linked == [("d1", "j1")]
+
+
+async def test_text_another_job_already_holds_stays_with_that_job(fake: FakeClient) -> None:
+    fake.description_duplicate = True
+    fake.description_owner = "j0"
+    assert await ingest(POSTING) is True
+    assert fake.linked == []
 
 
 def test_the_same_req_id_at_two_companies_is_two_jobs() -> None:

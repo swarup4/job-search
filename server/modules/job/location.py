@@ -47,6 +47,15 @@ AMBIGUOUS = {"georgia", "jersey"}
 # for one. These four also count anywhere, because the stored data spells them so.
 LOOSE_CODES = {"IN": "IN", "IND": "IN", "US": "US", "UK": "GB"}
 
+# "San Jose, CA" and "Indianapolis, IN" end in a state, not Canada or India. Such a
+# tail names no country: unknown is kept by the filter, a wrong one hides the job.
+US_STATES = {
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL",
+    "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE",
+    "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD",
+    "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+}  # fmt: skip
+
 
 def _display(alpha_2: str) -> str:
     country = pycountry.countries.get(alpha_2=alpha_2)
@@ -125,7 +134,7 @@ def parse_location(location: str) -> tuple[str | None, list[str]]:
     """(country, cities). The country is the posting's primary one — the last named."""
     places = [place.strip() for place in location.split(";") if place.strip()]
     tail = location.rsplit(",", 1)[-1].strip()
-    country = _country_of(tail) or _first_country(location)
+    country = None if tail in US_STATES else _country_of(tail) or _first_country(location)
 
     cities: list[str] = []
     for place in places:

@@ -36,6 +36,7 @@ import reducer, {
     skillGroupAdded,
     skillGroupUpdated,
 } from "@/store/profile/profileSlice";
+import { signedOut } from "@/store/auth/authSlice";
 
 const response = {
     name: "Test User",
@@ -246,5 +247,11 @@ describe("profileSlice list sections", () => {
     it("list edits never make the personal details dirty", () => {
         const state = reducer(loaded(), roleAdded({ id: "w2", title: "Intern" }));
         expect(selectDirty(wrap(state))).toBe(false);
+    });
+});
+
+describe("profileSlice sign-out", () => {
+    it("resets so the next account never sees or saves over these details", () => {
+        expect(reducer(loaded(), signedOut())).toEqual(run({ type: "@@init" }));
     });
 });

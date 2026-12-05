@@ -200,6 +200,19 @@ async def parse_description(description_id: str) -> ParseOutcome:
 
     created = await client.create_job(payload)
     job_id = created["id"]
+    if created.get("duplicate"):
+        linked = await client.get_description_for_job(job_id)
+        if linked is not None and linked["id"] != description_id:
+            # A job holds one description; left raw, this capture would be parsed,
+            # and paid for, on every run.
+            await client.set_description_status(description_id, "discarded")
+            return ParseOutcome(
+                descriptionId=description_id,
+                parsed=False,
+                jobId=job_id,
+                duplicate=True,
+                reason="the job already has a description",
+            )
     await client.link_description(description_id, job_id)
     # Stored on the capture, so scoring this job later starts from the brief instead of
     # sending the page to a model a second time.

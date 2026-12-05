@@ -9,11 +9,13 @@ from httpx import AsyncClient
 TEXT = "Run our Kubernetes clusters and write Terraform for the AWS estate."
 
 
-async def capture(client: AsyncClient) -> str:
+async def capture(
+    client: AsyncClient, url: str = "https://acme.example/jobs/platform-engineer"
+) -> str:
     response = await client.post(
         "/job-description",
         json={
-            "url": "https://acme.example/jobs/platform-engineer",
+            "url": url,
             "pageTitle": "Platform Engineer at Acme",
             "markdown": TEXT,
             "region": "main",
@@ -86,3 +88,15 @@ async def test_a_read_token_cannot_set_status(signed_in: AsyncClient) -> None:
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
+
+
+async def test_a_second_capture_for_a_described_job_is_a_409(signed_in: AsyncClient) -> None:
+    job_id = PydanticObjectId()
+    first = await capture(signed_in)
+    second = await capture(signed_in, "https://acme.example/jobs/platform-engineer?ref=2")
+
+    assert (await signed_in.post(f"/job-description/link/{first}/{job_id}")).status_code == 200
+    response = await signed_in.post(f"/job-description/link/{second}/{job_id}")
+
+    assert response.status_code == 409, response.text
+    assert response.json()["detail"] == "that already exists"
