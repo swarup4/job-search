@@ -54,10 +54,16 @@ def tex(value: str) -> str:
     return _SPECIAL_RE.sub(lambda match: _SPECIALS[match.group()], value)
 
 
+_HREF_SPECIALS = {"%": r"\%", "#": r"\#", "\\": r"\%5C", "{": r"\%7B", "}": r"\%7D", " ": r"\%20"}
+_HREF_RE = re.compile("|".join(re.escape(char) for char in _HREF_SPECIALS))
+
+
 def _href(url: str, shown: str) -> str:
     target = url if url.startswith(("http://", "https://", "mailto:")) else f"https://{url}"
-    # The URL goes in unescaped: \href's first argument is verbatim-ish and escaping
-    # it would break the link. Only the visible label is escaped.
+    # hyperref reads \# and \% back as # and %, but a bare % comments out the rest of the
+    # line once \href sits inside another macro. Braces, backslashes and spaces can't be
+    # escaped there at all, so they are percent-encoded, which a browser reads the same.
+    target = _HREF_RE.sub(lambda match: _HREF_SPECIALS[match.group()], target)
     return rf"\href{{{target}}}{{{tex(shown)}}}"
 
 
