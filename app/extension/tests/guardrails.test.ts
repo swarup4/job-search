@@ -199,6 +199,25 @@ describe("runtime guardrail: the full fill path never submits (FR-5.3, NFR-7)", 
         expectNothingSubmitted(state);
     });
 
+    it.each([
+        ["is a typeless <button>", `<button role="option">Testland</button>`],
+        ["sits inside a submit button", `<button type="submit"><span role="option">Testland</span></button>`],
+    ])("never clicks a dropdown option that %s", async (_, option) => {
+        html(`
+<form id="apply" action="/apply" method="post">
+    <label for="country">Country</label>
+    <input id="country" role="combobox" aria-controls="country-list">
+    <div id="country-list" role="listbox">${option}</div>
+</form>`);
+        const state = watch();
+        const clicked = vi.fn();
+        document.querySelector("[role='option']")?.addEventListener("click", clicked);
+
+        await content.runFill(makeFillData({ applicant: makeApplicant({ address: { ...makeApplicant().address, country: "Testland" } }) }));
+        expect(clicked).not.toHaveBeenCalled();
+        expectNothingSubmitted(state);
+    });
+
     describe("resume attach (FR-5.5)", () => {
         // jsdom has no DataTransfer; this mirrors the shape Chrome's has.
         class ChromeLikeDataTransfer {
