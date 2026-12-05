@@ -1,9 +1,13 @@
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 import pymongo
 from beanie import Document, PydanticObjectId
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
+
+# EmailStr lowercases only the domain; the whole address is the login key, so
+# "Alex@" and "alex@" must be one account.
+LoginEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
 class Account(Document):
@@ -26,12 +30,12 @@ class SignUp(BaseModel):
     fills in."""
 
     name: str
-    email: EmailStr
+    email: LoginEmail
     password: str = Field(min_length=8)
 
 
 class Login(BaseModel):
-    email: EmailStr
+    email: LoginEmail
     password: str
 
 
