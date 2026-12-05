@@ -193,7 +193,7 @@ async def _tech_stack(
     job: dict[str, Any], description: dict[str, Any], into: list[matching.Brief]
 ) -> str:
     """The posting's brief, stored or freshly read, and the stack it names."""
-    brief = await matching.ensure_brief(description, job)
+    brief = await matching.ensure_brief(description)
     into.append(brief)
     if job.get("techStack") is not None:
         if not job.get("processed"):

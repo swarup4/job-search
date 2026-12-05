@@ -183,11 +183,6 @@ async def create_description(payload: dict[str, Any]) -> dict[str, Any]:
     return await _request("POST", "/job-description", json=payload)
 
 
-async def list_raw_descriptions(limit: int = 50) -> list[dict[str, Any]]:
-    """Captures nobody has turned into a posting yet — the parse queue."""
-    return await _request("GET", "/job-description", params={"status": "raw", "limit": limit})
-
-
 async def link_description(description_id: str, job_id: str) -> dict[str, Any]:
     return await _request("POST", f"/job-description/link/{description_id}/{job_id}")
 

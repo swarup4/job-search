@@ -167,7 +167,7 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
     monkeypatch.setattr(discovery_api.scrape, "run_all", run_all)
     monkeypatch.setattr(analysis, "analyze_many", analyze_many)
     monkeypatch.setattr(analysis, "enrich", enrich)
-    monkeypatch.setattr(matching, "score_job", score_job)
+    monkeypatch.setattr(matching, "rectify", score_job)
     return client
 
 

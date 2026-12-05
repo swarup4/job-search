@@ -199,6 +199,20 @@ def test_invented_words_reports_a_new_tool() -> None:
     ) == ["terraform"]
 
 
+def test_a_rewrite_that_swaps_the_numbers_is_declined() -> None:
+    original = "Cut latency 30% across 5 services"
+    role = {**ROLE, "bullets": [original]}
+    swapped = bullet("Kubernetes", original, "Cut latency 5% across 30 services with Kubernetes")
+    kept = bullet("Kubernetes", original, "Cut latency 30% across 5 services with Kubernetes")
+
+    accepted, declined = review(plan(swapped), ["Kubernetes"], role, GROUPS)
+    assert accepted == []
+    assert "numbers" in declined[0].reason
+
+    accepted, _ = review(plan(kept), ["Kubernetes"], role, GROUPS)
+    assert [item.keyword for item in accepted] == ["Kubernetes"]
+
+
 # --- skill placement ---------------------------------------------------------
 
 

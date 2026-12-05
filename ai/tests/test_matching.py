@@ -258,7 +258,7 @@ async def test_a_current_stored_brief_is_reused_without_the_model(
         "briefVersion": matching.BRIEF_VERSION,
     }
 
-    brief = await matching.ensure_brief({"id": "d1", "jdText": JD, "brief": stored}, JOB)
+    brief = await matching.ensure_brief({"id": "d1", "jdText": JD, "brief": stored})
 
     assert [item.label for item in brief.requirements] == ["Kubernetes"]
     assert store.briefs == []
@@ -280,7 +280,7 @@ async def test_a_brief_from_an_older_prompt_is_read_again_and_stored(
     )
     stale = {"requirements": [], "briefVersion": matching.BRIEF_VERSION - 1}
 
-    await matching.ensure_brief({"id": "d1", "jdText": JD, "brief": stale}, JOB)
+    await matching.ensure_brief({"id": "d1", "jdText": JD, "brief": stale})
 
     [(description_id, written)] = store.briefs
     assert description_id == "d1"
@@ -291,9 +291,9 @@ async def test_a_brief_from_an_older_prompt_is_read_again_and_stored(
 
 async def test_no_description_is_nothing_to_score(store: Store) -> None:
     with pytest.raises(matching.NoDescription):
-        await matching.ensure_brief({"id": "d1", "jdText": "  "}, JOB)
+        await matching.ensure_brief({"id": "d1", "jdText": "  "})
     with pytest.raises(matching.NoDescription):
-        await matching.ensure_brief(None, JOB)
+        await matching.ensure_brief(None)
 
 
 # --- compare: which way it is allowed to be wrong -----------------------------
@@ -320,6 +320,23 @@ async def test_a_literal_profile_match_is_never_put_to_the_model(
 
     assert (present, missing) == (["AWS"], [])
     assert "- AWS" not in prompts[0]
+
+
+async def test_a_label_inside_a_hyphenated_word_is_left_to_the_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ "Go" in "go-to-market" is not the language. The model hears it, and says no."""
+    prompts: list[str] = []
+    monkeypatch.setattr(matching, "generate", answers(comparison(), prompts=prompts))
+    profile = {**PROFILE, "profile": {"summary": "Led the go-to-market for a C-suite tool."}}
+
+    present, missing, _ = await matching.compare(
+        Brief(requirements=[req("Go"), req("C")]), INVENTORY, profile, JOB
+    )
+
+    assert present == []
+    assert [item.label for item in missing] == ["Go", "C"]
+    assert "- Go" in prompts[0]
 
 
 async def test_an_old_role_still_counts_as_evidence(monkeypatch: pytest.MonkeyPatch) -> None:

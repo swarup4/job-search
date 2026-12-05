@@ -59,7 +59,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
         client.unscored.remove(job_id)
         return {"jobId": job_id, "score": 70}
 
-    monkeypatch.setattr(matching, "score_job", score_job)
+    monkeypatch.setattr(matching, "rectify", score_job)
     return client
 
 
@@ -150,7 +150,7 @@ async def test_a_failing_job_is_tried_once_and_the_rest_still_scored(
         fake.unscored.remove(job_id)
         return {"score": 70}
 
-    monkeypatch.setattr(matching, "score_job", score_job)
+    monkeypatch.setattr(matching, "rectify", score_job)
     await api.post("/scoring/start", headers=AUTH)
     await finish()
 
@@ -171,7 +171,7 @@ async def test_refresh_during_a_run_returns_that_run(
         fake.unscored.remove(job_id)
         return {"score": 70}
 
-    monkeypatch.setattr(matching, "score_job", slow)
+    monkeypatch.setattr(matching, "rectify", slow)
     first = (await api.post("/scoring/start", headers=AUTH)).json()
     again = await api.post("/scoring/start", headers=AUTH)
     other = await api.post("/scoring/start", headers={"Authorization": "Bearer other"})
@@ -195,7 +195,7 @@ async def test_a_dead_token_ends_the_run(api: AsyncClient, monkeypatch: pytest.M
     async def expired(job_id: str) -> dict[str, Any]:
         raise JobPilotApiError(401, "expired")
 
-    monkeypatch.setattr(matching, "score_job", expired)
+    monkeypatch.setattr(matching, "rectify", expired)
     await api.post("/scoring/start", headers=AUTH)
     await finish()
 

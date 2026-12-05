@@ -239,31 +239,6 @@ async def test_an_empty_capture_never_reaches_the_model(
 # --- a batch survives one bad page -------------------------------------------
 
 
-async def test_one_failure_does_not_end_the_batch(monkeypatch: pytest.MonkeyPatch) -> None:
-    stub = FakeClient()
-
-    async def list_raw(limit: int = 50) -> list[dict[str, Any]]:
-        return [{"id": "d1"}, {"id": "d2"}]
-
-    calls = {"n": 0}
-
-    async def get_description(description_id: str) -> dict[str, Any]:
-        calls["n"] += 1
-        if calls["n"] == 1:
-            raise RuntimeError("server said no")
-        return DESCRIPTION
-
-    stub.list_raw_descriptions = list_raw  # type: ignore[attr-defined]
-    stub.get_description = get_description  # type: ignore[method-assign]
-    monkeypatch.setattr(parsing, "client", stub)
-    monkeypatch.setattr(parsing, "generate", answers(posting()))
-
-    outcomes = await parsing.parse_pending()
-
-    assert [o.parsed for o in outcomes] == [False, True]
-    assert "server said no" in (outcomes[0].reason or "")
-
-
 async def test_a_second_capture_keeps_the_stack_already_read(
     fake: FakeClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
