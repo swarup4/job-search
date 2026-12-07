@@ -9,7 +9,14 @@ from typing import Any
 import httpx
 import pytest
 
-from agents.details import MAX_EXPERIENCE, MAX_SALARY, JobDetails, clip, parse_deadline, verify_details
+from agents.details import (
+    MAX_EXPERIENCE,
+    MAX_SALARY,
+    JobDetails,
+    clip,
+    parse_deadline,
+    verify_details,
+)
 from sources import expiry
 from sources.expiry import detail_url, still_listed, sweep
 from sources.http import Fetcher
