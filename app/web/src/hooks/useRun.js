@@ -7,6 +7,9 @@ import { announceRun, stampOf } from "@/lib/progress";
 
 // Events that are one finished item of the run, collected into `run.results`.
 const RESULT_EVENTS = new Set(["job_done", "company_done"]);
+// A stream can close mid-run (a proxy, sleep, a network blip) while the run goes on, so
+// reconnect after the last event before saying progress was lost.
+export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
 
 /**
  * One background run on the AI tier — `discovery`, `analysis` or `scoring` — started or
@@ -86,7 +89,7 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
         if (event.type === "run_done" && !replay) handlers.current.onFinished?.(event);
     }
 
-    async function follow({ join = false, resume = false } = {}) {
+    async function follow({ join = false, resume = false, attempt = 0 } = {}) {
         stream.current?.abort();
         const controller = new AbortController();
         stream.current = controller;
@@ -96,30 +99,35 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
             ended.current = false;
         }
         setWatching(true);
+        let retry = attempt;
+        let failure = "Lost the run's progress.";
         try {
             const outcome = await followRun(kind, {
                 onEvent: (event, id) => {
                     lastId.current = id;
+                    retry = 0;
                     apply(event);
                 },
                 lastEventId: lastId.current,
                 signal: controller.signal,
             });
-            // 204: the run this page started is already gone — the AI tier restarted.
+            // 204: the run is gone — the AI tier restarted.
             if (outcome?.none) {
                 setError("There is no run to follow.");
                 return;
             }
-            // The stream closed without saying the run ended — the AI tier restarted.
-            if (!ended.current && !controller.signal.aborted) {
-                setError("Lost the run's progress.");
-                setWatching(false);
-            }
-        } catch (failure) {
+            if (ended.current || controller.signal.aborted) return;
+        } catch (thrown) {
             if (controller.signal.aborted) return;
-            setError(failure instanceof ApiError ? failure.message : "Lost the run's progress.");
-            setWatching(false);
+            if (thrown instanceof ApiError) failure = thrown.message;
         }
+        if (retry < RETRY_DELAYS_MS.length) {
+            await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[retry]));
+            if (!controller.signal.aborted) follow({ resume: true, attempt: retry + 1 });
+            return;
+        }
+        setError(failure);
+        setWatching(false);
     }
 
     /** Start a run — or join yours when one is already going. Resolves to `{ run }`, or

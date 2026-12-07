@@ -187,7 +187,16 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                         </span>
                     ) : null}
                 </div>
-                {analysis.error ? <p className="mt-3 text-[12.5px] text-risk-ink">{analysis.error}</p> : null}
+                {analysis.error ? (
+                    <p className="mt-3 text-[12.5px] text-risk-ink">
+                        {analysis.error}
+                        {analysis.running && !analysis.watching ? (
+                            <button type="button" className="ml-1.5 underline" onClick={analysis.checkAgain}>
+                                Check again
+                            </button>
+                        ) : null}
+                    </p>
+                ) : null}
             </Panel>
 
             <AnalysisSteps analysis={analysis} jobId={jobId} />

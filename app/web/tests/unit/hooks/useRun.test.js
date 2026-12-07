@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useRun } from "@/hooks/useRun";
+import { RETRY_DELAYS_MS, useRun } from "@/hooks/useRun";
 import { ApiError, followRun, startRun } from "@/services";
 
 vi.mock("@/services", async (importOriginal) => ({
@@ -9,6 +9,8 @@ vi.mock("@/services", async (importOriginal) => ({
     followRun: vi.fn(),
     startRun: vi.fn(),
 }));
+
+const RETRYING_MS = RETRY_DELAYS_MS.reduce((sum, ms) => sum + ms, 0) + 1000;
 
 const started = { id: "r1", status: "running", results: [], total: 0, scored: 0, failed: 0, jobIds: [] };
 
@@ -116,25 +118,58 @@ describe("useRun", () => {
         await waitFor(() => expect(result.current.error).toBe("There is no run to follow."));
     });
 
-    it("says progress was lost when the stream ends before run_done", async () => {
-        startRun.mockResolvedValue(started);
-        streaming([{ type: "progress", total: 3 }]);
-        const { result } = renderHook(() => useRun("scoring"));
-        await act(() => result.current.start());
-        await waitFor(() => expect(result.current.error).toBe("Lost the run's progress."));
-        expect(result.current.watching).toBe(false);
-        expect(result.current.running).toBe(true);
+    it("reconnects after the last event when the stream closes mid-run", async () => {
+        vi.useFakeTimers();
+        try {
+            startRun.mockResolvedValue(started);
+            followRun.mockImplementationOnce(async (_kind, { onEvent }) => {
+                onEvent({ type: "progress", total: 3 }, 7);
+            });
+            const { result } = renderHook(() => useRun("scoring"));
+            await act(() => result.current.start());
+
+            streaming([{ type: "run_done", status: "done" }]);
+            await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0]));
+            expect(followRun).toHaveBeenLastCalledWith("scoring", expect.objectContaining({ lastEventId: 7 }));
+            expect(result.current.run.status).toBe("done");
+            expect(result.current.error).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("says progress was lost when every reconnect closes before run_done", async () => {
+        vi.useFakeTimers();
+        try {
+            startRun.mockResolvedValue(started);
+            streaming([]);
+            const { result } = renderHook(() => useRun("scoring"));
+            await act(() => result.current.start());
+            expect(result.current.error).toBeNull();
+
+            await act(() => vi.advanceTimersByTimeAsync(RETRYING_MS));
+            expect(followRun).toHaveBeenCalledTimes(RETRY_DELAYS_MS.length + 1);
+            expect(result.current.error).toBe("Lost the run's progress.");
+            expect(result.current.watching).toBe(false);
+            expect(result.current.running).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("shows a stream failure and resumes after the last event on checkAgain", async () => {
+        vi.useFakeTimers();
         startRun.mockResolvedValue(started);
         followRun.mockImplementationOnce(async (_kind, { onEvent }) => {
             onEvent({ type: "progress", total: 3 }, 41);
             throw new ApiError("AI tier went away", { status: null });
         });
+        followRun.mockRejectedValue(new ApiError("AI tier went away", { status: null }));
         const { result } = renderHook(() => useRun("scoring"));
         await act(() => result.current.start());
-        await waitFor(() => expect(result.current.error).toBe("AI tier went away"));
+        await act(() => vi.advanceTimersByTimeAsync(RETRYING_MS));
+        vi.useRealTimers();
+        expect(result.current.error).toBe("AI tier went away");
         expect(result.current.watching).toBe(false);
 
         streaming([{ type: "run_done", status: "done" }]);
