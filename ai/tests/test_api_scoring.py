@@ -55,7 +55,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     monkeypatch.setattr(scoring_api, "client", client)
     monkeypatch.setattr(scoring_api, "_slot", scoring_api._Slot())
 
-    async def score_job(job_id: str) -> dict[str, Any]:
+    async def score_job(job_id: str, run_id: str | None = None) -> dict[str, Any]:
         client.unscored.remove(job_id)
         return {"jobId": job_id, "score": 70}
 
@@ -144,7 +144,7 @@ async def test_a_failing_job_is_tried_once_and_the_rest_still_scored(
 ) -> None:
     """It stays unscored, so without the guard it would come back in every page."""
 
-    async def score_job(job_id: str) -> dict[str, Any]:
+    async def score_job(job_id: str, run_id: str | None = None) -> dict[str, Any]:
         if job_id == "j2":
             raise matching.NoDescription("no job description is stored for this job")
         fake.unscored.remove(job_id)
@@ -166,7 +166,7 @@ async def test_refresh_during_a_run_returns_that_run(
 ) -> None:
     release = asyncio.Event()
 
-    async def slow(job_id: str) -> dict[str, Any]:
+    async def slow(job_id: str, run_id: str | None = None) -> dict[str, Any]:
         await release.wait()
         fake.unscored.remove(job_id)
         return {"score": 70}
@@ -192,7 +192,7 @@ async def test_progress_streams_and_ends_with_the_run(api: AsyncClient) -> None:
 
 
 async def test_a_dead_token_ends_the_run(api: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def expired(job_id: str) -> dict[str, Any]:
+    async def expired(job_id: str, run_id: str | None = None) -> dict[str, Any]:
         raise JobPilotApiError(401, "expired")
 
     monkeypatch.setattr(matching, "rectify", expired)

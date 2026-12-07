@@ -36,6 +36,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
+from agents import steps
 from agents.cleaning import POSTING_CHARS, clean_posting
 from agents.details import JobDetails, JobType, WorkMode, verify_details
 from agents.evidence import (
@@ -268,19 +269,37 @@ class NoDescription(RuntimeError):
 _in_flight: dict[str, asyncio.Task[dict[str, Any]]] = {}
 
 
-async def rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:
+async def rectify(
+    job_id: str, brief: Brief | None = None, run_id: str | None = None
+) -> dict[str, Any]:
     """`_rectify`, joined by a second caller for the same job rather than repeated."""
     running = _in_flight.get(job_id)
     if running is not None:
         # Shielded so a waiter giving up does not cancel the run it joined.
         return await asyncio.shield(running)
-    task = asyncio.ensure_future(_rectify(job_id, brief))
+    task = asyncio.ensure_future(_recorded(job_id, brief, run_id))
     _in_flight[job_id] = task
     try:
         return await task
     finally:
         if _in_flight.get(job_id) is task:
             del _in_flight[job_id]
+
+
+async def _recorded(job_id: str, brief: Brief | None, run_id: str | None) -> dict[str, Any]:
+    """`_rectify` as the caller's Match step on the server."""
+    record = steps.match(job_id)
+    recording = await steps.start(record, run_id)
+    try:
+        match = await _rectify(job_id, brief)
+    except Exception as error:
+        if recording:
+            await steps.finish(record, error=f"{type(error).__name__}: {error}")
+        raise
+    if recording:
+        gate = match.get("gate")
+        await steps.finish(record, note=f"not compared: {gate}" if gate else None)
+    return match
 
 
 async def _rectify(job_id: str, brief: Brief | None = None) -> dict[str, Any]:

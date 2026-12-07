@@ -15,6 +15,7 @@ import pytest
 from agents import parsing
 from agents.matching import BRIEF_VERSION, ExtractedKeyword
 from agents.parsing import ParsedPosting
+from tests.conftest import StepRecorder
 
 PAGE = (
     "# Platform Engineer\n\n"
@@ -111,7 +112,7 @@ def posting(**overrides: Any) -> ParsedPosting:
 
 
 async def test_a_posting_in_the_page_is_written_and_linked(
-    fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+    fake: FakeClient, monkeypatch: pytest.MonkeyPatch, step_records: StepRecorder
 ) -> None:
     monkeypatch.setattr(parsing, "generate", answers(posting(refId="REQ-4471")))
 
@@ -124,6 +125,8 @@ async def test_a_posting_in_the_page_is_written_and_linked(
     assert written["source"] == "career_page"
     assert written["refId"] == "REQ-4471"
     assert fake.linked == [("d1", "j1")]
+    # The capture read the posting in full: it is the job's Process step.
+    assert step_records.states("process") == ["running", "done"]
 
 
 async def test_a_company_not_in_the_page_refuses_the_parse(
@@ -240,7 +243,7 @@ async def test_an_empty_capture_never_reaches_the_model(
 
 
 async def test_a_second_capture_keeps_the_stack_already_read(
-    fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+    fake: FakeClient, monkeypatch: pytest.MonkeyPatch, step_records: StepRecorder
 ) -> None:
     """The job is shared: recapturing it is no reason to rewrite another run's stack."""
     fake.existing = {"id": "j1", "techStack": ["Go"]}
@@ -250,6 +253,7 @@ async def test_a_second_capture_keeps_the_stack_already_read(
 
     assert outcome.parsed and outcome.duplicate
     assert fake.updates == []
+    assert step_records.states("process") == []
 
 
 async def test_a_capture_of_a_job_that_already_has_a_description_is_discarded(

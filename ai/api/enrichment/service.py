@@ -162,7 +162,7 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
                         continue
                     break
                 _slot.attempted.add(job["id"])
-                finished(await _enrich_one(job, log))
+                finished(await _enrich_one(job, log, run.id))
             run.status = "stopped" if _slot.stopping else "done"
         except JobPilotApiError as error:
             run.status = "failed"
@@ -186,11 +186,11 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
             await store_usage("enrichment", run.id, usage)
 
 
-async def _enrich_one(job: dict[str, str], log: EventLog) -> AnalysisOutcome:
+async def _enrich_one(job: dict[str, str], log: EventLog, run_id: str) -> AnalysisOutcome:
     """One job; its failure is recorded, not raised — except a dead token, which would
     fail every later job the same way and so ends the run."""
     try:
-        return await analysis.enrich(job["id"], on_event=log.emit)
+        return await analysis.enrich(job["id"], on_event=log.emit, run_id=run_id)
     except JobPilotApiError as error:
         if error.status == 401:
             raise

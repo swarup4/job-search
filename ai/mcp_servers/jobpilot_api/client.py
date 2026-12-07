@@ -96,7 +96,7 @@ async def unscored_jobs(limit: int, relevant: bool = False) -> dict[str, Any]:
 
 
 async def unenriched_jobs(limit: int) -> dict[str, Any]:
-    """`{total, jobs}` — live jobs whose posting has not been read (`techStack` null),
+    """`{total, jobs}` — live jobs whose Process step is not done (`processed` false),
     newest first. Shared across accounts, like the jobs."""
     return await _request("GET", "/job/unenriched", params={"limit": limit})
 
@@ -279,6 +279,22 @@ async def get_match(job_id: str) -> dict[str, Any]:
 
 async def write_match(payload: dict[str, Any]) -> dict[str, Any]:
     return await _request("POST", "/match/writeMatch", json=payload)
+
+
+async def change_process_step(job_id: str, change: dict[str, Any]) -> dict[str, Any]:
+    """`{state, runId?, error?, note?}`: `running` starts the job's shared Process step,
+    any other state finishes it. A change the step's state does not allow is a 409."""
+    return await _request("POST", f"/job/steps/process/{job_id}", json=change)
+
+
+async def change_match_step(job_id: str, change: dict[str, Any]) -> dict[str, Any]:
+    """Starting creates the caller's match row with no score."""
+    return await _request("POST", f"/match/steps/{job_id}", json=change)
+
+
+async def change_application_step(job_id: str, step: str, change: dict[str, Any]) -> dict[str, Any]:
+    """`step` is `tailor` or `interviewPrep`."""
+    return await _request("POST", f"/application/steps/{step}/{job_id}", json=change)
 
 
 async def store_prep(job_id: str, pack: dict[str, Any]) -> dict[str, Any]:

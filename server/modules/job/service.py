@@ -248,9 +248,6 @@ async def update_job(job_id: PydanticObjectId, payload: JobUpdate) -> Job:
 
     for field, value in changes.items():
         setattr(job, field, value)
-    if "techStack" in changes:
-        # A stack is only ever written by reading the posting.
-        job.processed = True
     if "experienceBand" in changes:
         # The numbers follow the text they were read from, never the other way round.
         job.experienceMin, job.experienceMax = parse_experience(job.experienceBand)

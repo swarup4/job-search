@@ -2,6 +2,9 @@
 
 from mcp_servers.jobpilot_api.client import (
     JobPilotApiError,
+    change_application_step,
+    change_match_step,
+    change_process_step,
     chunk_stats,
     create_job,
     get_base_resume,
@@ -33,6 +36,9 @@ NAME = "jobpilot_api"
 __all__ = [
     "NAME",
     "JobPilotApiError",
+    "change_application_step",
+    "change_match_step",
+    "change_process_step",
     "chunk_stats",
     "create_job",
     "get_base_resume",
