@@ -6,6 +6,8 @@ import { Scissors } from "lucide-react";
 import { ApiError, applyCuts, suggestCuts } from "@/services";
 import { Button } from "@/component/ui/button";
 import { Checkbox } from "@/component/ui/checkbox";
+import { TimedBar } from "@/component/Progress";
+import { track, useActivity } from "@/lib/progress";
 
 /**
  * For a resume over its page target: the bullets least related to the job, offered as
@@ -16,12 +18,19 @@ export function SuggestedCuts({ jobId, onCut }) {
     const [chosen, setChosen] = useState(() => new Set());
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
+    const activity = useActivity(`cuts:${jobId}`);
 
     async function suggest() {
         setBusy(true);
         setError(null);
         try {
-            setOffered(await suggestCuts(jobId));
+            setOffered(
+                await track(`cuts:${jobId}`, () => suggestCuts(jobId), {
+                    kind: "cuts",
+                    label: "Suggest cuts",
+                    fallbackMs: 20_000,
+                })
+            );
             setChosen(new Set());
         } catch (failure) {
             setError(failure instanceof ApiError ? failure.message : "Could not rank the bullets.");
@@ -60,6 +69,9 @@ export function SuggestedCuts({ jobId, onCut }) {
                     {busy ? "Ranking bullets…" : "Suggest cuts"}
                 </Button>
                 {error ? <span className="text-[12.5px] text-risk-ink">{error}</span> : null}
+                {busy && activity?.status === "running" ? (
+                    <TimedBar activity={activity} doing="Ranking" done="Ranked" className="basis-full" />
+                ) : null}
             </div>
         );
     }

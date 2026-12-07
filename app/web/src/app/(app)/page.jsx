@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useSelector } from "react-redux";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Briefcase, CheckCheck, FileCheck2, Send } from "lucide-react";
@@ -38,6 +38,10 @@ export default function Page() {
     // outside a list; "—" until the first read lands.
     const status = useSelector(selectStatus);
     const counts = status.syncedAt ? status.pipeline : null;
+    const names = useMemo(
+        () => Object.fromEntries(Object.values(board.columns ?? {}).flatMap((column) => column.cards.map((card) => [card.id, card]))),
+        [board.columns]
+    );
 
     return (
         <>
@@ -52,7 +56,7 @@ export default function Page() {
                 <StatCard icon={Send} value={counts?.applied ?? "—"} label="Applied" tone="muted" />
             </div>
 
-            <AnalysisProgress analysis={analysis} />
+            <AnalysisProgress analysis={analysis} names={names} />
 
             <ReviewGate />
 

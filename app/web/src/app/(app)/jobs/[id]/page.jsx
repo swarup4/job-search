@@ -16,7 +16,7 @@ import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel"
 import { Button, buttonVariants } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { ShortlistButton } from "@/component/ShortlistButton";
-import { useAnalysis } from "@/component/Analysis";
+import { AnalysisSteps, useAnalysis } from "@/component/Analysis";
 import {
     ApiError,
     getJobDetails,
@@ -187,8 +187,19 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                         </span>
                     ) : null}
                 </div>
-                {analysis.error ? <p className="mt-3 text-[12.5px] text-risk-ink">{analysis.error}</p> : null}
+                {analysis.error ? (
+                    <p className="mt-3 text-[12.5px] text-risk-ink">
+                        {analysis.error}
+                        {analysis.running && !analysis.watching ? (
+                            <button type="button" className="ml-1.5 underline" onClick={analysis.checkAgain}>
+                                Check again
+                            </button>
+                        ) : null}
+                    </p>
+                ) : null}
             </Panel>
+
+            <AnalysisSteps analysis={analysis} jobId={jobId} />
 
             <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
                 {/* JD body */}

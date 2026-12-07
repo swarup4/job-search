@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import Request
@@ -30,7 +31,8 @@ class EventLog:
         self._tick = asyncio.Event()
 
     def emit(self, event: dict[str, Any]) -> None:
-        self.events.append(event)
+        # Stamped here so a page that joins late can still time each step it replays.
+        self.events.append({**event, "at": datetime.now(UTC).isoformat()})
         tick, self._tick = self._tick, asyncio.Event()
         tick.set()
 

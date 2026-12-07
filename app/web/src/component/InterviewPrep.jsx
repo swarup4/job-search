@@ -7,6 +7,8 @@ import { ApiError, buildInterviewPrep, getInterviewPrep } from "@/services";
 import { Button } from "@/component/ui/button";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
 import { toast } from "@/component/ui/toast";
+import { TimedBar } from "@/component/Progress";
+import { track, useActivity } from "@/lib/progress";
 
 /** The application stages a pack is offered at: once an employer has engaged. */
 export const PREP_STAGES = new Set(["screening", "interview", "offer"]);
@@ -20,6 +22,8 @@ export function InterviewPrep({ jobId }) {
     const [pack, setPack] = useState(undefined);
     const [error, setError] = useState(null);
     const [building, setBuilding] = useState(false);
+    const activity = useActivity(`interview:${jobId}`);
+    const inFlight = building || activity?.status === "running";
 
     useEffect(() => {
         getInterviewPrep(jobId)
@@ -33,7 +37,13 @@ export function InterviewPrep({ jobId }) {
     async function build() {
         setBuilding(true);
         try {
-            setPack(await buildInterviewPrep(jobId));
+            setPack(
+                await track(`interview:${jobId}`, () => buildInterviewPrep(jobId), {
+                    kind: "interview",
+                    label: "Interview prep",
+                    fallbackMs: 60_000,
+                })
+            );
             toast.success("Interview prep ready.");
         } catch (failure) {
             toast.error(failure instanceof ApiError ? failure.message : "Could not build the prep.");
@@ -56,6 +66,7 @@ export function InterviewPrep({ jobId }) {
                 ) : null}
             </PanelHeader>
             <PanelBody className="flex flex-col gap-5">
+                {inFlight ? <TimedBar activity={activity} doing="Preparing" done="Prep ready" /> : null}
                 {error ? <p className="text-[12.5px] text-risk-ink">{error}</p> : null}
                 {pack === undefined && !error ? (
                     <p className="text-[13px] text-muted-foreground">Loading…</p>
