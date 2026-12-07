@@ -1,15 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Loader2, ScanText, Square } from "lucide-react";
+import { ScanText } from "lucide-react";
 
 import { useRun } from "@/hooks/useRun";
 import { ApiError, countUnenriched, startRun, stopRun } from "@/services";
-import { Panel } from "@/component/ui/panel";
+import { BatchBar } from "@/component/Progress";
 import { Button } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { toast } from "@/component/ui/toast";
-import { cn } from "@/util/helper";
 
 const WHAT = "Reads the posting with the local model and fills its tech stack, experience, salary, work mode and job type, so Search can filter on them. One model call per job, one job at a time. No match score — Analyze still does that, and reuses this read.";
 
@@ -81,17 +80,11 @@ export function useEnrichment({ onEvent, onFinished } = {}) {
     return { ...run, start: () => run.start(), process, unread, stopping, stop, recount };
 }
 
-/** The header button: Process every unread job, and Stop while a run is going. */
+/** The header button: Process every unread job. Hidden while a run is going: the progress bar has Stop. */
 export function EnrichJobs({ enrichment }) {
-    const { running, unread, stopping } = enrichment;
+    const { running, unread } = enrichment;
 
-    if (running)
-        return (
-            <Button size="sm" variant="outline" onClick={enrichment.stop} disabled={stopping}>
-                {stopping ? <Loader2 className="animate-spin" /> : <Square />}
-                {stopping ? "Stopping…" : "Stop"}
-            </Button>
-        );
+    if (running) return null;
 
     return (
         <Tooltip align="end" content={WHAT}>
@@ -103,39 +96,69 @@ export function EnrichJobs({ enrichment }) {
     );
 }
 
-/** Progress of the current or last run. */
-export function EnrichmentProgress({ enrichment, className }) {
-    const { run, running, stopping, error, watching, checkAgain } = enrichment;
+/** Progress of the current or last run: one segment per job, with time left. */
+export function EnrichmentProgress({ enrichment, names, className }) {
+    const { run, timeline, running, stopping, error, watching, checkAgain, stop } = enrichment;
     if (!run && !error) return null;
 
-    const done = run?.results.length ?? 0;
-    const total = Math.max(run?.total ?? 0, done);
-    const failed = run?.results.filter(hadProblem).length ?? 0;
-
-    let line = null;
-    if (run && running)
-        line = `${stopping ? "Stopping after this job — " : ""}Processed ${done} of ${total || "…"}${failed ? ` · ${failed} could not be read` : ""}`;
-    else if (run?.status === "done" || run?.status === "stopped")
-        line = `${run.status === "stopped" ? "Stopped" : "Done"} — ${done - failed} processed${failed ? `, ${failed} could not be read` : ""}.`;
-    else if (run?.status === "failed") line = `Processing stopped after ${done}: ${run.error}`;
-
+    const { items, states, durations, now } = batchOf(run, timeline, running, names);
     return (
-        <Panel className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-[13px]", className ?? "mt-4")}>
-            {running ? <Loader2 className="size-[15px] animate-spin text-primary" /> : <ScanText className="size-[15px] text-primary" />}
-            {line ? <span>{line}</span> : null}
-            {error ? (
-                <span className="inline-flex items-center gap-1.5 text-risk-ink">
-                    <AlertTriangle className="size-[13px]" />
-                    {error}
-                    {running && !watching ? (
-                        <button type="button" className="underline" onClick={checkAgain}>
-                            Check again
-                        </button>
-                    ) : null}
-                </span>
-            ) : null}
-        </Panel>
+        <BatchBar
+            icon={ScanText}
+            noun="jobs"
+            title="Processing jobs"
+            states={states}
+            items={items}
+            now={now}
+            status={run?.status ?? "running"}
+            startedAt={run?.startedAt ? Date.parse(run.startedAt) : null}
+            finishedAt={run?.finishedAt ? Date.parse(run.finishedAt) : null}
+            durations={durations}
+            note={running ? "One local model call per job, one job at a time." : null}
+            onStop={stop}
+            stopping={stopping}
+            error={error ?? (run?.status === "failed" ? run.error : null)}
+            onCheckAgain={running && !watching ? checkAgain : null}
+            className={className ?? "mt-4"}
+        />
     );
+}
+
+/**
+ * Each job in run order — finished, then the one in hand, then the rest — with its
+ * state, name and time, plus how long each finished one took. Shared by every run over
+ * jobs. `names` (jobId → { title, company }) names jobs the run has not reached yet.
+ */
+export function batchOf(run, timeline = {}, running, names = {}) {
+    const results = run?.results ?? [];
+    const byId = Object.fromEntries(results.map((result) => [result.jobId, result]));
+    const inHand = running ? Object.keys(timeline).find((id) => timeline[id].startedAt && !timeline[id].finishedAt) : null;
+    const ids = [...new Set([...results.map((result) => result.jobId), ...(inHand ? [inHand] : []), ...(run?.jobIds ?? [])])];
+
+    const items = ids.map((id) => {
+        const result = byId[id];
+        const timing = timeline[id];
+        let state = "waiting";
+        if (result) state = result.skipped ? "skipped" : hadProblem(result) ? "failed" : "done";
+        else if (id === inHand) state = "running";
+        return {
+            id,
+            state,
+            title: result?.title || timing?.title || names[id]?.title || null,
+            company: result?.company || timing?.company || names[id]?.company || null,
+            startedAt: timing?.startedAt ?? null,
+            finishedAt: timing?.finishedAt ?? null,
+        };
+    });
+    const total = Math.max(run?.total ?? 0, items.length);
+    const states = [...items.map((item) => item.state), ...Array(total - items.length).fill("waiting")];
+
+    // A skipped job took no model call; counting it would make the estimate too short.
+    const durations = items
+        .filter((item) => item.state !== "skipped" && item.startedAt && item.finishedAt)
+        .map((item) => item.finishedAt - item.startedAt);
+    const current = items.find((item) => item.id === inHand);
+    return { items, states, durations, now: current ? [current.title, current.company].filter(Boolean).join(" · ") : null };
 }
 
 export function hadProblem(result) {

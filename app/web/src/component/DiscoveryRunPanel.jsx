@@ -8,6 +8,9 @@ import { KV } from "@/component/TierSettings";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
 import { Badge } from "@/component/ui/badge";
 import { selectStatus } from "@/store/status/statusSlice";
+import { ThinBar } from "@/component/Progress";
+import { useNow } from "@/hooks/useRun";
+import { clock, roughly, stampOf, timeLeft } from "@/lib/progress";
 
 const STATUS = {
     running: { label: "running", variant: "soft" },
@@ -63,6 +66,7 @@ function LiveRun({ run, running }) {
 
     return (
         <>
+            {running ? <Progress run={run} found={totals.new} /> : null}
             <KV label="Triggered" value={`${when(run.startedAt)} · by you, from this page`} />
             <KV label="Finished" value={run.finishedAt ? when(run.finishedAt) : "still running"} />
             <KV label="Took" value={duration(run.startedAt, run.finishedAt)} />
@@ -95,6 +99,46 @@ function LiveRun({ run, running }) {
                 </div>
             ) : null}
         </>
+    );
+}
+
+/** The Agents-panel bar: companies searched so far, elapsed, and time left. */
+function Progress({ run, found }) {
+    const now = useNow(true);
+    const startedAt = Date.parse(run.startedAt);
+    const stamps = run.results.map(stampOf);
+    // No event marks a company's start, so each one took from the previous finish to its own.
+    const durations = stamps.map((at, i) => at - (i ? stamps[i - 1] : startedAt));
+    const done = run.results.length;
+    const left = timeLeft(durations, run.companies - done);
+    const failed = run.results.filter((result) => result.error).length;
+    const last = run.results.at(-1)?.name;
+
+    return (
+        <div className="flex flex-col gap-2 border-b border-border pb-3">
+            <div className="flex items-center gap-2.5 text-[14px]">
+                <span className="size-2 shrink-0 rounded-full bg-primary" />
+                <span className="grow font-semibold">Discovery</span>
+                <span className="font-medium text-primary">
+                    {done} of {run.companies}
+                </span>
+            </div>
+            <ThinBar pct={run.companies ? (done / run.companies) * 100 : 0} />
+            <div className="text-[12.5px] text-muted-foreground">
+                {clock(now - startedAt)} elapsed · {left != null ? `${roughly(left)} left` : "timing the first company…"}
+            </div>
+            <div className="flex flex-wrap gap-x-4 text-[12.5px] text-muted-foreground">
+                {last ? (
+                    <span>
+                        Last: <span className="font-medium text-foreground">{last}</span>
+                    </span>
+                ) : null}
+                <span>
+                    <span className="font-medium text-foreground">{found}</span> new job{found === 1 ? "" : "s"} so far
+                </span>
+                {failed ? <span className="text-risk-ink">{failed} with errors</span> : null}
+            </div>
+        </div>
     );
 }
 

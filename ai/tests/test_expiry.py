@@ -9,7 +9,14 @@ from typing import Any
 import httpx
 import pytest
 
-from agents.details import JobDetails, parse_deadline, verify_details
+from agents.details import (
+    MAX_EXPERIENCE,
+    MAX_SALARY,
+    JobDetails,
+    clip,
+    parse_deadline,
+    verify_details,
+)
 from sources import expiry
 from sources.expiry import detail_url, still_listed, sweep
 from sources.http import Fetcher
@@ -43,6 +50,22 @@ def test_a_deadline_reaches_the_job_only_if_the_posting_says_it() -> None:
 
     assert stated.as_job_fields() == {"deadlineAt": "2026-12-15"}
     assert invented.deadline is None and invented.as_job_fields() == {}
+
+
+def test_long_experience_and_salary_are_cut_to_what_the_server_takes() -> None:
+    experience = "Minimum of 10 years in solution architecture, with at least 5 in cloud platforms"
+    salary = "Competitive base salary with annual performance bonus, stock options and a generous relocation package"
+    fields = JobDetails(experience=experience, salary=salary).as_job_fields()
+
+    assert fields["experienceBand"] == "Minimum of 10 years in solution architecture, with at least…"
+    assert len(fields["experienceBand"]) <= MAX_EXPERIENCE
+    assert len(fields["salaryText"]) <= MAX_SALARY and fields["salaryText"].endswith("…")
+
+
+def test_short_text_is_left_alone() -> None:
+    assert clip("6-10 years", MAX_EXPERIENCE) == "6-10 years"
+    assert clip(None, MAX_EXPERIENCE) is None
+    assert clip("x" * 70, MAX_EXPERIENCE) == "x" * 59 + "…"
 
 
 def test_the_detail_url_is_built_from_the_listing_url() -> None:

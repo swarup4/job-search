@@ -175,6 +175,41 @@ $ring-sizes: (
   }
 }
 
+@keyframes progress-stripe {
+  from { background-position: 0 0; }
+  to { background-position: 28px 0; }
+}
+
+@keyframes progress-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@keyframes progress-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 35%, transparent); }
+  50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+// Work in flight: diagonal stripes drifting along a bar or segment.
+.progress-live {
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.3) 0 7px, transparent 7px 14px);
+  background-size: 28px 100%;
+  animation: progress-stripe 1s linear infinite;
+}
+
+// Past the expected time: no fill level to show, so a block sweeps across instead.
+.progress-sweep {
+  animation: progress-sweep 1.4s ease-in-out infinite;
+}
+
+.progress-pulse {
+  animation: progress-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-live, .progress-sweep, .progress-pulse { animation: none; }
+}
+
 @layer components {
   .toast {
     &[data-enter="down"] {

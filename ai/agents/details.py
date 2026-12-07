@@ -21,6 +21,10 @@ JobType = Literal["full_time", "contract", "part_time", "internship"]
 
 # The job fields these land in, in the order the listing shows them.
 DETAIL_FIELDS = ("experienceBand", "salaryText", "workMode", "jobType", "deadlineAt")
+# The server's caps on the two free-text fields (server/modules/job/models.py): a
+# posting's sentence can run longer, and the server refuses the whole write over one.
+MAX_EXPERIENCE = 60
+MAX_SALARY = 80
 
 # Words that have to appear in the posting before a work mode or job type is believed.
 MODE_WORDS = {
@@ -72,13 +76,23 @@ class JobDetails(BaseModel):
         """The stated details under the names the job row stores them by."""
         day = parse_deadline(self.deadline)
         fields = {
-            "experienceBand": self.experience,
-            "salaryText": self.salary,
+            "experienceBand": clip(self.experience, MAX_EXPERIENCE),
+            "salaryText": clip(self.salary, MAX_SALARY),
             "workMode": self.workMode,
             "jobType": self.jobType,
             "deadlineAt": day.isoformat() if day else None,
         }
         return {name: value for name, value in fields.items() if value is not None}
+
+
+def clip(text: str | None, limit: int) -> str | None:
+    """`text` cut at the last word that fits in `limit` characters, ending in "…"."""
+    if text is None or len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    if text[limit - 1] != " " and " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:-") + "…"
 
 
 def verify_details(proposed: JobDetails, text: str) -> JobDetails:

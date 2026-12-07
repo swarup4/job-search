@@ -1,4 +1,4 @@
-# Lint and tests on every push and pull request. (roadmap CC-05, launch plan EV-05)
+# Lint and tests on every pull request. (roadmap CC-05, launch plan EV-05)
 #
 # Four jobs, one per tier:
 #   ai        ruff, then the suite — which includes the prompt budget tests
@@ -16,7 +16,6 @@
 name: CI
 
 on:
-  push:
   pull_request:
 
 concurrency:

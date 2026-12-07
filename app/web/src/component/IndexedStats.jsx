@@ -6,6 +6,8 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 
 import { ApiError, getIndexStats, reindexProfile } from "@/services";
 import { Button } from "@/component/ui/button";
+import { TimedBar } from "@/component/Progress";
+import { track, useActivity } from "@/lib/progress";
 import {
     selectCertifications,
     selectExperience,
@@ -29,6 +31,7 @@ export function IndexedStats() {
     const [stats, setStats] = useState(null);
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
+    const activity = useActivity("reindex");
     // A ref, not `busy`: React's development double-mount fires the effect twice
     // before any state update lands.
     const loading = useRef(false);
@@ -52,7 +55,9 @@ export function IndexedStats() {
 
     async function reindex() {
         setBusy(true);
-        await load(reindexProfile);
+        await load(() =>
+            track("reindex", reindexProfile, { kind: "reindex", label: "Re-index", fallbackMs: 20_000 })
+        );
         setBusy(false);
     }
 
@@ -74,6 +79,10 @@ export function IndexedStats() {
                 <RefreshCw className={busy ? "animate-spin" : undefined} />
                 {busy ? "Re-indexing…" : "Re-index now"}
             </Button>
+
+            {busy || activity?.status === "running" ? (
+                <TimedBar activity={activity} doing="Embedding" done="Re-indexed" />
+            ) : null}
 
             <Footer stats={stats} error={error} />
         </>
