@@ -1942,7 +1942,7 @@ shows where applications stall.
 ---
 
 ## 19. Phase 18 — Step records & live progress
-⬜ **planned 2026-12-07.** Every job keeps a saved record of each AI step — Process, Match,
+✅ **built 2026-12-07** (planned the same day). Every job keeps a saved record of each AI step — Process, Match,
 Resume tailor, Interview prep — with its state (waiting, running, done, failed, skipped), when it
 started and finished, and why it failed. Pages read those records instead of following a live
 stream, so a dropped connection, a page reload or an AI tier restart no longer loses track of a
@@ -2023,32 +2023,47 @@ lost an analysis whose stream closed mid-step, though the run went on for 14 mor
   record or still waiting, so it is safe to run twice and beside a live AI tier.*
 
 **AI tier — writing them**
-- ⬜ `P18-12` Process: start the step before the model call, finish it after the details are
+- ✅ `P18-12` Process: start the step before the model call, finish it after the details are
   saved; any failure on the way finishes it as failed with the error. Then drop the server's
   old rule that a `techStack` write sets `processed` (`update_job`).
-- ⬜ `P18-13` Match: start and finish around the compare call.
-- ⬜ `P18-14` Resume tailor and interview prep: start and finish around their calls.
+  *2026-12-07: `agents/steps.py` sends every start and finish; a refused record is logged,
+  never raised, except a dead token. Process is recorded in `analysis._read` only for a job
+  not processed yet, and in the capture parser around its stack write. The server's old rule
+  is gone, so `processed` now means the step is done.*
+- ✅ `P18-13` Match: start and finish around the compare call.
+  *2026-12-07: inside `matching.rectify`, so Analyze, batch scoring and a second caller joining
+  the same job record one step. A gated job is done, its note naming the gate.*
+- ✅ `P18-14` Resume tailor and interview prep: start and finish around their calls.
+  *2026-12-07: in `api/tailoring/service.py` and `api/interview/service.py`. A refused tailor
+  (keywords not chosen) is failed with its reason.*
 
 **UI — reading them**
-- ⬜ `P18-15` The sidebar Agents panel reads `GET /progress/active` every 3 s while anything
+- ✅ `P18-15` The sidebar Agents panel reads `GET /progress/active` every 3 s while anything
   runs and every 30 s otherwise, so a run started in another tab or from Claude Code shows too.
   It replaces `useRunWatch` and its four streams.
-- ⬜ `P18-16` The job page's tracker reads `GET /job/steps/{id}`: Process, Match, Resume tailor
+  *2026-12-07: `hooks/useSteps.js`. Process, Match & score, Resume tailor and Interview prep
+  come from the records, each linked to its job. Discovery is not a job step, so it keeps
+  `useRunWatch("discovery")`; re-index and suggested cuts keep the in-memory store. Step
+  times now leave the server in UTC, so a page reads them right in any time zone.*
+- ✅ `P18-16` The job page's tracker reads `GET /job/steps/{id}`: Process, Match, Resume tailor
   and Interview prep, each with its state, time and error, after a reload too.
-- ⬜ `P18-17` Unprocessed rows and the batch bar take each job's state from its record, so a
+- ✅ `P18-17` Unprocessed rows and the batch bar take each job's state from its record, so a
   failed Process shows its error and Retry after a reload. Batch runs keep their start, queue and
   Stop.
-- ⬜ `P18-18` The timed bars for tailor and interview prep read their step instead of the
+  *2026-12-07: `JobRead` carries `steps.process` (a stuck step reads failed). A row with no
+  live event takes its state from the record, and one running elsewhere is read again every
+  3 s until it ends. The batch bar still follows the run's stream.*
+- ✅ `P18-18` The timed bars for tailor and interview prep read their step instead of the
   in-memory store, so they survive a reload; suggested cuts and re-index keep the store, since
   they are not job steps.
 
 **Tests**
-- ⬜ `P18-19` Server: each allowed change, a 409 for a repeated finish, `attempts` on retry, a
+- ✅ `P18-19` Server: each allowed change, a 409 for a repeated finish, `attempts` on retry, a
   stuck step reported as failed, `/progress/active` showing only your steps, and the migration
   on a fixture database.
-- ⬜ `P18-20` AI tier: every step started and finished around its call, and a failure recorded
+- ✅ `P18-20` AI tier: every step started and finished around its call, and a failure recorded
   with its error.
-- ⬜ `P18-21` Web: the sidebar and job page drawn from records; a reload mid-step keeps the state.
+- ✅ `P18-21` Web: the sidebar and job page drawn from records; a reload mid-step keeps the state.
 
 **Check:** start an analysis, reload the job page, then restart the AI tier mid-step — the page
 shows the step running, then failed with a reason, and never spins forever. A job whose details
