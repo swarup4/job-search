@@ -1984,29 +1984,48 @@ lost an analysis whose stream closed mid-step, though the run went on for 14 mor
   30 s, before showing "Lost the run's progress."; the job page offers Check again.
 
 **Server — the records**
-- ⬜ `P18-05` A flat embedded `Step` model: `state` (`waiting`, `running`, `done`, `failed`,
+- ✅ `P18-05` A flat embedded `Step` model: `state` (`waiting`, `running`, `done`, `failed`,
   `skipped`), `startedAt`, `finishedAt`, `error`, `note`, `attempts`, `runId`, `startedBy`
   (the user who started it, so a shared step can show in that user's sidebar).
-- ⬜ `P18-06` `jobs.steps.process`. `processed` becomes true when this step is done, not on the
+  *2026-12-07: `modules/step/`, a leaf module the three owners import, with `StepChange` and
+  the one update every change goes through (`change_step`).*
+- ✅ `P18-06` `jobs.steps.process`. `processed` becomes true when this step is done, not on the
   first `techStack` write, so a job whose details fail stays on Unprocessed with its error.
-- ⬜ `P18-07` `matches.steps.match`. The row is created when the step starts with `score: null`;
+  *2026-12-07: the field, and finishing the step as done sets `processed`. The old rule on the
+  `techStack` write stays until `P18-12`, so Process keeps working before the AI tier writes
+  steps.*
+- ✅ `P18-07` `matches.steps.match`. The row is created when the step starts with `score: null`;
   every reader of matches — summaries, the unscored query, the board, Insights, the MCP tools —
   treats a null score as not scored yet.
-- ⬜ `P18-08` `applications.steps.tailor` and `applications.steps.interviewPrep`.
-- ⬜ `P18-09` Start and finish a step: one endpoint per owner, checking the allowed changes
+  *2026-12-07: every join and count of matches filters on `score: {$ne: null}`, and
+  `getMatch` answers 404 for an unscored row; the MCP tools read through these endpoints.*
+- ✅ `P18-08` `applications.steps.tailor` and `applications.steps.interviewPrep`.
+- ✅ `P18-09` Start and finish a step: one endpoint per owner, checking the allowed changes
   (waiting → running → done | failed | skipped; failed → running on retry, `attempts` + 1). A
   late or repeated message gets 409 and changes nothing.
-- ⬜ `P18-10` `GET /progress/active`: your running steps, and those that finished in the last
-  10 s, each with its job's title and company. `GET /job/{id}/steps`: a job's shared steps and
+  *2026-12-07: `POST /job/steps/process/{id}`, `/match/steps/{jobId}` and
+  `/application/steps/{tailor|interviewPrep}/{jobId}`, body `{state, runId, error, note}`:
+  `running` starts, the rest finish. The allowed states sit in the update's filter, so two
+  messages at once cannot both win. Starting also works from done and skipped (a re-score or
+  re-tailor) and from a stuck step. Starting tailor creates the application, as the finished
+  resume would; interview prep needs one. A failure without its error is a 422.*
+- ✅ `P18-10` `GET /progress/active`: your running steps, and those that finished in the last
+  10 s, each with its job's title and company. `GET /job/steps/{id}`: a job's shared steps and
   yours together. A step running 20 minutes after its last change is returned as failed (see
   Decided).
-- ⬜ `P18-11` Migration on Atlas, dry run first: jobs with a tech stack get Process done, matches
+  *2026-12-07: `modules/progress/` (owns no collection) and `job_steps` in the job module. A
+  stuck step reads as failed at `startedAt` + 20 min, so it never shows in the sidebar.*
+- ✅ `P18-11` Migration on Atlas, dry run first: jobs with a tech stack get Process done, matches
   get Match done, applications with a resume get Tailor done, and those with interview prep get
   Interview prep done. Start and finish times stay empty where nothing recorded them.
+  *2026-12-07: `server/migrate_step_records.py`, run on Atlas the same day: 14 jobs, 3 matches
+  and 1 application written; a second dry run finds nothing. It fills only a step with no
+  record or still waiting, so it is safe to run twice and beside a live AI tier.*
 
 **AI tier — writing them**
 - ⬜ `P18-12` Process: start the step before the model call, finish it after the details are
-  saved; any failure on the way finishes it as failed with the error.
+  saved; any failure on the way finishes it as failed with the error. Then drop the server's
+  old rule that a `techStack` write sets `processed` (`update_job`).
 - ⬜ `P18-13` Match: start and finish around the compare call.
 - ⬜ `P18-14` Resume tailor and interview prep: start and finish around their calls.
 
@@ -2014,7 +2033,7 @@ lost an analysis whose stream closed mid-step, though the run went on for 14 mor
 - ⬜ `P18-15` The sidebar Agents panel reads `GET /progress/active` every 3 s while anything
   runs and every 30 s otherwise, so a run started in another tab or from Claude Code shows too.
   It replaces `useRunWatch` and its four streams.
-- ⬜ `P18-16` The job page's tracker reads `GET /job/{id}/steps`: Process, Match, Resume tailor
+- ⬜ `P18-16` The job page's tracker reads `GET /job/steps/{id}`: Process, Match, Resume tailor
   and Interview prep, each with its state, time and error, after a reload too.
 - ⬜ `P18-17` Unprocessed rows and the batch bar take each job's state from its record, so a
   failed Process shows its error and Retry after a reload. Batch runs keep their start, queue and
