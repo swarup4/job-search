@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessagesSquare, RefreshCw, Sparkles } from "lucide-react";
 
 import { ApiError, buildInterviewPrep, getInterviewPrep } from "@/services";
@@ -9,6 +9,9 @@ import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel"
 import { toast } from "@/component/ui/toast";
 import { TimedBar } from "@/component/Progress";
 import { track, useActivity } from "@/lib/progress";
+import { activityOf, useJobSteps } from "@/hooks/useSteps";
+
+const TIMING = { kind: "interview", label: "Interview prep", fallbackMs: 60_000 };
 
 /** The application stages a pack is offered at: once an employer has engaged. */
 export const PREP_STAGES = new Set(["screening", "interview", "offer"]);
@@ -22,27 +25,38 @@ export function InterviewPrep({ jobId }) {
     const [pack, setPack] = useState(undefined);
     const [error, setError] = useState(null);
     const [building, setBuilding] = useState(false);
-    const activity = useActivity(`interview:${jobId}`);
+    // The step's record outlives this page: a build started before a reload, or in
+    // another tab, still shows its bar.
+    const { steps } = useJobSteps(jobId, { active: building });
+    const record = steps?.interviewPrep;
+    const local = useActivity(`interview:${jobId}`);
+    const activity = record?.state === "running" ? activityOf(record, TIMING) : local;
     const inFlight = building || activity?.status === "running";
 
-    useEffect(() => {
+    function load() {
         getInterviewPrep(jobId)
             .then(setPack)
             .catch((failure) => {
                 if (failure instanceof ApiError && failure.status === 404) setPack(null);
                 else setError(failure instanceof ApiError ? failure.message : "Could not load your prep.");
             });
-    }, [jobId]);
+    }
+
+    useEffect(load, [jobId]);
+
+    // A build this page did not start has finished: show its pack.
+    const wasRunning = useRef(false);
+    useEffect(() => {
+        const running = record?.state === "running";
+        if (wasRunning.current && !running && !building) load();
+        wasRunning.current = running;
+    }, [record?.state, building]);
 
     async function build() {
         setBuilding(true);
         try {
             setPack(
-                await track(`interview:${jobId}`, () => buildInterviewPrep(jobId), {
-                    kind: "interview",
-                    label: "Interview prep",
-                    fallbackMs: 60_000,
-                })
+                await track(`interview:${jobId}`, () => buildInterviewPrep(jobId), TIMING)
             );
             toast.success("Interview prep ready.");
         } catch (failure) {

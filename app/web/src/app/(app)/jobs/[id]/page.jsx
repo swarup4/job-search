@@ -16,7 +16,7 @@ import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel"
 import { Button, buttonVariants } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { ShortlistButton } from "@/component/ShortlistButton";
-import { AnalysisSteps, useAnalysis } from "@/component/Analysis";
+import { JobSteps, useAnalysis } from "@/component/Analysis";
 import {
     ApiError,
     getJobDetails,
@@ -96,13 +96,13 @@ export default function Page() {
             {data.status === "error" ? <Problem>{data.error}</Problem> : null}
             {data.status === "missing" ? <Problem>This job no longer exists.</Problem> : null}
             {data.status === "ready" ? (
-                <JobDetails {...data} jobId={jobId} from={from} analysis={analysis} onShortlisted={refreshStatus} />
+                <JobDetails {...data} jobId={jobId} from={from} analysis={analysis} onShortlisted={refreshStatus} onStepsSettled={load} />
             ) : null}
         </>
     );
 }
 
-function JobDetails({ job, description, match, shortlisted, jobId, from, analysis, onShortlisted }) {
+function JobDetails({ job, description, match, shortlisted, jobId, from, analysis, onShortlisted, onStepsSettled }) {
     const html = useMemo(() => (description?.jdText ? renderMarkdown(description.jdText) : ""), [description]);
     const analyzing = analysis.running && analysis.run?.jobIds.includes(jobId);
     const pending = match?.review?.state === "pending";
@@ -199,7 +199,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                 ) : null}
             </Panel>
 
-            <AnalysisSteps analysis={analysis} jobId={jobId} />
+            <JobSteps jobId={jobId} active={analyzing} onSettled={onStepsSettled} />
 
             <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
                 {/* JD body */}

@@ -85,7 +85,7 @@ def as_reported(step: Step, now: datetime) -> Step:
     will ever finish it."""
     if step.state != StepState.RUNNING or step.startedAt is None:
         return step
-    started = step.startedAt if step.startedAt.tzinfo else step.startedAt.replace(tzinfo=UTC)
+    started = step.startedAt
     if now - started < STALE_AFTER:
         return step
     return step.model_copy(

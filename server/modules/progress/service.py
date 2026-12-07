@@ -61,8 +61,6 @@ async def active_steps(user_id: PydanticObjectId) -> list[ActiveStep]:
     for job_id, name, raw in found:
         step = as_reported(Step(**raw), now)
         finished = step.finishedAt
-        if finished is not None and finished.tzinfo is None:
-            finished = finished.replace(tzinfo=UTC)
         # A stuck step reads as failed when it went quiet, long ago: not news any more.
         if step.state != StepState.RUNNING and (finished is None or finished < since):
             continue
@@ -77,7 +75,4 @@ async def active_steps(user_id: PydanticObjectId) -> list[ActiveStep]:
             )
         )
     epoch = datetime.min.replace(tzinfo=UTC)
-    return sorted(
-        active,
-        key=lambda item: (item.startedAt or epoch).replace(tzinfo=UTC),
-    )
+    return sorted(active, key=lambda item: item.startedAt or epoch)

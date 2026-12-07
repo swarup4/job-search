@@ -3,9 +3,9 @@ from enum import StrEnum
 
 import pymongo
 from beanie import Document, PydanticObjectId
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
-from modules.step import Step
+from modules.step import Step, as_reported
 
 
 class JobSource(StrEnum):
@@ -74,9 +74,8 @@ class Job(Document):
     # Null until analysis or the capture parser has read it; [] when it names none.
     techStack: list[str] | None = None
     # True once the posting has been read into its fields — set by the server when
-    # `steps.process` finishes as done, never by a client. The first `techStack` write
-    # still sets it too, while the AI tier does not record its steps. The Process run
-    # and the Unprocessed page take only jobs where it is False (or missing).
+    # `steps.process` finishes as done, never by a client. The Process run and the
+    # Unprocessed page take only jobs where it is False (or missing).
     processed: bool = False
     steps: JobSteps = Field(default_factory=JobSteps)
     jobType: JobType | None = None
@@ -145,6 +144,8 @@ class JobRead(BaseModel):
     cities: list[str] = Field(default_factory=list)
     techStack: list[str] | None = None
     processed: bool = False
+    # The Process step, so Unprocessed shows a failure and its Retry after a reload.
+    steps: JobSteps = Field(default_factory=JobSteps)
     jobType: JobType | None = None
     workMode: WorkMode | None = None
     experienceBand: str | None = None
@@ -158,6 +159,11 @@ class JobRead(BaseModel):
     applicantCount: int | None = None
     expiredAt: datetime | None = None
     discoveredAt: datetime
+
+    @field_validator("steps", mode="after")
+    @classmethod
+    def _stuck_reads_failed(cls, steps: JobSteps) -> JobSteps:
+        return JobSteps(process=as_reported(steps.process, datetime.now(UTC)))
 
 
 class JobDescriptionPart(BaseModel):

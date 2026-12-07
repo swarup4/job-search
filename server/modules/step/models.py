@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
 
 from beanie import PydanticObjectId
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class StepState(StrEnum):
@@ -36,6 +36,13 @@ class Step(BaseModel):
     runId: str | None = None
     # Shared steps have no owner of their own; this lets the starter's sidebar show it.
     startedBy: PydanticObjectId | None = None
+
+    @field_validator("startedAt", "finishedAt")
+    @classmethod
+    def _utc(cls, value: datetime | None) -> datetime | None:
+        # MongoDB hands datetimes back naive; they are UTC, and a page parsing one
+        # without its zone would read it as local time.
+        return value.replace(tzinfo=UTC) if value and value.tzinfo is None else value
 
 
 # --- a change ----------------------------------------------------------------
