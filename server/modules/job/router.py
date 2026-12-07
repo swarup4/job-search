@@ -14,9 +14,11 @@ from modules.job.models import (
     JobRead,
     JobSearch,
     JobSearchResult,
+    JobStepsRead,
     JobUpdate,
     UnenrichedJobs,
 )
+from modules.step import Step, StepChange
 
 router = APIRouter(tags=["job"])
 
@@ -74,3 +76,18 @@ async def get_job_details(job_id: PydanticObjectId, user_id: CurrentUser) -> Job
 @router.patch("/updateJob/{job_id}", response_model=JobRead)
 async def update_job(job_id: PydanticObjectId, payload: JobUpdate, _: CurrentUser) -> Job:
     return await service.update_job(job_id, payload)
+
+
+@router.post("/steps/process/{job_id}", response_model=Step)
+async def change_process_step(
+    job_id: PydanticObjectId, change: StepChange, user_id: CurrentUser
+) -> Step:
+    """Written by the AI tier around the Process model call. 409 for a change the step's
+    state does not allow, such as a second finish."""
+    return await service.change_process_step(job_id, user_id, change)
+
+
+@router.get("/steps/{job_id}", response_model=JobStepsRead)
+async def job_steps(job_id: PydanticObjectId, user_id: CurrentUser) -> JobStepsRead:
+    """Process, and your Match, Resume tailor and Interview prep, for the job page's tracker."""
+    return await service.job_steps(job_id, user_id)

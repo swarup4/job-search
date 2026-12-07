@@ -5,6 +5,8 @@ import pymongo
 from beanie import Document, PydanticObjectId
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, computed_field
 
+from modules.step import Step
+
 
 class ApplicationStatus(StrEnum):
     """SHORTLISTED and STAGED are pre-submit. Everything after STAGED is a human's doing."""
@@ -99,6 +101,14 @@ class InterviewPrep(BaseModel):
     builtAt: datetime
 
 
+class ApplicationSteps(BaseModel):
+    """The AI steps only. Applying, interviews and offers are a person's doing, so
+    they stay in `status`."""
+
+    tailor: Step = Field(default_factory=Step)
+    interviewPrep: Step = Field(default_factory=Step)
+
+
 class Application(Document):
     """Where one user stands with one job. `jobs` is shared, so this row — created on
     shortlist, or by tailoring a job never shortlisted — is the only per-user record."""
@@ -134,6 +144,7 @@ class Application(Document):
     submittedResumeVersion: int | None = None
     submittedPostingText: str | None = None
     interviewPrep: InterviewPrep | None = None
+    steps: ApplicationSteps = Field(default_factory=ApplicationSteps)
 
     class Settings:
         name = "applications"

@@ -5,6 +5,8 @@ import pymongo
 from beanie import Document, PydanticObjectId
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
+from modules.step import Step
+
 
 class JobSource(StrEnum):
     LINKEDIN = "linkedin"
@@ -51,6 +53,13 @@ class JobCreate(BaseModel):
     dedupHash: str | None = None
 
 
+class JobSteps(BaseModel):
+    """Shared steps: one run serves every account."""
+
+    # Tech stack and details come from one model call, so they are one step.
+    process: Step = Field(default_factory=Step)
+
+
 class Job(Document):
     # The board's own id for this posting, when it exposes one.
     refId: str | None = None
@@ -64,10 +73,12 @@ class Job(Document):
     # The technologies the posting names, each backed by a verbatim span of its text.
     # Null until analysis or the capture parser has read it; [] when it names none.
     techStack: list[str] | None = None
-    # True once the posting has been read into its fields — set by the server on the
-    # first `techStack` write, never by a client. The Process run and the Unprocessed
-    # page take only jobs where it is False (or missing, on jobs stored before it).
+    # True once the posting has been read into its fields — set by the server when
+    # `steps.process` finishes as done, never by a client. The first `techStack` write
+    # still sets it too, while the AI tier does not record its steps. The Process run
+    # and the Unprocessed page take only jobs where it is False (or missing).
     processed: bool = False
+    steps: JobSteps = Field(default_factory=JobSteps)
     jobType: JobType | None = None
     workMode: WorkMode | None = None
     experienceBand: str | None = None
@@ -97,6 +108,8 @@ class Job(Document):
             pymongo.IndexModel([("dedupHash", pymongo.ASCENDING)], unique=True),
             # Every list is newest first.
             pymongo.IndexModel([("discoveredAt", pymongo.DESCENDING)]),
+            # The sidebar's poll finds the Process steps you started.
+            pymongo.IndexModel([("steps.process.startedBy", pymongo.ASCENDING)]),
         ]
 
 
@@ -207,6 +220,17 @@ class JobDetailRead(JobRead):
     shortlisted: bool = False
     # Where your application stands; null without one, or once withdrawn.
     applicationStatus: str | None = None
+
+
+class JobStepsRead(BaseModel):
+    """The job's shared step and yours, together. A step with no row yet is waiting."""
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+    process: Step = Field(default_factory=Step)
+    match: Step = Field(default_factory=Step)
+    tailor: Step = Field(default_factory=Step)
+    interviewPrep: Step = Field(default_factory=Step)
 
 
 class JobCreated(BaseModel):

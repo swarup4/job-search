@@ -18,9 +18,11 @@ from modules.job.models import (
     JobSearch,
     JobSearchHit,
     JobSearchResult,
+    JobStepsRead,
     JobUpdate,
     UnenrichedJobs,
 )
+from modules.step import Step, StepChange, as_reported, change_step
 
 
 class JobNotFound(NotFound):
@@ -165,8 +167,8 @@ async def count_jobs(
 async def get_job_detail(job_id: PydanticObjectId, user_id: PydanticObjectId) -> JobDetailRead:
     """The job, its description, and the caller's own match and shortlist, in one query.
 
-    One of two places the job module reads other modules' collections (search is the
-    other), so the details page costs one round trip instead of three. The match and
+    One of three places the job module reads other modules' collections (search and
+    `job_steps` are the others), so the details page costs one round trip instead of three. The match and
     the application are filtered on the caller: the posting is shared, those are not.
     The projection leaves out the embedding (~20 KB of floats). A job with no description still comes back, with `description`
     null — "no description" is not "no job"."""
@@ -202,7 +204,7 @@ async def get_job_detail(job_id: PydanticObjectId, user_id: PydanticObjectId) ->
                     "foreignField": "jobId",
                     "as": "match",
                     "pipeline": [
-                        {"$match": {"userId": user_id}},
+                        {"$match": {"userId": user_id, "score": {"$ne": None}}},
                         {"$addFields": {"id": "$_id"}},
                         {"$project": {"_id": 0, "userId": 0, "jobId": 0}},
                     ],
@@ -310,7 +312,7 @@ async def search_jobs(user_id: PydanticObjectId, filters: JobSearch) -> JobSearc
                     "from": "matches",
                     "localField": "_id",
                     "foreignField": "jobId",
-                    "pipeline": [{"$match": {"userId": user_id}}],
+                    "pipeline": [{"$match": {"userId": user_id, "score": {"$ne": None}}}],
                     "as": "match",
                 }
             },
@@ -422,3 +424,64 @@ async def locations() -> list[str]:
     ).to_list()
     cities = [row["_id"] for row in rows]
     return cities + sorted(set(COUNTRY_NAMES.values()) - set(cities))
+
+
+async def change_process_step(
+    job_id: PydanticObjectId, user_id: PydanticObjectId, change: StepChange
+) -> Step:
+    """The shared Process step. The job counts as processed only once it is done, so a
+    job whose details fail stays on Unprocessed with its error."""
+    done = {"processed": True, "updatedAt": datetime.now(UTC)} if change.state == "done" else None
+    return await change_step(
+        Job.get_pymongo_collection(),
+        {"_id": job_id},
+        "steps.process",
+        change,
+        user_id,
+        JobNotFound(job_id),
+        also_set=done,
+    )
+
+
+async def job_steps(job_id: PydanticObjectId, user_id: PydanticObjectId) -> JobStepsRead:
+    """Reads your match and application beside the job, as the details page does, so the
+    tracker costs one round trip."""
+    rows = await Job.aggregate(
+        [
+            {"$match": {"_id": job_id}},
+            {
+                "$lookup": {
+                    "from": "matches",
+                    "localField": "_id",
+                    "foreignField": "jobId",
+                    "as": "match",
+                    "pipeline": [{"$match": {"userId": user_id}}, {"$project": {"steps": 1}}],
+                }
+            },
+            {
+                "$lookup": {
+                    "from": "applications",
+                    "localField": "_id",
+                    "foreignField": "jobId",
+                    "as": "application",
+                    "pipeline": [{"$match": {"userId": user_id}}, {"$project": {"steps": 1}}],
+                }
+            },
+            {"$project": {"steps": 1, "match": 1, "application": 1}},
+        ]
+    ).to_list()
+    if not rows:
+        raise JobNotFound(job_id)
+    row = rows[0]
+    match = (row["match"][0] if row["match"] else {}).get("steps", {})
+    application = (row["application"][0] if row["application"] else {}).get("steps", {})
+    found = {
+        "process": row.get("steps", {}).get("process"),
+        "match": match.get("match"),
+        "tailor": application.get("tailor"),
+        "interviewPrep": application.get("interviewPrep"),
+    }
+    now = datetime.now(UTC)
+    return JobStepsRead(
+        **{name: as_reported(Step(**step), now) for name, step in found.items() if step}
+    )

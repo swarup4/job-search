@@ -3,9 +3,10 @@ import re
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from statistics import median
-from typing import Any
+from typing import Any, Literal
 
 from beanie import PydanticObjectId
+from pymongo.errors import DuplicateKeyError
 
 from config.errors import Conflict, NotFound
 from modules.application.models import (
@@ -37,6 +38,7 @@ from modules.application.models import (
 )
 from modules.job import Job, count_jobs, get_job
 from modules.match import pending_counts
+from modules.step import Step, StepChange, change_step
 
 # Before the user reports a submit. Past these, the row records what was actually sent.
 PRE_SUBMIT = (ApplicationStatus.SHORTLISTED, ApplicationStatus.STAGED, ApplicationStatus.WITHDRAWN)
@@ -180,7 +182,7 @@ def _your_match(user_id: PydanticObjectId, job_field: str) -> list[dict[str, obj
                 "foreignField": "jobId",
                 "as": "match",
                 "pipeline": [
-                    {"$match": {"userId": user_id}},
+                    {"$match": {"userId": user_id, "score": {"$ne": None}}},
                     {
                         "$project": {
                             "_id": 0,
@@ -399,6 +401,32 @@ async def get_prep(user_id: PydanticObjectId, job_id: PydanticObjectId) -> Inter
     return prep
 
 
+async def change_application_step(
+    user_id: PydanticObjectId,
+    job_id: PydanticObjectId,
+    step: Literal["tailor", "interviewPrep"],
+    change: StepChange,
+) -> Step:
+    """Your Resume tailor or Interview prep step. Tailoring a job never shortlisted
+    creates its application, as the finished resume would; interview prep needs one."""
+    if change.state == "running" and step == "tailor":
+        await get_job(job_id)
+        if await get_for_job(user_id, job_id) is None:
+            try:
+                await Application(userId=user_id, jobId=job_id).insert()
+            except DuplicateKeyError:
+                # Another start won the race; its row serves this one too.
+                pass
+    return await change_step(
+        Application.get_pymongo_collection(),
+        {"userId": user_id, "jobId": job_id},
+        f"steps.{step}",
+        change,
+        user_id,
+        NotFound(f"you have no application for job {job_id}"),
+    )
+
+
 async def _application_for_job(user_id: PydanticObjectId, job_id: PydanticObjectId) -> Application:
     application = await get_for_job(user_id, job_id)
     if application is None:
@@ -495,7 +523,7 @@ async def shortlisted_jobs(user_id: PydanticObjectId) -> list[ShortlistRow]:
                     "foreignField": "jobId",
                     "as": "match",
                     "pipeline": [
-                        {"$match": {"userId": user_id}},
+                        {"$match": {"userId": user_id, "score": {"$ne": None}}},
                         {
                             "$project": {
                                 "_id": 0,
