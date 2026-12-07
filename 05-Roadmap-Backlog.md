@@ -2054,7 +2054,7 @@ fail stays on Unprocessed with its error and a Retry.
   next task* *2026-11-29: both suites run whole and pass — **283 in `server/tests/`**, every file
   above included, and **401 in `ai/tests/`** with the 7 live-model tests still deselected
   (`P13-07`)*
-- ✅ `CC-05` *(also was `EV-05`)* CI/CD via GitHub Actions (lint and test on push).
+- ✅ `CC-05` *(also was `EV-05`)* CI/CD via GitHub Actions (lint and test on every pull request; push builds dropped 2026-12-07).
   *2026-11-16: `.github/workflows/ci.yml` — AI tier with the budget tests, API server against a
   MongoDB service container, and the extension's type check. Written, never run. The AI job's
   known failure (`ai/.env.example` naming a hosted endpoint) is fixed by `P13-04`, and since
@@ -2078,7 +2078,7 @@ fail stays on Unprocessed with its error and a Retry.
   upload / read / update / download, `POST /career-source` (`P12-39`) and `PUT
   /application/applicant` (its only way in)
 
-**CI runs on every push** (`CC-05`, green since PR #65), so both suites now guard every change
+**CI runs on every pull request** (`CC-05`, green since PR #65), so both suites now guard every change
 before it reaches `develop`. The live-model tests stay out of CI: they need a local model.
 
 ---
@@ -2090,7 +2090,7 @@ collections, every endpoint behind a bearer token; the AI tier (`ai/api/`, port 
 discovery, analysis, scoring, capture, tailoring, settings and usage. Every signed-in screen
 shares one header and sidebar (`app/(app)/layout.jsx`) and reads the API; My Details keeps one
 fixture field, `resumeFile`. Tests: 283 passing in `server/tests/` and 401 in `ai/tests/`, both
-run whole (`CC-04`); CI is green on every push since PR #65 (`CC-05`). Test counts rechecked
+run whole (`CC-04`); CI is green since PR #65 and runs on every pull request (`CC-05`). Test counts rechecked
 on 2026-11-29; the module and endpoint counts above were last recounted on 2026-11-19.
 
 **Everything runs on this machine** since 2026-11-18 (Phase 13): a local MongoDB, and Ollama for
