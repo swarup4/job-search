@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, MapPin, RotateCw, ScanText, Search } from "lucide-react";
 import { PageHeader } from "@/layout/PageHeader";
@@ -13,6 +13,9 @@ import { Tooltip } from "@/component/ui/tooltip";
 import { toast } from "@/component/ui/toast";
 import { ApiError, getJob, listUnenriched } from "@/services";
 import { ROUTES } from "@/routes";
+import { ThinBar } from "@/component/Progress";
+import { useNow } from "@/hooks/useRun";
+import { clock } from "@/lib/progress";
 
 const PAGE = 50;
 
@@ -112,6 +115,7 @@ export default function Page() {
   }
 
   const { jobs } = data;
+  const names = useMemo(() => Object.fromEntries(jobs.map((job) => [job.id, job])), [jobs]);
   const unread = enrichment.unread ?? data.total;
   const loadedUnread = jobs.filter((job) => !["done", "skipped"].includes(rows[job.id]?.phase)).length;
 
@@ -124,7 +128,7 @@ export default function Page() {
         <EnrichJobs enrichment={enrichment} />
       </PageHeader>
 
-      <EnrichmentProgress enrichment={enrichment} className="mb-4" />
+      <EnrichmentProgress enrichment={enrichment} names={names} className="mb-4" />
 
       {data.status === "loading" ? <p className="text-[13px] text-muted-foreground">Loading unprocessed jobs…</p> : null}
 
@@ -161,7 +165,13 @@ export default function Page() {
           </p>
           <div className="flex flex-col gap-3">
             {jobs.map((job) => (
-              <Row key={job.id} job={job} row={rows[job.id]} onProcess={() => processOne(job.id)} />
+              <Row
+                key={job.id}
+                job={job}
+                row={rows[job.id]}
+                timing={enrichment.timeline[job.id]}
+                onProcess={() => processOne(job.id)}
+              />
             ))}
           </div>
           {loadedUnread < unread ? (
@@ -178,7 +188,7 @@ export default function Page() {
   );
 }
 
-function Row({ job, row, onProcess }) {
+function Row({ job, row, timing, onProcess }) {
   const item = toListItem(row?.job ?? job, null);
   const phase = row?.phase ?? "idle";
   const read = row?.job;
@@ -214,15 +224,15 @@ function Row({ job, row, onProcess }) {
           ) : null}
         </div>
 
-        <div className="flex w-[150px] shrink-0 justify-end">
-          <RowAction phase={phase} step={row?.step} onProcess={onProcess} />
+        <div className="flex w-[220px] shrink-0 justify-end">
+          <RowAction phase={phase} step={row?.step} timing={timing} onProcess={onProcess} />
         </div>
       </div>
     </Panel>
   );
 }
 
-function RowAction({ phase, step, onProcess }) {
+function RowAction({ phase, step, timing, onProcess }) {
   switch (phase) {
     case "queued":
       return (
@@ -234,9 +244,12 @@ function RowAction({ phase, step, onProcess }) {
     case "processing":
       return (
         <Tooltip content={STEP[step] ?? "Starting…"}>
-          <span className="inline-flex items-center gap-1.5 text-[13px] text-primary">
-            <Loader2 className="size-[14px] animate-spin" />
-            Processing…
+          <span className="flex w-full flex-col gap-1.5 text-[13px] text-primary">
+            <span className="flex items-center gap-2">
+              <span className="grow truncate">{STEP[step] ?? "Starting…"}</span>
+              <Elapsed from={timing?.startedAt} />
+            </span>
+            <ThinBar pct={55} />
           </span>
         </Tooltip>
       );
@@ -245,6 +258,9 @@ function RowAction({ phase, step, onProcess }) {
         <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary">
           <CheckCircle2 className="size-[14px]" />
           Processed
+          {timing?.startedAt && timing?.finishedAt ? (
+            <span className="ml-2 font-mono font-normal text-muted-foreground">{clock(timing.finishedAt - timing.startedAt)}</span>
+          ) : null}
         </span>
       );
     case "skipped":
@@ -264,6 +280,12 @@ function RowAction({ phase, step, onProcess }) {
         </Button>
       );
   }
+}
+
+/** Time since `from`, counting while the row is processing. */
+function Elapsed({ from }) {
+  const now = useNow(Boolean(from));
+  return <span className="w-10 text-right font-mono text-muted-foreground">{from ? clock(now - from) : ""}</span>;
 }
 
 /** What the model read: the stack as chips, then the details it found. */

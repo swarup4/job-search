@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { ApiError, followRun, startRun } from "@/services";
+import { announceRun, stampOf } from "@/lib/progress";
 
 // Events that are one finished item of the run, collected into `run.results`.
 const RESULT_EVENTS = new Set(["job_done", "company_done"]);
@@ -21,6 +22,8 @@ const RESULT_EVENTS = new Set(["job_done", "company_done"]);
  */
 export function useRun(kind, { onEvent, onFinished } = {}) {
     const [run, setRun] = useState(null);
+    // jobId → { title, startedAt, finishedAt, step, steps: { name: { startedAt, finishedAt, ok } } }
+    const [timeline, setTimeline] = useState({});
     const [error, setError] = useState(null);
     const [watching, setWatching] = useState(true);
     // Refs, not state: the stream's handlers outlive the render that created them.
@@ -33,11 +36,36 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
 
     useEffect(() => () => stream.current?.abort(), []);
 
+    function time(event) {
+        const at = stampOf(event);
+        const id = event.jobId;
+        const entry = (current) => current[id] ?? { steps: {} };
+        if (event.type === "run_started") setTimeline({});
+        else if (event.type === "job_started")
+            setTimeline((current) => ({ ...current, [id]: { ...entry(current), title: event.title, company: event.company, startedAt: at } }));
+        else if (event.type === "step_started")
+            setTimeline((current) => {
+                const job = entry(current);
+                return { ...current, [id]: { ...job, step: event.step, steps: { ...job.steps, [event.step]: { startedAt: at } } } };
+            });
+        else if (event.type === "step")
+            setTimeline((current) => {
+                const job = entry(current);
+                const step = { ...job.steps[event.step], finishedAt: at, ok: event.ok };
+                return { ...current, [id]: { ...job, steps: { ...job.steps, [event.step]: step } } };
+            });
+        else if (event.type === "job_done")
+            setTimeline((current) => ({ ...current, [id]: { ...entry(current), step: null, finishedAt: at } }));
+    }
+
     function apply(event) {
         const replay = joining.current && event.replay;
+        time(event);
         if (event.type === "run_started") setRun(event.run);
         else if (event.type === "progress" || event.type === "queued")
-            setRun((prev) => (prev ? { ...prev, total: event.total } : prev));
+            setRun((prev) =>
+                prev ? { ...prev, total: event.total, jobIds: [...(prev.jobIds ?? []), ...(event.jobIds ?? [])] } : prev
+            );
         else if (RESULT_EVENTS.has(event.type)) {
             setRun((prev) =>
                 prev
@@ -101,6 +129,7 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
         try {
             const started = await startRun(kind, body);
             setRun(started);
+            announceRun(kind);
             // Progress already made means this run was going before the click.
             follow({ join: (started.results?.length ?? 0) > 0 });
             return { run: started };
@@ -117,5 +146,17 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
     }
 
     const running = run?.status === "running";
-    return { run, running, error, setError, watching, start, checkAgain };
+    return { run, timeline, running, error, setError, watching, start, checkAgain };
+}
+
+/** Re-renders once a second while `active`, so an elapsed time keeps counting. */
+export function useNow(active) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (!active) return undefined;
+        setNow(Date.now());
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, [active]);
+    return now;
 }

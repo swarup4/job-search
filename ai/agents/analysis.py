@@ -84,7 +84,7 @@ class _Steps:
 
 async def _start(job_id: str, on_event: OnEvent) -> tuple[dict[str, Any], AnalysisOutcome]:
     job = await client.get_job(job_id)
-    on_event({"type": "job_started", "jobId": job_id, "title": job["title"]})
+    on_event({"type": "job_started", "jobId": job_id, "title": job["title"], "company": job["company"]})
     return job, AnalysisOutcome(jobId=job_id, title=job["title"], company=job["company"])
 
 

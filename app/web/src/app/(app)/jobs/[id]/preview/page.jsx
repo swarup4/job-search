@@ -14,6 +14,8 @@ import { ResumePreview } from "@/component/ResumePreview";
 import { LayoutCheck } from "@/component/LayoutCheck";
 import { SuggestedCuts } from "@/component/SuggestedCuts";
 import { toast } from "@/component/ui/toast";
+import { TimedBar } from "@/component/Progress";
+import { track, useActivity } from "@/lib/progress";
 import { ROUTES } from "@/routes";
 import { buildDocument } from "@/util/resumeDoc";
 
@@ -36,6 +38,7 @@ export default function Page() {
     const [loadError, setLoadError] = useState(null);
     const [tailoring, setTailoring] = useState(false);
     const [tailorError, setTailorError] = useState(null);
+    const activity = useActivity(`tailor:${jobId}`);
 
     const fetching = useRef(false);
 
@@ -63,7 +66,13 @@ export default function Page() {
         setTailoring(true);
         setTailorError(null);
         try {
-            setResume(await tailorResume(jobId));
+            setResume(
+                await track(`tailor:${jobId}`, () => tailorResume(jobId), {
+                    kind: "tailor",
+                    label: "Resume tailor",
+                    fallbackMs: 90_000,
+                })
+            );
             refreshStatus();
         } catch (failure) {
             setTailorError(failure instanceof ApiError ? failure.message : "Could not tailor the resume.");
@@ -143,6 +152,7 @@ export default function Page() {
                         {tailoring ? <Loader2 className="animate-spin" /> : <Sparkles />}
                         {tailoring ? "Tailoring…" : "Tailor resume"}
                     </Button>
+                    {tailoring || activity?.status === "running" ? <TimedBar activity={activity} doing="Tailoring" done="Resume tailored" className="mt-4 max-w-[560px]" /> : null}
                     {tailorError && <p className="mt-3 text-[13.5px] text-risk-ink">{tailorError}</p>}
                 </Panel>
             </>
@@ -172,6 +182,7 @@ export default function Page() {
                             {tailoring ? "Tailoring…" : "Re-tailor"}
                         </Button>
                     )}
+                    {tailoring || activity?.status === "running" ? <TimedBar activity={activity} doing="Tailoring" done="Resume tailored" className="basis-full" /> : null}
                     {tailorError && <p className="basis-full text-[13.5px] text-risk-ink">{tailorError}</p>}
                 </Panel>
             )}

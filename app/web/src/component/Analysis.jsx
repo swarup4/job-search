@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { AlertTriangle, Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 
 import { useRun } from "@/hooks/useRun";
-import { Panel } from "@/component/ui/panel";
+import { BatchBar, StepTracker } from "@/component/Progress";
+import { batchOf } from "@/component/Enrichment";
 import { Button } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { toast } from "@/component/ui/toast";
@@ -14,19 +15,19 @@ export const BATCH = 10;
 
 const PER_JOB = "About a minute and ~$0.001 per job.";
 
-const STEPS = {
-    details: { doing: "Reading experience, salary, work mode and job type", done: "Details" },
-    techStack: { doing: "Reading the tech stack", done: "Tech stack" },
-    match: { doing: "Matching the job against your resume", done: "Match" },
-};
+// In the order the AI tier runs them (agents/analysis.py).
+const STEPS = [
+    { key: "techStack", label: "Tech stack", what: "Reads the posting and pulls out the technologies", model: true },
+    { key: "details", label: "Details", what: "Experience, salary, work mode and job type from that read", model: false },
+    { key: "match", label: "Match", what: "Compares each requirement with your resume", model: true },
+];
 
 /**
  * An Analyze run — a single job, or the newest few unscored — followed until it ends,
  * when `onFinished` reloads the page's data from the database.
  *
- * Nothing is asked on page load: results live in the database. A single job announces
- * every step as a toast; a batch announces each job, since ten jobs of four steps
- * would bury the screen.
+ * Nothing is asked on page load: results live in the database. A single job shows its
+ * steps in a StepTracker on the job page; a batch announces each job as a toast.
  */
 export function useAnalysis(onFinished) {
     const single = useRef(false);
@@ -41,19 +42,6 @@ export function useAnalysis(onFinished) {
             if (replay) return;
             const one = single.current;
             switch (event.type) {
-                case "job_started":
-                    if (one) toast.info(`Analyzing ${event.title}…`);
-                    break;
-                case "step_started":
-                    if (one) toast.info(`${STEPS[event.step]?.doing ?? event.step}…`);
-                    break;
-                case "step": {
-                    if (!one) break;
-                    const label = STEPS[event.step]?.done ?? event.step;
-                    if (event.ok) toast.success(`${label}: ${event.note}`);
-                    else toast.error(`${label} failed: ${event.note}`);
-                    break;
-                }
                 case "job_done":
                     if (event.error) toast.error(`${event.title || "Job"}: ${event.error}`);
                     else if (event.score != null)
@@ -96,41 +84,63 @@ export function AnalyzeNewJobs({ analysis, unscored }) {
     );
 }
 
-/** Progress of the current or last run, under the stat cards. */
-export function AnalysisProgress({ analysis }) {
-    const { run, running, error, watching, checkAgain } = analysis;
+/** Progress of the current or last batch, under the stat cards. */
+export function AnalysisProgress({ analysis, names }) {
+    const { run, timeline, running, error, watching, checkAgain } = analysis;
     if (!run && !error) return null;
 
-    const done = run?.results.length ?? 0;
-    const total = run?.jobIds.length ?? 0;
-    const problems = run?.results.filter(hadProblem).length ?? 0;
-    const scored = run?.results.filter((result) => result.score != null).length ?? 0;
-
-    let line = null;
-    if (run && running) line = `Analyzing ${done} of ${total} job${total === 1 ? "" : "s"}…`;
-    else if (run?.status === "done")
-        line = `Analyzed ${total} job${total === 1 ? "" : "s"} — ${scored} scored${problems ? `, ${problems} with problems` : ""}.`;
-    else if (run?.status === "failed") line = `Analysis stopped after ${done} of ${total}: ${run.error}`;
-
+    const { items, states, durations, now } = batchOf(run, timeline, running, names);
+    const step = Object.values(timeline).find((job) => job.startedAt && !job.finishedAt)?.step;
+    const label = STEPS.find((s) => s.key === step)?.label;
     return (
-        <Panel className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-[13px]">
-            {running ? <Loader2 className="size-[15px] animate-spin text-primary" /> : <Sparkles className="size-[15px] text-primary" />}
-            {line ? <span>{line}</span> : null}
-            {error ? (
-                <span className="inline-flex items-center gap-1.5 text-risk-ink">
-                    <AlertTriangle className="size-[13px]" />
-                    {error}
-                    {running && !watching ? (
-                        <button type="button" className="underline" onClick={checkAgain}>
-                            Check again
-                        </button>
-                    ) : null}
-                </span>
-            ) : null}
-        </Panel>
+        <BatchBar
+            icon={Sparkles}
+            noun="jobs"
+            title="Match & score"
+            states={states}
+            items={items}
+            now={now ? `${now}${label ? ` — ${label}` : ""}` : null}
+            status={run?.status ?? "running"}
+            startedAt={run?.startedAt ? Date.parse(run.startedAt) : null}
+            finishedAt={run?.finishedAt ? Date.parse(run.finishedAt) : null}
+            durations={durations}
+            note={running ? "Two model calls per job: tech stack, then match." : null}
+            error={error ?? (run?.status === "failed" ? run.error : null)}
+            onCheckAgain={running && !watching ? checkAgain : null}
+            className="mt-5"
+        />
     );
 }
 
-function hadProblem(result) {
-    return Boolean(result.error) || Object.values(result.steps ?? {}).some((step) => !step.ok);
+/** One job's analysis, step by step, on its own page. Null unless a run covers this job. */
+export function AnalysisSteps({ analysis, jobId }) {
+    const { run, timeline, running } = analysis;
+    if (!run?.jobIds?.includes(jobId)) return null;
+    const job = timeline[jobId];
+    if (!job && !running) return null;
+
+    const steps = STEPS.map((step) => {
+        const at = job?.steps?.[step.key];
+        let state = "waiting";
+        if (at?.finishedAt) state = at.ok === false ? "failed" : "done";
+        else if (at?.startedAt) state = "running";
+        return {
+            ...step,
+            state,
+            ms: at?.finishedAt && at?.startedAt ? at.finishedAt - at.startedAt : null,
+            startedAt: state === "running" ? at.startedAt : null,
+        };
+    });
+    const waitingTurn = running && !job;
+    return (
+        <StepTracker
+            title={waitingTurn ? "Waiting for the analysis ahead of this one…" : job?.finishedAt ? "Analysis finished" : "Analyzing this job"}
+            steps={steps}
+            startedAt={job?.startedAt ?? null}
+            finishedAt={job?.finishedAt ?? null}
+            running={running && !job?.finishedAt}
+            footer="Runs on your local model. Each model step takes about a minute on this machine."
+            className="mt-4"
+        />
+    );
 }

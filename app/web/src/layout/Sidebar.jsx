@@ -9,10 +9,14 @@ import {
     Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu,
 } from "lucide-react";
 import { SidebarIdentity } from "@/component/SidebarIdentity";
-import { NAV, sectionFor } from "@/routes";
+import { NAV, ROUTES, sectionFor } from "@/routes";
 import { getTierSettings } from "@/services";
 import { selectStatus } from "@/store/status/statusSlice";
 import { ago, cn } from "@/util/helper";
+import { ThinBar } from "@/component/Progress";
+import { useRunWatch } from "@/hooks/useRunWatch";
+import { clock, timeLeft, useActivities } from "@/lib/progress";
+import { useNow } from "@/hooks/useRun";
 
 const ICON = {
     board: Columns3,
@@ -50,28 +54,51 @@ export function Sidebar() {
     );
 }
 
-/** What each capability last did, from the status read every page already makes. */
+// A finished run says so in its row for this long, then the row goes back to idle.
+const DONE_FOR_MS = 10_000;
+
+/**
+ * Each agent: live while it runs (bar, count, elapsed and time left), else what it last
+ * did. The dashboard is one page, so this panel is where a run stays visible while you
+ * work elsewhere; there is no progress in the header.
+ */
 function AgentPanel() {
     const { syncedAt, discovery, jobs, badges } = useSelector(selectStatus);
     const model = useGenerationModel();
     const loaded = Boolean(syncedAt);
+    const discoveryRun = useRunWatch("discovery");
+    const processing = useRunWatch("enrichment");
+    const analysis = useRunWatch("analysis");
+    const scoring = useRunWatch("scoring");
+    const activities = useActivities();
+    const live = [discoveryRun, processing, analysis, scoring].some((run) => run?.status === "running");
+    const timedRunning = Object.values(activities).some((a) => a.status === "running");
+    const now = useNow(live || timedRunning);
+
+    const matching = analysis?.status === "running" ? analysis : scoring?.status === "running" ? scoring : null;
+    const timed = (kind) =>
+        Object.values(activities)
+            .filter((a) => a.kind === kind)
+            .sort((a, b) => b.startedAt - a.startedAt)[0];
 
     const rows = [
-        {
-            name: "Discovery",
+        runRow("Discovery", discoveryRun, now, ROUTES.settings, "companies", {
             note: discovery.lastRunAt ? `ran ${ago(discovery.lastRunAt)}` : "never run",
             ok: Boolean(discovery.lastRunAt) && discovery.failed === 0,
-        },
-        {
-            name: "Match & score",
+        }),
+        runRow("Process jobs", processing, now, ROUTES.unprocessed, "jobs", { note: "idle", ok: true }),
+        runRow("Match & score", matching ?? analysis, now, ROUTES.board, "jobs", {
             note: jobs.unscored ? `${jobs.unscored} unscored` : "up to date",
             ok: true,
-        },
-        {
-            name: "Resume tailor",
+        }),
+        timedRow("Resume tailor", timed("tailor"), now, {
             note: badges.keywordSelections ? `${badges.keywordSelections} waiting` : "idle",
             ok: true,
-        },
+        }),
+        ...["reindex", "interview", "cuts"]
+            .map((kind) => timed(kind))
+            .filter((a) => a && (a.status === "running" || now - a.finishedAt < DONE_FOR_MS))
+            .map((a) => timedRow(a.label, a, now, null)),
         // Status transitions are manual today; the agent that would make them is Phase 8.
         { name: "Tracking", note: "not built", ok: false },
     ];
@@ -81,20 +108,10 @@ function AgentPanel() {
             <div className="border-b border-border px-5 py-3.5">
                 <h2 className="text-[13px] font-medium">Agents</h2>
             </div>
-            <ul className="px-5 py-3.5">
+            <ul className="px-5 py-2">
                 {rows.map((a) => (
-                    <li key={a.name} className="flex items-center gap-2.5 py-[7px]">
-                        <span
-                            className={cn(
-                                "size-2 shrink-0 rounded-full",
-                                loaded && a.ok ? "bg-primary" : "bg-muted-foreground"
-                            )}
-                        />
-                        <span className="text-[13px]">{a.name}</span>
-                        <span className="grow" />
-                        <span className="text-[12px] text-muted-foreground">
-                            {loaded ? a.note : "—"}
-                        </span>
+                    <li key={a.name} className="border-b border-border/60 py-2.5 last:border-b-0">
+                        <AgentRow agent={a} loaded={loaded} />
                     </li>
                 ))}
             </ul>
@@ -104,6 +121,94 @@ function AgentPanel() {
             </div>
         </div>
     );
+}
+
+function AgentRow({ agent, loaded }) {
+    const body = (
+        <>
+            <div className="flex items-center gap-2.5">
+                <span
+                    className={cn(
+                        "size-2 shrink-0 rounded-full",
+                        agent.tone === "risk" ? "bg-risk-solid" : loaded && agent.ok ? "bg-primary" : "bg-muted-foreground"
+                    )}
+                />
+                <span className="text-[13px] font-medium">{agent.name}</span>
+                <span className="grow" />
+                <span className={cn("text-[12px]", agent.pct != null ? "font-medium text-primary" : "text-muted-foreground")}>
+                    {loaded || agent.pct != null ? agent.note : "—"}
+                </span>
+            </div>
+            {agent.pct != null ? <ThinBar pct={agent.pct} pending={agent.pending} live={!agent.over} tone={agent.over ? "attention" : "primary"} className="mt-2" /> : null}
+            {agent.detail ? (
+                <div className={cn("mt-1.5 text-[11.5px]", agent.tone === "risk" ? "text-risk-ink" : "text-muted-foreground")}>
+                    {agent.detail}
+                </div>
+            ) : null}
+        </>
+    );
+    if (!agent.href) return body;
+    return (
+        <Link href={agent.href} className="block rounded-sm hover:opacity-80">
+            {body}
+        </Link>
+    );
+}
+
+/** A batch run's row: live while it runs, a short "Done" after, else `idle`. */
+function runRow(name, run, now, href, noun, idle) {
+    if (run?.status === "running") {
+        const left = timeLeft(run.durations, run.total - run.done);
+        return {
+            name,
+            ok: true,
+            href,
+            note: `${run.done} of ${run.total || "…"}`,
+            pct: run.total ? (run.done / run.total) * 100 : 0,
+            pending: run.total && run.working ? 100 / run.total : 0,
+            detail: `${clock(now - run.startedAt)} elapsed · ${left != null ? `~${clock(left)} left` : "timing…"}`,
+        };
+    }
+    if (run?.finishedAt && now - run.finishedAt < DONE_FOR_MS) {
+        const ok = run.done - run.failed;
+        return {
+            ...idle,
+            name,
+            href,
+            note: run.status === "failed" ? "stopped" : "done",
+            tone: run.failed ? "risk" : undefined,
+            detail: `Done · ${ok} ${noun} in ${clock(run.finishedAt - run.startedAt)}${run.failed ? ` · ${run.failed} failed` : ""}`,
+        };
+    }
+    return { ...idle, name };
+}
+
+/** A single long call's row: time against how long it usually takes. */
+function timedRow(name, activity, now, idle) {
+    if (activity?.status === "running") {
+        const elapsed = now - activity.startedAt;
+        const over = elapsed > activity.expectedMs;
+        return {
+            name,
+            ok: true,
+            note: "running",
+            pct: Math.min(95, (elapsed / activity.expectedMs) * 100),
+            over,
+            detail: `${clock(elapsed)} ${over ? `· usually ${clock(activity.expectedMs)}` : `of about ${clock(activity.expectedMs)}`}`,
+        };
+    }
+    if (activity?.finishedAt && now - activity.finishedAt < DONE_FOR_MS) {
+        const failed = activity.status === "failed";
+        return {
+            ...idle,
+            name,
+            ok: !failed,
+            tone: failed ? "risk" : undefined,
+            note: failed ? "failed" : "done",
+            detail: failed ? activity.error : `Took ${clock(activity.finishedAt - activity.startedAt)}`,
+        };
+    }
+    return { ...(idle ?? { note: "idle", ok: true }), name };
 }
 
 /** The model the AI tier is actually configured with, or why it cannot say. */
