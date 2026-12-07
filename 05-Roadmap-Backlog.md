@@ -46,6 +46,10 @@ alongside.
 **Alongside** (Phase 7), the MCP server for Claude Code: token first (`P7-10`, `P7-11`), then the
 server and its tools (`P7-07`, `P7-01`, `P7-08`), then `P7-09`, `P7-12`, `P7-13`. *All built 2026-11-28, and `P7-02` with them.*
 
+**Alongside** (Phase 18), step records: the server's records and migration (`P18-05`…`P18-11`)
+first, then the AI tier writing them (`P18-12`…`P18-14`), then the screens (`P18-15`…`P18-18`).
+`P18-01`…`P18-04` are built and waiting to be committed.
+
 **Alongside** (Phase 17), task by task: the gates (`P17-01`…`P17-05`) first, since they need no
 new screen to pay off; then outcomes and Insights; then the resume checks once `P15-05` lands.
 
@@ -61,7 +65,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 - **D4 LangGraph stays, kept small.** A fixed pipeline graph with two approval interrupts
   (Phase 8), built to a context budget: adding it must not make any model call larger.
 - **D5 No chat for now** (2026-11-16). The resume chat, its router, tools a model would choose
-  from, and reranking are parked (§22). Nothing else depended on them.
+  from, and reranking are parked (§23). Nothing else depended on them.
 - **D6 Open source only**, because this is a community project (2026-11-16). Generation and
   embeddings run on Ollama with open-weights models; no hosted model or paid API.
 - **D7 No Atlas cluster** (2026-11-16). Vector search is plain code in the server, so any MongoDB
@@ -132,7 +136,7 @@ screen exists but still reads a JSON fixture, the wiring is listed as its own un
 
 Each task appears once, under the phase that delivers it, and carries an id: `P1-06` is the sixth
 task of Phase 1, counting through that phase's **API**, **UI** and other sections in order.
-Cross-cutting tasks (§19) use `CC-`. The id is for referring to a task in a commit message or a
+Cross-cutting tasks (§20) use `CC-`. The id is for referring to a task in a commit message or a
 conversation — nothing outside this document generates or validates them. A task moved here from
 another plan keeps its old id beside the new one — *(was `OS-07`)* — so old commit messages still
 trace.
@@ -905,9 +909,9 @@ only read, and revoking it in Settings cuts off access.
   count rather than the PDF. It is the one tool not marked read-only, since it writes a local
   file. A failed compile reaches the model as pdflatex's first error line. 6 more tests in
   `ai/tests/test_mcp_server.py`*
-- ⛔ `P7-03` `job_search` — Google CSE / SerpAPI behind one tool interface. *Left out (§22),
+- ⛔ `P7-03` `job_search` — Google CSE / SerpAPI behind one tool interface. *Left out (§23),
   and paid search is deferred anyway*
-- ⛔ `P7-04` `indeed` and `linkedin` source servers. *Left out (§22): discovery sources
+- ⛔ `P7-04` `indeed` and `linkedin` source servers. *Left out (§23): discovery sources
   are called from code. Revisit if another client needs them*
 - ⛔ `P7-05` `browser` — Playwright, for discovery only. *Left out for the same reason;
   Playwright stays as `P12-29`'s fallback*
@@ -993,7 +997,7 @@ message list.*
 - ⬜ `P8-05` ⚪ *(was `AG-01`)* **Pipeline graph.** The existing functions become LangGraph nodes
   with fixed edges and unchanged prompts. State holds user, job and run ids and structured
   results, never a message list. Replaces "a supervisor wiring all agents"; a model-driven
-  supervisor is left out (§22)
+  supervisor is left out (§23)
 - ⬜ `P8-06` ⚪ *(was `AG-03`)* **Human-approval interrupts** at keyword selection after scoring, and
   before an application is marked applied. The server keeps its own checks
   (`SelectionGateNotPassed`, `Fabrication`, `SubmitNotConfirmed`), so the guarantee does not
@@ -1104,7 +1108,7 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
 
 **Eval**
 - ⛔ `P10-01` Ragas suite: **faithfulness** (the automated no-fabrication check), context
-  precision and recall. *Left out (§22): the runner in `P10-08` answers the same questions for
+  precision and recall. *Left out (§23): the runner in `P10-08` answers the same questions for
   now. Ragas is open source, so it can come back*
 - ⬜ `P10-02` 🟠 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
   for requirements, the four details, present/missing verdicts and true near misses. Grow it
@@ -1141,12 +1145,12 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   (`pytest -m llm`). Run them, and fix or record what fails. The hostile requirement label test
   passes with the model faked (`P14-01`)*
 - ⬜ `P10-05` 🟠 No-auto-submit test cases
-- ✅ `P10-06` The API test suite *(also in §19 — it blocks every phase, not just this one)*.
+- ✅ `P10-06` The API test suite *(also in §20 — it blocks every phase, not just this one)*.
   *See `CC-04`: the server suite has not run since PR #58* *2026-11-29: done with `CC-04` — the
   server suite runs whole (283 passed) and CI runs it on every push*
 
 **Observability**
-- ⛔ `P10-07` Langfuse or Phoenix, self-hosted. *Left out (§22) in favour of `P10-12`*
+- ⛔ `P10-07` Langfuse or Phoenix, self-hosted. *Left out (§23) in favour of `P10-12`*
 - ✅ `P10-12` *(was `EV-01`)* **Usage log per model call** (PR #58): step, model, prompt version,
   attempt, prompt / cached / completion tokens and time, posted when a run ends to the
   `llm_usage` module and summarised at `GET /api/llm-usage/summary`. `Match.modelName` and the
@@ -1656,7 +1660,7 @@ once per profile.
 ## 16. Phase 15 — Features on the same contract
 ⬜ **not started.** The features a new tester needs, each built inside the budgets of Phase 14.
 *Was step 5 of the AI roadmap (doc 12) and step A5 of the launch plan (doc 10). The resume chat
-(`FE-03`) is parked (§22).*
+(`FE-03`) is parked (§23).*
 
 **AI tier**
 - ⬜ `P15-01` 🟠 *(was `FE-01`)* **Resume import.** PDF or DOCX to markdown, one schema-constrained
@@ -1764,7 +1768,7 @@ open-source `ai-job-search` framework, keeping only what fits D6 and the consent
 Already planned elsewhere, so not repeated here: the posting guard (`P14-11`, built), gates on
 location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`),
 follow-up drafts (`P4-03`, `P11-05`), cover letters (`P11-04`) and resume import (`P15-01`). Left
-out after the same review: §22.
+out after the same review: §23.
 
 **Rules for every task here.** Gates stay in code, not in a model call. Anything that changes the
 brief bumps its prompt version and gets a row in the Phase 14 budget table. Nothing is cut from or
@@ -1937,7 +1941,103 @@ shows where applications stall.
 
 ---
 
-## 19. Cross-cutting — true of every phase
+## 19. Phase 18 — Step records & live progress
+⬜ **planned 2026-12-07.** Every job keeps a saved record of each AI step — Process, Match,
+Resume tailor, Interview prep — with its state (waiting, running, done, failed, skipped), when it
+started and finished, and why it failed. Pages read those records instead of following a live
+stream, so a dropped connection, a page reload or an AI tier restart no longer loses track of a
+job. *Diagram: [Job step records](https://claude.ai/artifact/QaaHBw4yuDfQSgLPsamdip).*
+
+Why now: on 2026-12-06 a job's details failed with a 422 after its tech stack was saved, so it
+left the Unprocessed list with its details missing and no trace of the failure; and the job page
+lost an analysis whose stream closed mid-step, though the run went on for 14 more minutes.
+
+**Decided (2026-12-07).**
+- **Process is one step.** Tech stack and details come from the same model call, so they are
+  saved as one step on `jobs`, done only once everything is saved.
+- **Shared steps on `jobs`, yours on `matches` and `applications`.** Applying, interviews and
+  offers stay as `applications.status`: a person does them, so nothing runs.
+- **The Match row is created when its step starts,** with `score: null` until it is done.
+- **`jobs.processed` stays,** set by the server when `steps.process` is done, so the Unprocessed
+  query keeps its index.
+- **Old rows are migrated** from the data already there: a job with a tech stack has Process done.
+- **Progress stays in the sidebar** Agents panel; no header progress button.
+- **Polling, not a socket.** Pages ask every 3 s while something runs. WebSocket drops like SSE
+  and needs two-way traffic nothing here uses; Redis is for several AI tier processes. A single
+  SSE stream per user can come later on the same records if polling ever feels slow.
+- **A stuck step times out on the server.** The AI tier holds no credentials, so it cannot clean
+  up after a restart; a step still running 20 minutes after its last word is reported as failed,
+  "no word from the AI tier".
+
+**Built ahead of this phase (2026-12-06/07), not yet committed**
+- ✅ `P18-01` Progress bars wherever AI runs: the batch bar on Unprocessed and Pipeline, a
+  three-step tracker on the job page, a timed bar for tailor, suggested cuts, interview prep and
+  re-index, a thin bar in Discovery's Last run card, and live rows in the sidebar Agents panel.
+  Run events carry an `at` stamp (`ai/api/events.py`) so a page that joins late still times each
+  step. Designs: the progress-bar canvas artifact.
+- ✅ `P18-02` The batch bar lists a short run's jobs: a tick once done, a numbered ring while
+  running, grey while waiting, with a legend and each job's time. The header Stop hides while the
+  bar's own Stop is showing. Job start events carry the company.
+- ✅ `P18-03` Experience and salary text is cut at a word to the server's 60 and 80 characters
+  (`agents/details.clip`), so a long sentence no longer fails the whole details write with a 422.
+- ✅ `P18-04` A run stream that closes mid-run reconnects from its last event, up to 5 times over
+  30 s, before showing "Lost the run's progress."; the job page offers Check again.
+
+**Server — the records**
+- ⬜ `P18-05` A flat embedded `Step` model: `state` (`waiting`, `running`, `done`, `failed`,
+  `skipped`), `startedAt`, `finishedAt`, `error`, `note`, `attempts`, `runId`, `startedBy`
+  (the user who started it, so a shared step can show in that user's sidebar).
+- ⬜ `P18-06` `jobs.steps.process`. `processed` becomes true when this step is done, not on the
+  first `techStack` write, so a job whose details fail stays on Unprocessed with its error.
+- ⬜ `P18-07` `matches.steps.match`. The row is created when the step starts with `score: null`;
+  every reader of matches — summaries, the unscored query, the board, Insights, the MCP tools —
+  treats a null score as not scored yet.
+- ⬜ `P18-08` `applications.steps.tailor` and `applications.steps.interviewPrep`.
+- ⬜ `P18-09` Start and finish a step: one endpoint per owner, checking the allowed changes
+  (waiting → running → done | failed | skipped; failed → running on retry, `attempts` + 1). A
+  late or repeated message gets 409 and changes nothing.
+- ⬜ `P18-10` `GET /progress/active`: your running steps, and those that finished in the last
+  10 s, each with its job's title and company. `GET /job/{id}/steps`: a job's shared steps and
+  yours together. A step running 20 minutes after its last change is returned as failed (see
+  Decided).
+- ⬜ `P18-11` Migration on Atlas, dry run first: jobs with a tech stack get Process done, matches
+  get Match done, applications with a resume get Tailor done, and those with interview prep get
+  Interview prep done. Start and finish times stay empty where nothing recorded them.
+
+**AI tier — writing them**
+- ⬜ `P18-12` Process: start the step before the model call, finish it after the details are
+  saved; any failure on the way finishes it as failed with the error.
+- ⬜ `P18-13` Match: start and finish around the compare call.
+- ⬜ `P18-14` Resume tailor and interview prep: start and finish around their calls.
+
+**UI — reading them**
+- ⬜ `P18-15` The sidebar Agents panel reads `GET /progress/active` every 3 s while anything
+  runs and every 30 s otherwise, so a run started in another tab or from Claude Code shows too.
+  It replaces `useRunWatch` and its four streams.
+- ⬜ `P18-16` The job page's tracker reads `GET /job/{id}/steps`: Process, Match, Resume tailor
+  and Interview prep, each with its state, time and error, after a reload too.
+- ⬜ `P18-17` Unprocessed rows and the batch bar take each job's state from its record, so a
+  failed Process shows its error and Retry after a reload. Batch runs keep their start, queue and
+  Stop.
+- ⬜ `P18-18` The timed bars for tailor and interview prep read their step instead of the
+  in-memory store, so they survive a reload; suggested cuts and re-index keep the store, since
+  they are not job steps.
+
+**Tests**
+- ⬜ `P18-19` Server: each allowed change, a 409 for a repeated finish, `attempts` on retry, a
+  stuck step reported as failed, `/progress/active` showing only your steps, and the migration
+  on a fixture database.
+- ⬜ `P18-20` AI tier: every step started and finished around its call, and a failure recorded
+  with its error.
+- ⬜ `P18-21` Web: the sidebar and job page drawn from records; a reload mid-step keeps the state.
+
+**Check:** start an analysis, reload the job page, then restart the AI tier mid-step — the page
+shows the step running, then failed with a reason, and never spins forever. A job whose details
+fail stays on Unprocessed with its error and a Retry.
+
+---
+
+## 20. Cross-cutting — true of every phase
 
 - ✅ `CC-01` FastAPI app shell: thin `main.py`, localhost bind, CORS for web + extension
 - ✅ `CC-02` Beanie documents for every local collection, `ObjectId` keys
@@ -1983,7 +2083,7 @@ before it reaches `develop`. The live-model tests stay out of CI: they need a lo
 
 ---
 
-## 20. Implementation status
+## 21. Implementation status
 
 The dashboard UI was built ahead of the backend. `server/` now has 15 modules, 83 endpoints and 20
 collections, every endpoint behind a bearer token; the AI tier (`ai/api/`, port 8001) adds
@@ -2059,7 +2159,7 @@ removed all auth overhead; that assumption no longer holds — see deviation 3.
 
 ---
 
-## 21. Definition of Done (per story, general)
+## 22. Definition of Done (per story, general)
 
 - Functionality works end-to-end against real (or realistic test) data — and against the local
   LLM from Phase 5 onward, where one is involved
@@ -2071,7 +2171,7 @@ removed all auth overhead; that assumption no longer holds — see deviation 3.
 
 ---
 
-## 22. Parked, left out, and stretch
+## 23. Parked, left out, and stretch
 
 ### Parked with the chat (D5)
 
