@@ -1749,12 +1749,9 @@ model, ideally a GPU — size it from the times `P10-11` records.*
   in Settings. Done 2026-12-10: `server/backup.py` writes every collection to
   `backup/<db>-<time>.zip` (mongodump's `.bson` format) with pymongo alone, so no extra tools;
   `--restore FILE` is a dry run until `--apply`. Usage in the README*
-- ⬜ `P16-03` ⚪ *(was `SV-10`)* A compose file that starts `server`, `ai`, `app/web`, MongoDB and
-  Ollama with one command, TeX Live in the server image — only if setting the app up by hand
-  proves hard for the others. No HTTPS: everything is on localhost
-- ⬜ `P16-04` ⚪ *(was `SV-07`)* A run-scoped token from the server, so a run outlives the 60-minute
+- ⬜ `P16-03` ⚪ *(was `SV-07`)* A run-scoped token from the server, so a run outlives the 60-minute
   login token
-- ✅ `P16-05` *(was `SV-02`)* Refuse to start when `JWT_SECRET` is missing; remove the hard-coded
+- ✅ `P16-04` *(was `SV-02`)* Refuse to start when `JWT_SECRET` is missing; remove the hard-coded
   fallback in `server/modules/account/security.py`. *Found done 2026-11-29: `security._secret()`
   stops the server when `JWT_SECRET` is missing or under 32 bytes, and no fallback is left*
 
