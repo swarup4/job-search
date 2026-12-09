@@ -28,12 +28,22 @@ from mcp_servers import jobpilot_api as client
 from mcp_servers.jobpilot_api.server import TOKEN_PREFIX
 
 
-def machine() -> dict[str, Any]:
-    chip = platform.processor()
+def _chip() -> str:
     if sys.platform == "darwin":
-        chip = subprocess.run(
+        return subprocess.run(
             ["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, check=True
         ).stdout.strip()
+    # On Linux `platform.processor()` is usually empty; the kernel names the CPU.
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        for line in cpuinfo.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    return platform.processor() or platform.machine()
+
+
+def machine() -> dict[str, Any]:
+    chip = _chip()
     memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
     return {
         "os": platform.platform(),
