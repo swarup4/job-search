@@ -22,7 +22,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from agents import matching
+from agents import matching, steps
 from agents.cleaning import POSTING_CHARS, clean_posting
 from agents.details import JobType, WorkMode
 from agents.evidence import flatten
@@ -220,8 +220,18 @@ async def parse_description(description_id: str) -> ParseOutcome:
     # A job that already had a stack keeps it: the listing is shared, and a second
     # capture of it is not a reason to rewrite what another run read.
     if not created.get("duplicate") or (await client.get_job(job_id)).get("techStack") is None:
+        # The capture read the posting in full, so it is the job's Process step.
+        record = steps.process(job_id)
+        recording = await steps.start(record)
         stack = _verified_stack(matching.tech_stack(brief.requirements), flat)
-        await client.update_job(job_id, {"techStack": stack})
+        try:
+            await client.update_job(job_id, {"techStack": stack})
+        except Exception as error:
+            if recording:
+                await steps.finish(record, error=f"{type(error).__name__}: {error}")
+            raise
+        if recording:
+            await steps.finish(record, note="read from a capture")
     return ParseOutcome(
         descriptionId=description_id,
         parsed=True,

@@ -7,6 +7,7 @@ import { scan, type FieldKind, type ScannedField } from "@/features/fieldFill/sc
 import { closePanel, renderPanel } from "@/features/panel";
 import {
     askWorker,
+    type AnswerSuggestion,
     type FillData,
     type FrameResult,
     type PendingQuestion,
@@ -19,6 +20,11 @@ import type { CapturePayload, FieldFill, ScreeningAnswer } from "@/shared/types"
 /** The last fill, so the panel can be redrawn after the user answers part of it.
  * Module state is safe here — a content script lives as long as its page. */
 let lastResult: FrameResult | null = null;
+
+/** Stored answers the worker matched to this fill's pending questions, and why
+ * there are none when it could not ask. Cleared by the next fill. */
+let suggestions: AnswerSuggestion[] = [];
+let suggestionError: string | null = null;
 
 /** Whether this tab's fill was recorded against a staged application. Only then
  * is there anything for the panel's submit confirmation to move. */
@@ -60,6 +66,8 @@ function asPending(field: ScannedField): PendingQuestion | null {
 
 export async function runFill(data: FillData): Promise<FrameResult> {
     tracked = data.tracked;
+    suggestions = [];
+    suggestionError = null;
     const adapter = detect();
 
     const blocked = adapter.blocked?.(document) ?? null;
@@ -137,7 +145,17 @@ function show(result: FrameResult): void {
                   await askWorker({ type: "confirmTabSubmitted" });
               }
             : null,
+        suggestions: suggestions.filter((suggestion) => onPage(suggestion.selector)),
+        suggestionError,
     });
+}
+
+/** The worker's suggestions for this frame's questions. A frame that showed no
+ * panel has no questions of its own to suggest for. */
+function showSuggestions(received: AnswerSuggestion[], error: string | null): void {
+    suggestions = received;
+    suggestionError = error;
+    if (lastResult && lastResult.pending.length > 0) show(lastResult);
 }
 
 /** Fills what the user typed in the panel, drops those questions from it, and
@@ -266,6 +284,9 @@ function register(): void {
                     return capturePage();
                 case "fill":
                     return runFill(request.data);
+                case "suggest":
+                    showSuggestions(request.suggestions, request.error);
+                    return null;
                 case "clear":
                     clearMarks(document);
                     closePanel();

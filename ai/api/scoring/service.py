@@ -96,7 +96,7 @@ async def _execute(run: ScoringRun, token: str, log: EventLog) -> None:
                     break
                 for job in batch[: MAX_JOBS - len(attempted)]:
                     attempted.add(job["id"])
-                    result = await _score_one(job, log)
+                    result = await _score_one(job, log, run.id)
                     if result.error is None:
                         run.scored += 1
                     else:
@@ -130,13 +130,13 @@ async def _execute(run: ScoringRun, token: str, log: EventLog) -> None:
             await store_usage("scoring", run.id, usage)
 
 
-async def _score_one(job: dict[str, str], log: EventLog) -> ScoringResult:
+async def _score_one(job: dict[str, str], log: EventLog, run_id: str) -> ScoringResult:
     """One job; its failure is recorded, not raised — except a dead token, which would
     fail every later job the same way and so ends the run."""
     title = job.get("title", "")
     log.emit({"type": "job_started", "jobId": job["id"], "title": title})
     try:
-        match = await matching.rectify(job["id"])
+        match = await matching.rectify(job["id"], run_id=run_id)
     except JobPilotApiError as error:
         if error.status == 401:
             raise

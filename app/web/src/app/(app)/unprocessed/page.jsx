@@ -15,11 +15,15 @@ import { ApiError, getJob, listUnenriched } from "@/services";
 import { ROUTES } from "@/routes";
 import { ThinBar } from "@/component/Progress";
 import { useNow } from "@/hooks/useRun";
+import { FAST_MS, msOf } from "@/hooks/useSteps";
 import { clock } from "@/lib/progress";
 
 const PAGE = 50;
 
 const STEP = { techStack: "Reading the tech stack…", details: "Copying the details…" };
+
+// A row's state from its Process record when this page saw nothing happen to it.
+const RECORD_PHASE = { running: "processing", failed: "failed" };
 
 /**
  * Every job the model has not read yet, newest first. Process one row, several (each
@@ -115,6 +119,25 @@ export default function Page() {
   }
 
   const { jobs } = data;
+  // Running from another tab, or a run this page is not following: read those rows again
+  // until their Process step ends.
+  const watched = jobs
+    .filter((job) => !rows[job.id]?.phase && job.steps?.process?.state === "running")
+    .map((job) => job.id)
+    .join(",");
+  useEffect(() => {
+    if (!watched) return undefined;
+    const timer = setInterval(async () => {
+      for (const id of watched.split(",")) {
+        const fresh = await getJob(id).catch(() => null);
+        if (!fresh) continue;
+        if (fresh.processed) mark(id, { phase: "done", job: fresh });
+        setData((current) => ({ ...current, jobs: current.jobs.map((job) => (job.id === id ? fresh : job)) }));
+      }
+    }, FAST_MS);
+    return () => clearInterval(timer);
+  }, [watched, mark]);
+
   const names = useMemo(() => Object.fromEntries(jobs.map((job) => [job.id, job])), [jobs]);
   const unread = enrichment.unread ?? data.total;
   const loadedUnread = jobs.filter((job) => !["done", "skipped"].includes(rows[job.id]?.phase)).length;
@@ -190,7 +213,11 @@ export default function Page() {
 
 function Row({ job, row, timing, onProcess }) {
   const item = toListItem(row?.job ?? job, null);
-  const phase = row?.phase ?? "idle";
+  // What this page saw happen wins; otherwise the job's Process record, so a reload keeps it.
+  const record = job.steps?.process;
+  const phase = row?.phase ?? RECORD_PHASE[record?.state] ?? "idle";
+  const error = row?.phase ? row.error : record?.state === "failed" ? record.error : null;
+  const started = timing ?? (record?.state === "running" ? { startedAt: msOf(record.startedAt) } : null);
   const read = row?.job;
 
   return (
@@ -216,16 +243,16 @@ function Row({ job, row, timing, onProcess }) {
             <Badge variant="source">{item.source}</Badge>
           </div>
           {read && phase === "done" ? <ReadFields job={read} item={item} /> : null}
-          {phase === "failed" && row?.error ? (
+          {phase === "failed" && error ? (
             <p className="mt-2 flex items-start gap-1.5 text-[12.5px] text-risk-ink">
               <AlertTriangle className="mt-0.5 size-[13px] shrink-0" />
-              {row.error}
+              {error}
             </p>
           ) : null}
         </div>
 
         <div className="flex w-[220px] shrink-0 justify-end">
-          <RowAction phase={phase} step={row?.step} timing={timing} onProcess={onProcess} />
+          <RowAction phase={phase} step={row?.step} timing={started} onProcess={onProcess} />
         </div>
       </div>
     </Panel>
@@ -243,10 +270,10 @@ function RowAction({ phase, step, timing, onProcess }) {
       );
     case "processing":
       return (
-        <Tooltip content={STEP[step] ?? "Starting…"}>
+        <Tooltip content={STEP[step] ?? "Processing…"}>
           <span className="flex w-full flex-col gap-1.5 text-[13px] text-primary">
             <span className="flex items-center gap-2">
-              <span className="grow truncate">{STEP[step] ?? "Starting…"}</span>
+              <span className="grow truncate">{STEP[step] ?? "Processing…"}</span>
               <Elapsed from={timing?.startedAt} />
             </span>
             <ThinBar pct={55} />

@@ -34,6 +34,15 @@ export interface PendingQuestion {
     options: string[];
 }
 
+/** A stored answer the AI tier matched to a pending question (P15-02). Shown in
+ * the panel beside the question; it reaches the form only if the user takes it
+ * and then presses Fill answers. */
+export interface AnswerSuggestion {
+    selector: string;
+    key: string;
+    answer: string;
+}
+
 export interface UserAnswer {
     selector: string;
     question: string;
@@ -101,6 +110,9 @@ export type TabRequest =
     | { type: "ping" }
     | { type: "capture" }
     | { type: "fill"; data: FillData }
+    // After a fill: stored answers for the questions it left. `error` says why
+    // there are none when the AI tier could not be asked.
+    | { type: "suggest"; suggestions: AnswerSuggestion[]; error: string | null }
     | { type: "clear" };
 
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: string };

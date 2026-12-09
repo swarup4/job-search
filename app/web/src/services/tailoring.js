@@ -13,13 +13,13 @@ export function tailorResume(jobId) {
 // One embedding call over the resume's bullets; the local model can take a few seconds.
 const CUTS_TIMEOUT_MS = 60000;
 
-/** POST /api/tailoring/{jobId}/cuts — bullets least related to the job, least first.
+/** POST /api/tailoring/cuts/{jobId} — bullets least related to the job, least first.
  * Bullets carrying a keyword you ticked are never offered. */
 export function suggestCuts(jobId) {
-    return aiInstance.post(`/tailoring/${jobId}/cuts`, null, { timeout: CUTS_TIMEOUT_MS });
+    return aiInstance.post(`/tailoring/cuts/${jobId}`, null, { timeout: CUTS_TIMEOUT_MS });
 }
 
-/** POST /api/tailoring/{jobId}/cut — a new resume version without the ticked bullets. */
+/** POST /api/tailoring/cut/{jobId} — a new resume version without the ticked bullets. */
 export function applyCuts(jobId, lines) {
-    return aiInstance.post(`/tailoring/${jobId}/cut`, { lines });
+    return aiInstance.post(`/tailoring/cut/${jobId}`, { lines });
 }

@@ -16,8 +16,11 @@ import { SuggestedCuts } from "@/component/SuggestedCuts";
 import { toast } from "@/component/ui/toast";
 import { TimedBar } from "@/component/Progress";
 import { track, useActivity } from "@/lib/progress";
+import { activityOf, useJobSteps } from "@/hooks/useSteps";
 import { ROUTES } from "@/routes";
 import { buildDocument } from "@/util/resumeDoc";
+
+const TIMING = { kind: "tailor", label: "Resume tailor", fallbackMs: 90_000 };
 
 function sameKeys(a, b) {
     return a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
@@ -38,7 +41,12 @@ export default function Page() {
     const [loadError, setLoadError] = useState(null);
     const [tailoring, setTailoring] = useState(false);
     const [tailorError, setTailorError] = useState(null);
-    const activity = useActivity(`tailor:${jobId}`);
+    // The step's record outlives this page: tailoring started before a reload, or in
+    // another tab, still shows its bar.
+    const { steps } = useJobSteps(jobId, { active: tailoring });
+    const record = steps?.tailor;
+    const local = useActivity(`tailor:${jobId}`);
+    const activity = record?.state === "running" ? activityOf(record, TIMING) : local;
 
     const fetching = useRef(false);
 
@@ -60,6 +68,17 @@ export default function Page() {
         })();
     }, [jobId]);
 
+    // Tailoring this page did not start has finished: show the new resume.
+    const wasRunning = useRef(false);
+    useEffect(() => {
+        const running = record?.state === "running";
+        if (wasRunning.current && !running && !tailoring)
+            getResume(jobId)
+                .then(setResume)
+                .catch(() => {});
+        wasRunning.current = running;
+    }, [record?.state, tailoring, jobId]);
+
     const doc = useMemo(() => (resume ? buildDocument(resume) : null), [resume]);
 
     async function tailor() {
@@ -67,11 +86,7 @@ export default function Page() {
         setTailorError(null);
         try {
             setResume(
-                await track(`tailor:${jobId}`, () => tailorResume(jobId), {
-                    kind: "tailor",
-                    label: "Resume tailor",
-                    fallbackMs: 90_000,
-                })
+                await track(`tailor:${jobId}`, () => tailorResume(jobId), TIMING)
             );
             refreshStatus();
         } catch (failure) {

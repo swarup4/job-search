@@ -79,6 +79,8 @@ export async function track(key, call, { kind, label, fallbackMs }) {
     const { ms, runs } = expected(kind, fallbackMs);
     const startedAt = Date.now();
     publish(key, { key, kind, label, status: "running", startedAt, finishedAt: null, expectedMs: ms, runs, error: null });
+    // The call starts a step record on the server; the sidebar asks for it now, not at its next idle poll.
+    announceSteps();
     try {
         const result = await call();
         const finishedAt = Date.now();
@@ -88,6 +90,8 @@ export async function track(key, call, { kind, label, fallbackMs }) {
     } catch (failure) {
         publish(key, { status: "failed", finishedAt: Date.now(), error: failure?.message ?? "Failed." });
         throw failure;
+    } finally {
+        announceSteps();
     }
 }
 
@@ -113,4 +117,12 @@ export const RUN_STARTED = "jobpilot:run-started";
 
 export function announceRun(kind) {
     window.dispatchEvent(new CustomEvent(RUN_STARTED, { detail: { kind } }));
+}
+
+// Step records: anything that starts or ends a step says so, and every poller reads again.
+
+export const STEPS_CHANGED = "jobpilot:steps-changed";
+
+export function announceSteps() {
+    window.dispatchEvent(new CustomEvent(STEPS_CHANGED));
 }

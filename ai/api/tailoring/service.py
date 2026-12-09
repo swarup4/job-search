@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx
 
-from agents import cuts, tailoring
+from agents import cuts, steps, tailoring
 from agents.cuts import CutRefused
 from agents.tailoring import NoBaseResume, NoCurrentRole, SelectionGateNotPassed
 from api.usage import store_usage
@@ -26,13 +26,21 @@ EXPIRED = "Your session expired. Sign in again and retry."
 
 
 async def tailor(job_id: str) -> dict[str, Any]:
+    record = steps.application(job_id, "tailor")
     try:
+        recording = await steps.start(record)
         with track_usage() as usage:
             try:
                 resume = await tailoring.tailor(job_id)
+            except Exception as error:
+                if recording:
+                    await steps.finish(record, error=str(error) or type(error).__name__)
+                raise
             finally:
                 # A failed tailoring still spent its tokens.
                 await store_usage("tailoring", None, usage)
+        if recording:
+            await steps.finish(record)
         logger.info("tailoring %s: tokens %s", job_id, usage.summary())
         return resume
     except (SelectionGateNotPassed, NoBaseResume) as error:

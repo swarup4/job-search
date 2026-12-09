@@ -96,7 +96,7 @@ async def unscored_jobs(limit: int, relevant: bool = False) -> dict[str, Any]:
 
 
 async def unenriched_jobs(limit: int) -> dict[str, Any]:
-    """`{total, jobs}` — live jobs whose posting has not been read (`techStack` null),
+    """`{total, jobs}` — live jobs whose Process step is not done (`processed` false),
     newest first. Shared across accounts, like the jobs."""
     return await _request("GET", "/job/unenriched", params={"limit": limit})
 
@@ -193,6 +193,10 @@ async def set_description_status(description_id: str, status: str) -> dict[str, 
     )
 
 
+async def get_answer_bank() -> list[dict[str, Any]]:
+    return await _request("GET", "/application/answer-bank")
+
+
 async def get_preferences() -> dict[str, Any]:
     """The account's saved Search targets — titles, locations, page cap. An account
     that never saved any gets the server's defaults, never a 404."""
@@ -281,6 +285,22 @@ async def write_match(payload: dict[str, Any]) -> dict[str, Any]:
     return await _request("POST", "/match/writeMatch", json=payload)
 
 
+async def change_process_step(job_id: str, change: dict[str, Any]) -> dict[str, Any]:
+    """`{state, runId?, error?, note?}`: `running` starts the job's shared Process step,
+    any other state finishes it. A change the step's state does not allow is a 409."""
+    return await _request("POST", f"/job/steps/process/{job_id}", json=change)
+
+
+async def change_match_step(job_id: str, change: dict[str, Any]) -> dict[str, Any]:
+    """Starting creates the caller's match row with no score."""
+    return await _request("POST", f"/match/steps/{job_id}", json=change)
+
+
+async def change_application_step(job_id: str, step: str, change: dict[str, Any]) -> dict[str, Any]:
+    """`step` is `tailor` or `interviewPrep`."""
+    return await _request("POST", f"/application/steps/{step}/{job_id}", json=change)
+
+
 async def store_prep(job_id: str, pack: dict[str, Any]) -> dict[str, Any]:
     """The interview prep pack, stored on the caller's application to the job."""
     return await _request("PUT", f"/application/prep/{job_id}", json=pack)
@@ -325,3 +345,8 @@ async def record_usage(
     return await _request(
         "POST", "/llm-usage", json={"runKind": run_kind, "runId": run_id, "calls": calls}
     )
+
+
+async def usage_summary(run_id: str) -> dict[str, Any]:
+    """Totals per step, model and prompt version for one run."""
+    return await _request("GET", "/llm-usage/summary", params={"runId": run_id})

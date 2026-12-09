@@ -120,6 +120,17 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 }
 .questions label:hover { color: #e2e8f0; text-decoration: underline; }
 
+.questions .suggestion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+    font-size: 11.5px;
+    color: #94a3b8;
+}
+.questions .suggestion span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.questions .suggestion button { flex: none; padding: 3px 10px; font-size: 11.5px; }
+
 .questions .ats {
     display: block;
     font-size: 11px;

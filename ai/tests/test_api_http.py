@@ -147,6 +147,7 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
         on_result: Callable[[AnalysisOutcome], None] | None = None,
         at_once: int = 2,
         on_event: Callable[[dict[str, Any]], None] | None = None,
+        run_id: str | None = None,
     ) -> None:
         await gate.wait()
         assert on_result is not None and on_event is not None
@@ -154,12 +155,14 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
             on_event({"type": "step_started", "jobId": job_id, "step": "details"})
             on_result(AnalysisOutcome(jobId=job_id, score=50))
 
-    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def enrich(
+        job_id: str, on_event: Any = None, run_id: str | None = None
+    ) -> AnalysisOutcome:
         await gate.wait()
         client.unread.remove(job_id)
         return AnalysisOutcome(jobId=job_id, steps={"techStack": StepResult(ok=True, note="")})
 
-    async def score_job(job_id: str) -> dict[str, Any]:
+    async def score_job(job_id: str, run_id: str | None = None) -> dict[str, Any]:
         await gate.wait()
         client.unscored.remove(job_id)
         return {"jobId": job_id, "score": 70}

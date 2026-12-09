@@ -20,13 +20,13 @@ class Cuts(BaseModel):
     lines: list[str] = Field(min_length=1, max_length=20)
 
 
-@router.post("/{job_id}/cuts")
+@router.post("/cuts/{job_id}")
 async def suggest_cuts(job_id: str, _: Caller) -> list[dict[str, Any]]:
     """The tailored resume's bullets least related to the job, least first."""
     return await service.suggest_cuts(job_id)
 
 
-@router.post("/{job_id}/cut", status_code=status.HTTP_201_CREATED)
+@router.post("/cut/{job_id}", status_code=status.HTTP_201_CREATED)
 async def apply_cuts(job_id: str, payload: Cuts, _: Caller) -> dict[str, Any]:
     """A new resume version without the bullets the user ticked."""
     return await service.apply_cuts(job_id, payload.lines)

@@ -57,6 +57,7 @@ export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
 export { getInsights, getSkillGaps } from "./insights";
 export { buildInterviewPrep, getInterviewPrep } from "./interview";
 export { followRun, startRun, stopRun } from "./runs";
+export { getActiveSteps, getJobSteps } from "./progress";
 export { applyCuts, suggestCuts, tailorResume } from "./tailoring";
 export { clearErrorLog, getErrorLog } from "./errorLog";
 export { login, signup, updateAccount } from "./auth";

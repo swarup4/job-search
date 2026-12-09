@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 
 import { useRun } from "@/hooks/useRun";
+import { msOf, useJobSteps } from "@/hooks/useSteps";
 import { BatchBar, StepTracker } from "@/component/Progress";
 import { batchOf } from "@/component/Enrichment";
 import { Button } from "@/component/ui/button";
@@ -112,33 +113,55 @@ export function AnalysisProgress({ analysis, names }) {
     );
 }
 
-/** One job's analysis, step by step, on its own page. Null unless a run covers this job. */
-export function AnalysisSteps({ analysis, jobId }) {
-    const { run, timeline, running } = analysis;
-    if (!run?.jobIds?.includes(jobId)) return null;
-    const job = timeline[jobId];
-    if (!job && !running) return null;
+// Every AI step a job goes through, in order, as the server records them.
+const JOB_STEPS = [
+    { key: "process", label: "Process", what: "Reads the posting: tech stack, experience, salary, work mode and job type", model: true },
+    { key: "match", label: "Match", what: "Compares each requirement with your resume", model: true },
+    { key: "tailor", label: "Resume tailor", what: "Writes a resume for this job from your profile", model: true },
+    { key: "interviewPrep", label: "Interview prep", what: "Likely questions, and stories from your profile", model: true },
+];
 
-    const steps = STEPS.map((step) => {
-        const at = job?.steps?.[step.key];
-        let state = "waiting";
-        if (at?.finishedAt) state = at.ok === false ? "failed" : "done";
-        else if (at?.startedAt) state = "running";
+/**
+ * The job's steps from their records on the server, so a reload, a dropped stream or a
+ * run started in another tab shows the same state. `active` polls while a call this
+ * page made is still going; `onSettled` runs when a step this page saw running ends.
+ */
+export function JobSteps({ jobId, active = false, onSettled }) {
+    const { steps } = useJobSteps(jobId, { active });
+    const seenRunning = useRef(new Set());
+
+    useEffect(() => {
+        if (!steps) return;
+        const running = new Set(JOB_STEPS.map((s) => s.key).filter((key) => steps[key]?.state === "running"));
+        const ended = [...seenRunning.current].some((key) => !running.has(key));
+        seenRunning.current = running;
+        if (ended) onSettled?.();
+    }, [steps, onSettled]);
+
+    if (!steps) return null;
+    const rows = JOB_STEPS.map((step) => {
+        const record = steps[step.key] ?? { state: "waiting" };
+        const startedAt = msOf(record.startedAt);
+        const finishedAt = msOf(record.finishedAt);
         return {
             ...step,
-            state,
-            ms: at?.finishedAt && at?.startedAt ? at.finishedAt - at.startedAt : null,
-            startedAt: state === "running" ? at.startedAt : null,
+            state: record.state === "skipped" ? "done" : record.state,
+            ms: startedAt && finishedAt ? finishedAt - startedAt : null,
+            startedAt: record.state === "running" ? startedAt : null,
+            error: record.state === "failed" ? record.error : null,
         };
     });
-    const waitingTurn = running && !job;
+    if (!active && rows.every((row) => row.state === "waiting")) return null;
+
+    const running = rows.some((row) => row.state === "running");
+    const failed = rows.some((row) => row.state === "failed");
     return (
         <StepTracker
-            title={waitingTurn ? "Waiting for the analysis ahead of this one…" : job?.finishedAt ? "Analysis finished" : "Analyzing this job"}
-            steps={steps}
-            startedAt={job?.startedAt ?? null}
-            finishedAt={job?.finishedAt ?? null}
-            running={running && !job?.finishedAt}
+            title={running ? "Working on this job" : failed ? "A step did not finish" : "This job's steps"}
+            steps={rows}
+            startedAt={null}
+            finishedAt={null}
+            running={running}
             footer="Runs on your local model. Each model step takes about a minute on this machine."
             className="mt-4"
         />

@@ -15,6 +15,7 @@ import { selectStatus } from "@/store/status/statusSlice";
 import { ago, cn } from "@/util/helper";
 import { ThinBar } from "@/component/Progress";
 import { useRunWatch } from "@/hooks/useRunWatch";
+import { activityOf, msOf, useActiveSteps } from "@/hooks/useSteps";
 import { clock, timeLeft, useActivities } from "@/lib/progress";
 import { useNow } from "@/hooks/useRun";
 
@@ -57,45 +58,53 @@ export function Sidebar() {
 // A finished run says so in its row for this long, then the row goes back to idle.
 const DONE_FOR_MS = 10_000;
 
+// How long each job step usually takes on this machine, before any timing is kept.
+const STEP_KIND = {
+    process: { kind: "process", label: "Process jobs", fallbackMs: 90_000 },
+    match: { kind: "match", label: "Match & score", fallbackMs: 90_000 },
+    tailor: { kind: "tailor", label: "Resume tailor", fallbackMs: 90_000 },
+    interviewPrep: { kind: "interview", label: "Interview prep", fallbackMs: 60_000 },
+};
+
 /**
- * Each agent: live while it runs (bar, count, elapsed and time left), else what it last
- * did. The dashboard is one page, so this panel is where a run stays visible while you
- * work elsewhere; there is no progress in the header.
+ * Each agent: live while it runs, else what it last did. The job steps come from their
+ * records on the server, so a step started in another tab or from Claude Code shows
+ * here too; discovery is not a job step and follows its run. The dashboard is one page,
+ * so this panel is where work stays visible while you are elsewhere.
  */
 function AgentPanel() {
     const { syncedAt, discovery, jobs, badges } = useSelector(selectStatus);
     const model = useGenerationModel();
     const loaded = Boolean(syncedAt);
     const discoveryRun = useRunWatch("discovery");
-    const processing = useRunWatch("enrichment");
-    const analysis = useRunWatch("analysis");
-    const scoring = useRunWatch("scoring");
+    const active = useActiveSteps() ?? [];
     const activities = useActivities();
-    const live = [discoveryRun, processing, analysis, scoring].some((run) => run?.status === "running");
+    const stepRunning = active.some((step) => step.state === "running");
     const timedRunning = Object.values(activities).some((a) => a.status === "running");
-    const now = useNow(live || timedRunning);
+    const now = useNow(discoveryRun?.status === "running" || stepRunning || timedRunning);
 
-    const matching = analysis?.status === "running" ? analysis : scoring?.status === "running" ? scoring : null;
     const timed = (kind) =>
         Object.values(activities)
             .filter((a) => a.kind === kind)
             .sort((a, b) => b.startedAt - a.startedAt)[0];
+    const steps = (name) => active.filter((step) => step.step === name);
 
     const rows = [
         runRow("Discovery", discoveryRun, now, ROUTES.settings, "companies", {
             note: discovery.lastRunAt ? `ran ${ago(discovery.lastRunAt)}` : "never run",
             ok: Boolean(discovery.lastRunAt) && discovery.failed === 0,
         }),
-        runRow("Process jobs", processing, now, ROUTES.unprocessed, "jobs", { note: "idle", ok: true }),
-        runRow("Match & score", matching ?? analysis, now, ROUTES.board, "jobs", {
+        stepRow("process", steps("process"), now, { note: "idle", ok: true }),
+        stepRow("match", steps("match"), now, {
             note: jobs.unscored ? `${jobs.unscored} unscored` : "up to date",
             ok: true,
         }),
-        timedRow("Resume tailor", timed("tailor"), now, {
+        stepRow("tailor", steps("tailor"), now, {
             note: badges.keywordSelections ? `${badges.keywordSelections} waiting` : "idle",
             ok: true,
         }),
-        ...["reindex", "interview", "cuts"]
+        ...(steps("interviewPrep").length ? [stepRow("interviewPrep", steps("interviewPrep"), now, null)] : []),
+        ...["reindex", "cuts"]
             .map((kind) => timed(kind))
             .filter((a) => a && (a.status === "running" || now - a.finishedAt < DONE_FOR_MS))
             .map((a) => timedRow(a.label, a, now, null)),
@@ -181,6 +190,30 @@ function runRow(name, run, now, href, noun, idle) {
         };
     }
     return { ...idle, name };
+}
+
+/**
+ * One job step's row, from the server's records: the running one timed against how
+ * long it usually takes and linked to its job, or the one that just finished.
+ */
+function stepRow(name, records, now, idle) {
+    const { kind, label, fallbackMs } = STEP_KIND[name];
+    const running = records.filter((record) => record.state === "running");
+    const shown = running[0] ?? records[records.length - 1];
+    if (!shown) return { ...(idle ?? { note: "idle", ok: true }), name: label };
+
+    const job = [shown.title, shown.company].filter(Boolean).join(" · ");
+    const href = ROUTES.job(shown.jobId);
+    if (shown.state === "running") {
+        const row = timedRow(label, activityOf(shown, { kind, label, fallbackMs }), now, idle);
+        const more = running.length > 1 ? ` · ${running.length - 1} more` : "";
+        return { ...row, href, detail: `${job}${more} · ${row.detail}` };
+    }
+    // The server lists a finished step only for a moment after it ends.
+    if (shown.state === "failed")
+        return { name: label, ok: false, tone: "risk", note: "failed", href, detail: `${job}: ${shown.error ?? "failed"}` };
+    const took = msOf(shown.finishedAt) - msOf(shown.startedAt);
+    return { name: label, ok: true, note: "done", href, detail: Number.isNaN(took) ? job : `${job} · took ${clock(took)}` };
 }
 
 /** A single long call's row: time against how long it usually takes. */

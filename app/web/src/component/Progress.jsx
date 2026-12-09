@@ -282,6 +282,7 @@ export function StepTracker({ title, steps, startedAt, finishedAt, running, foot
                                 <span className="rounded-full bg-info-solid/10 px-2 py-px text-[11px] font-medium text-info-ink">model</span>
                             ) : null}
                         </div>
+                        {step.error ? <div className="line-clamp-3 text-[12px] leading-snug text-risk-ink">{step.error}</div> : null}
                     </li>
                 ))}
             </ol>

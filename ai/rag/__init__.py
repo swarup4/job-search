@@ -7,6 +7,7 @@ this tier holds the embedding model.
 """
 
 from rag.embeddings import (
+    ANSWER_MATCH_THRESHOLD,
     EMBED_DIMS,
     EMBED_MODEL,
     NEAR_MISS_THRESHOLD,
@@ -20,6 +21,7 @@ from rag.indexing import EMBED_BATCH, embed_pending, index_profile
 from rag.retrieval import Span, nearest_spans
 
 __all__ = [
+    "ANSWER_MATCH_THRESHOLD",
     "EMBED_BATCH",
     "EMBED_DIMS",
     "EMBED_MODEL",

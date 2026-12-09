@@ -5,7 +5,8 @@ from beanie import PydanticObjectId
 
 from config.errors import Conflict, Invalid, NotFound
 from modules.application import ApplicationStage, stage_application
-from modules.match import ReviewState, get_match
+from modules.match import Match, ReviewState, get_match
+from modules.profile import get_user_profile
 from modules.resume.compile import to_pdf
 from modules.resume.layout import analyse, page_texts
 from modules.resume.models import (
@@ -135,8 +136,25 @@ async def layout(user_id: PydanticObjectId, job_id: PydanticObjectId) -> LayoutR
     """Compiles the tailored resume, and the base one for its page count, side by side."""
     tailored = await get_resume(user_id, job_id)
     base = await BaseResume.find_one(BaseResume.userId == user_id)
+    contacts, keywords = await _expected_text(user_id, tailored)
     if base is None:
         pages = page_texts(await to_pdf(tailored.tex))
-        return analyse(pages, None)
+        return analyse(pages, None, contacts, keywords)
     tailored_pdf, base_pdf = await asyncio.gather(to_pdf(tailored.tex), to_pdf(base.tex))
-    return analyse(page_texts(tailored_pdf), len(page_texts(base_pdf)))
+    return analyse(page_texts(tailored_pdf), len(page_texts(base_pdf)), contacts, keywords)
+
+
+async def _expected_text(
+    user_id: PydanticObjectId, tailored: TailoredResume
+) -> tuple[list[str], list[str]]:
+    """What the PDF must still say: the contact line a template renders, and each selected
+    keyword by the label the user ticked. Location is left out: a template may print only
+    the city."""
+    user = await get_user_profile(user_id)
+    contacts = [user.name, str(user.email)]
+    if user.profile is not None:
+        contacts += [user.profile.phone] if user.profile.phone else []
+        contacts += [link.value for link in user.profile.links]
+    match = await Match.get(tailored.matchId)
+    labels = {keyword.key: keyword.label for keyword in match.missing} if match else {}
+    return contacts, [labels.get(key, key) for key in tailored.selectedKeys]

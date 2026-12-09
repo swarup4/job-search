@@ -8,6 +8,7 @@ from beanie import Document, PydanticObjectId
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from modules.job import JobRead
+from modules.step import Step
 
 
 class ReviewState(StrEnum):
@@ -75,10 +76,16 @@ class MatchWrite(BaseModel):
     gate: str | None = Field(default=None, max_length=40)
 
 
+class MatchSteps(BaseModel):
+    match: Step = Field(default_factory=Step)
+
+
 class Match(Document):
     userId: PydanticObjectId
     jobId: PydanticObjectId
-    score: int = Field(ge=0, le=100)
+    # Null while the Match step runs: the row is created when it starts. Every reader
+    # treats a null score as not scored yet.
+    score: int | None = Field(default=None, ge=0, le=100)
     present: list[PresentKeyword] = Field(default_factory=list)
     missing: list[MissingKeyword] = Field(default_factory=list)
     risks: list[RiskFlag] = Field(default_factory=list)
@@ -86,7 +93,8 @@ class Match(Document):
     promptVersion: int | None = None
     gate: str | None = None
     review: KeywordReview = Field(default_factory=KeywordReview)
-    scoredAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    steps: MatchSteps = Field(default_factory=MatchSteps)
+    scoredAt: datetime | None = Field(default_factory=lambda: datetime.now(UTC))
 
     class Settings:
         name = "matches"

@@ -1,11 +1,13 @@
 import { matchApplication, platformFor } from "@/features/jobContext";
 import * as api from "@/shared/api";
 import type {
+    AnswerSuggestion,
     CaptureOutcome,
     FillData,
     FrameResult,
     Reply,
     TabContext,
+    PendingQuestion,
     TabRequest,
     UserAnswer,
     WorkerRequest,
@@ -224,7 +226,36 @@ async function fillTab(tabId: number, applicationId: string | null): Promise<Fra
     if (applicationId) await api.recordFill(applicationId, result.filled, answered);
     await badge(tabId, result.filled.length);
 
+    // Not awaited: the popup has its result now, and the panel takes the
+    // suggestions when they arrive, a few seconds to half a minute later.
+    if (result.pending.length > 0) void suggestFor(tabId, result.pending);
+
     return result;
+}
+
+// The AI tier's limit on one request.
+const MAX_SUGGESTED = 30;
+
+/** P15-02 — stored answers for the questions the word match left, sent to the
+ * page's panel. Each is a suggestion there; nothing here touches the form. */
+async function suggestFor(tabId: number, pending: PendingQuestion[]): Promise<void> {
+    const questions = [...new Set(pending.map((question) => question.question))].slice(0, MAX_SUGGESTED);
+    let suggestions: AnswerSuggestion[] = [];
+    let error: string | null = null;
+    try {
+        const replies = await api.suggestAnswers(questions);
+        const byQuestion = new Map(replies.map((reply) => [reply.question, reply]));
+        suggestions = pending.flatMap((question) => {
+            const reply = byQuestion.get(question.question.trim()) ?? byQuestion.get(question.question);
+            return reply?.key && reply.answer
+                ? [{ selector: question.selector, key: reply.key, answer: reply.answer }]
+                : [];
+        });
+    } catch (failure) {
+        error = failure instanceof Error ? failure.message : String(failure);
+        console.error("JobPilot answer suggestions failed", failure);
+    }
+    await broadcast(tabId, { type: "suggest", suggestions, error });
 }
 
 /**

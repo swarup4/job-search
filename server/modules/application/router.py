@@ -25,6 +25,7 @@ from modules.application.models import (
     SubmittedRecord,
     Tracker,
 )
+from modules.step import Step, StepChange
 
 router = APIRouter(tags=["application"])
 
@@ -140,3 +141,15 @@ async def list_applications(
     statuses: list[ApplicationStatus] | None = Query(default=None, alias="status"),
 ) -> list[Application]:
     return await service.list_applications(user_id, statuses)
+
+
+@router.post("/steps/{step}/{job_id}", response_model=Step)
+async def change_application_step(
+    job_id: PydanticObjectId,
+    step: Literal["tailor", "interviewPrep"],
+    change: StepChange,
+    user_id: CurrentUser,
+) -> Step:
+    """Written by the AI tier around tailoring and interview prep. 409 for a change the
+    step's state does not allow."""
+    return await service.change_application_step(user_id, job_id, step, change)

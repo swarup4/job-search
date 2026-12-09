@@ -2,8 +2,12 @@
 
 from mcp_servers.jobpilot_api.client import (
     JobPilotApiError,
+    change_application_step,
+    change_match_step,
+    change_process_step,
     chunk_stats,
     create_job,
+    get_answer_bank,
     get_base_resume,
     get_description,
     get_description_for_job,
@@ -25,6 +29,7 @@ from mcp_servers.jobpilot_api.client import (
     store_resume,
     unscored_jobs,
     update_job,
+    usage_summary,
     write_match,
 )
 
@@ -33,8 +38,12 @@ NAME = "jobpilot_api"
 __all__ = [
     "NAME",
     "JobPilotApiError",
+    "change_application_step",
+    "change_match_step",
+    "change_process_step",
     "chunk_stats",
     "create_job",
+    "get_answer_bank",
     "get_base_resume",
     "get_description",
     "get_description_for_job",
@@ -56,5 +65,6 @@ __all__ = [
     "store_resume",
     "unscored_jobs",
     "update_job",
+    "usage_summary",
     "write_match",
 ]

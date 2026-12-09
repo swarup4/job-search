@@ -124,7 +124,8 @@ class BaseResumeRead(BaseModel):
 
 
 class LayoutReport(BaseModel):
-    """The compiled tailored resume against its base: page count and stranded headings."""
+    """The compiled tailored resume against its base: page count, stranded headings, and
+    whatever the PDF's text lost."""
 
     pages: int
     # The base resume's page count; null when there is no base resume to compare with.
@@ -132,4 +133,8 @@ class LayoutReport(BaseModel):
     overTarget: bool = False
     # "Education (page 1)": a heading that is the last line of its page.
     strandedHeadings: list[str] = Field(default_factory=list)
+    # Name, email, phone or a link, as the profile holds it, not found in the PDF's text.
+    missingContacts: list[str] = Field(default_factory=list)
+    # A keyword the user selected for this resume, by its label, not found in the text.
+    missingKeywords: list[str] = Field(default_factory=list)
     ok: bool = True

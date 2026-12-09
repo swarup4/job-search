@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from beanie import PydanticObjectId
+from pymongo.errors import DuplicateKeyError
 
 from config.errors import Invalid, NotFound
 from modules.job import JobRead, SearchTargets, count_jobs, get_job, list_jobs
@@ -16,6 +17,7 @@ from modules.match.models import (
     UnscoredJobs,
 )
 from modules.preference import get_preference
+from modules.step import Step, StepChange, change_step
 
 
 class MatchNotFound(NotFound):
@@ -55,7 +57,8 @@ async def write_match(user_id: PydanticObjectId, payload: MatchWrite) -> Match:
 
 async def get_match(user_id: PydanticObjectId, job_id: PydanticObjectId) -> Match:
     match = await Match.find_one(Match.userId == user_id, Match.jobId == job_id)
-    if match is None:
+    # A row whose Match step is still running has nothing to read yet.
+    if match is None or match.score is None:
         raise MatchNotFound(job_id)
     return match
 
@@ -81,7 +84,9 @@ async def record_selection(
 
 
 async def pending_counts(user_id: PydanticObjectId) -> PendingCounts:
-    waiting = Match.find(Match.userId == user_id, Match.review.state == ReviewState.PENDING)
+    waiting = Match.find(
+        {"userId": user_id, "score": {"$ne": None}, "review.state": ReviewState.PENDING.value}
+    )
     oldest = await waiting.clone().sort(+Match.scoredAt).first_or_none()
     return PendingCounts(
         keywordSelections=await waiting.count(),
@@ -92,7 +97,10 @@ async def pending_counts(user_id: PydanticObjectId) -> PendingCounts:
 async def unscored(user_id: PydanticObjectId, limit: int, relevant: bool = False) -> UnscoredJobs:
     """`relevant` narrows the jobs to the user's saved search targets. The catalogue
     is shared, so without it a scoring run pays for every posting anyone discovered."""
-    scored = [match.jobId for match in await Match.find(Match.userId == user_id).to_list()]
+    scored = [
+        match.jobId
+        for match in await Match.find({"userId": user_id, "score": {"$ne": None}}).to_list()
+    ]
     targets = None
     if relevant:
         preference = await get_preference(user_id)
@@ -109,7 +117,7 @@ async def unscored(user_id: PydanticObjectId, limit: int, relevant: bool = False
 async def skill_gaps(user_id: PydanticObjectId, limit: int) -> SkillGaps:
     """Every Missing keyword across your scored jobs, counted by key. Gated matches are
     left out: they were never compared, so they have no Missing list to count."""
-    scored = {"userId": user_id, "gate": None}
+    scored = {"userId": user_id, "score": {"$ne": None}, "gate": None}
     rows = await Match.aggregate(
         [
             {"$match": scored},
@@ -148,4 +156,27 @@ async def skill_gaps(user_id: PydanticObjectId, limit: int) -> SkillGaps:
         gaps=[
             SkillGap(key=row["_id"], **{k: v for k, v in row.items() if k != "_id"}) for row in rows
         ],
+    )
+
+
+async def change_match_step(
+    user_id: PydanticObjectId, job_id: PydanticObjectId, change: StepChange
+) -> Step:
+    """Your Match step. Starting it creates your match row with no score, so the step has
+    somewhere to live before the comparison returns."""
+    if change.state == "running":
+        await get_job(job_id)
+        if await Match.find_one(Match.userId == user_id, Match.jobId == job_id) is None:
+            try:
+                await Match(userId=user_id, jobId=job_id, score=None, scoredAt=None).insert()
+            except DuplicateKeyError:
+                # Another start won the race; its row serves this one too.
+                pass
+    return await change_step(
+        Match.get_pymongo_collection(),
+        {"userId": user_id, "jobId": job_id},
+        "steps.match",
+        change,
+        user_id,
+        MatchNotFound(job_id),
     )
