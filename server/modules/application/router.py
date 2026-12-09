@@ -61,7 +61,7 @@ async def tracker(user_id: CurrentUser) -> Tracker:
     return await service.tracker(user_id)
 
 
-BoardColumnKey = Literal["new", "shortlisted", "staged", "applied", "interview"]
+BoardColumnKey = Literal["new", "setAside", "shortlisted", "staged", "applied", "interview"]
 
 
 @router.get("/board", response_model=Board)

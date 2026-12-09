@@ -83,6 +83,12 @@ async def record_selection(
     return match
 
 
+async def gated_job_ids(user_id: PydanticObjectId) -> list[PydanticObjectId]:
+    """The jobs this user's search targets set aside before any comparison."""
+    rows = await Match.find({"userId": user_id, "gate": {"$ne": None}}).to_list()
+    return [row.jobId for row in rows]
+
+
 async def pending_counts(user_id: PydanticObjectId) -> PendingCounts:
     waiting = Match.find(
         {"userId": user_id, "score": {"$ne": None}, "review.state": ReviewState.PENDING.value}

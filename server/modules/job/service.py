@@ -191,6 +191,7 @@ async def get_job_detail(job_id: PydanticObjectId, user_id: PydanticObjectId) ->
                                 "jdText": 1,
                                 "links": 1,
                                 "capturedAt": 1,
+                                "flagged": {"$ifNull": ["$brief.flagged", []]},
                             }
                         }
                     ],

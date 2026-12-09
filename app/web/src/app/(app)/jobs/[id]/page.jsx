@@ -102,6 +102,36 @@ export default function Page() {
     );
 }
 
+/**
+ * Lines of the posting that read as instructions to an AI. They stay in the text, are
+ * never followed, and are listed here so you can see a posting tried it.
+ */
+function FlaggedLines({ lines }) {
+    if (!lines.length) return null;
+    const count = lines.length === 1 ? "a line" : `${lines.length} lines`;
+
+    return (
+        <Panel className="px-5 py-4 text-[13px]">
+            <details>
+                <summary className="flex cursor-pointer list-none items-start gap-2 text-muted-foreground">
+                    <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
+                    <span>
+                        This posting has {count} addressed to an AI. They were not followed.{" "}
+                        <span className="text-foreground underline underline-offset-2">Show</span>
+                    </span>
+                </summary>
+                <ul className="mt-3 flex flex-col gap-2 pl-6">
+                    {lines.map((line) => (
+                        <li key={line} className="border-l-2 border-border pl-3 font-mono text-[12.5px] break-words">
+                            {line}
+                        </li>
+                    ))}
+                </ul>
+            </details>
+        </Panel>
+    );
+}
+
 function JobDetails({ job, description, match, shortlisted, jobId, from, analysis, onShortlisted, onStepsSettled }) {
     const html = useMemo(() => (description?.jdText ? renderMarkdown(description.jdText) : ""), [description]);
     const analyzing = analysis.running && analysis.run?.jobIds.includes(jobId);
@@ -204,6 +234,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
             <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
                 {/* JD body */}
                 <div className="flex flex-col gap-5">
+                    <FlaggedLines lines={description?.flagged ?? []} />
                     <Panel>
                         <PanelHeader>
                             <PanelTitle>Job description</PanelTitle>

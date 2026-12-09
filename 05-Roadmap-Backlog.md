@@ -36,8 +36,7 @@ alongside.
    `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
 3. **Lock it in** (Phase 10). ~~`P10-04` run the live adversarial tests~~ *(done 2026-12-09)*, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
-4. **Features** (Phase 15). ~~`P15-02`~~ and ~~`P15-05`~~ *(done 2026-12-10)*, and what is left of `P15-04` after
-   Phase 17. About a week and a half.
+4. **Features** (Phase 15). ~~`P15-02`~~, ~~`P15-04`~~ and ~~`P15-05`~~ *(done 2026-12-10)*.
 5. **Graph** (Phase 8) — *optional (D8)*. `P8-05` pipeline graph, `P8-09` checkpoints,
    `P8-06` approval interrupts with `P8-08` on screen. About 1.5 weeks, only if Phase 16 goes
    ahead or as a portfolio piece.
@@ -105,7 +104,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; ten more stages planned |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
-| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | 🚧 `P15-02` and `P15-05` done; `P15-04` partly done by Phase 17 |
+| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
@@ -1652,12 +1651,12 @@ once per profile.
 - ⬜ `P14-10` 🟡 *(was `CE-10`)* **Embed each chunk with its role and company in front**, storing and
   showing the bare text. Keep it only if `P10-10` shows related and unrelated scores further apart
 - ✅ `P14-11` *(was `CE-11`)* **Postings guarded.** Zero-width and invisible characters and hidden
-  elements removed. Lines addressed to an AI are kept but recorded as `brief.flagged`; no screen
-  shows them yet (`P15-04`)
+  elements removed. Lines addressed to an AI are kept but recorded as `brief.flagged`, shown on
+  the job details page (`P15-04`)
 - ✅ `P14-12` *(was `CE-12`)* **Gates before the model.** `ai/agents/gates.py` compares location,
   work mode and minimum years against your Search targets once the brief exists. A failing posting
   is stored as a match with score 0, the reason as its one risk, and `gate` set, and is not sent to
-  the compare call. No screen treats a gated match differently yet (`P15-04`)
+  the compare call. The board sets gated matches aside in their own section (`P15-04`)
 - ✅ `P14-13` *(was `CE-13`)* **One candidate block.** Skill inventory and profile digest rendered
   once per profile version into one block, identical byte for byte on every call, and stored
 - ⬜ `P14-14` 🟠 **Measure this phase.** After `P10-11`: model calls per posting at most three,
@@ -1677,7 +1676,8 @@ once per profile.
 ---
 
 ## 16. Phase 15 — Features on the same contract
-⬜ **not started.** The features a new tester needs, each built inside the budgets of Phase 14.
+✅ **done 2026-12-10.** The features a new tester needs, each built inside the budgets of Phase 14.
+`P15-01` and `P15-03` were dropped.
 *Was step 5 of the AI roadmap (doc 12) and step A5 of the launch plan (doc 10). The resume chat
 (`FE-03`) is parked (§23).*
 
@@ -1703,13 +1703,17 @@ once per profile.
   (`ANSWER_VERSION` 1) has a budget test*
 
 **UI**
-- 🟡 `P15-04` 🟠 *(was `FE-05`)* **Show what Phase 14 stores.** A gated match (`match.gate`) should
+- ✅ `P15-04` 🟠 *(was `FE-05`)* **Show what Phase 14 stores.** A gated match (`match.gate`) should
   read as "outside your search targets", not as a 0% match, and be listable apart from scored
   jobs; a posting's lines addressed to an AI (`brief.flagged`) should be visible. Screens to
   agree first. Sits beside `P3-34`. *2026-11-29: the first part is done by `P17-14` — a gated
   match reads "Set aside" with its reason on every card, list and the details page, and no
-  longer counts as waiting on keywords. Still open: listing gated jobs apart from scored ones,
-  and showing `brief.flagged`*
+  longer counts as waiting on keywords. Done 2026-12-10, screens agreed first: the board's New
+  column drops gated jobs into a folded "Set aside (N)" section under the columns, each card
+  with its reason (`setAside` column on `GET /application/board`, `setAside` count in
+  `/status`; a gated job you shortlist anyway stays in its column). The job details page
+  shows a folded notice when the posting has lines addressed to an AI, listing them
+  (`description.flagged` on `GET /job/getJobDetails/{jobId}`). 4 new server tests, 4 web*
 
 **Verification**
 - ✅ `P15-05` 🟠 *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
