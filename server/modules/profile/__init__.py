@@ -15,7 +15,7 @@ from modules.profile.models import (
     UserProfile,
 )
 from modules.profile.router import router
-from modules.profile.service import get_profile, get_resume
+from modules.profile.service import get_profile, get_resume, get_user_profile
 
 NAME = "profile"
 
@@ -35,5 +35,6 @@ __all__ = [
     "UserProfile",
     "get_profile",
     "get_resume",
+    "get_user_profile",
     "router",
 ]

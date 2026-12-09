@@ -36,7 +36,7 @@ alongside.
    `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
 3. **Lock it in** (Phase 10). ~~`P10-04` run the live adversarial tests~~ *(done 2026-12-09)*, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
-4. **Features** (Phase 15). ~~`P15-02`~~ *(done 2026-12-10)*, and what is left of `P15-04` and `P15-05` after
+4. **Features** (Phase 15). ~~`P15-02`~~ and ~~`P15-05`~~ *(done 2026-12-10)*, and what is left of `P15-04` after
    Phase 17. About a week and a half.
 5. **Graph** (Phase 8) — *optional (D8)*. `P8-05` pipeline graph, `P8-09` checkpoints,
    `P8-06` approval interrupts with `P8-08` on screen. About 1.5 weeks, only if Phase 16 goes
@@ -105,7 +105,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; ten more stages planned |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
-| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | 🚧 `P15-04` and `P15-05` partly done by Phase 17; the rest not started |
+| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | 🚧 `P15-02` and `P15-05` done; `P15-04` partly done by Phase 17 |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
@@ -1712,13 +1712,17 @@ once per profile.
   and showing `brief.flagged`*
 
 **Verification**
-- 🟡 `P15-05` 🟠 *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
+- ✅ `P15-05` 🟠 *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
   extracted text holds the contact details and every keyword you selected. Both PDF routes
   exist: `GET /resume/base/pdf` and, for a tailored resume, `GET /resume/pdf/{jobId}`. The text-extraction
   library must be open source (D6). *2026-11-29: the page count is done by `P17-10` —
   `GET /resume/layout/{jobId}` compiles the tailored and base resumes and reads them with pypdf
-  (BSD). Still open: checking that the extracted text holds the contact details and every
-  keyword you selected; it can extend `modules/resume/layout.py`*
+  (BSD). Done 2026-12-10: the same report now carries `missingContacts` (name, email, phone,
+  each link; location left out, since a template may print only the city) and
+  `missingKeywords` (each selected key, by the label you ticked). Contacts ignore spacing and
+  a phone compares digits only; keywords match whole words, with a line-end hyphen tried both
+  kept and dropped. Either list non-empty fails the check, and the preview's warning panel
+  names what was lost. 5 new server tests, one compiling real LaTeX*
 
 **Check:** an answer typed once in the extension is offered for the same question next time.
 
@@ -1790,7 +1794,7 @@ send it, and the record of what happens after you apply. *Planned 2026-11-28 fro
 open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
 
 Already planned elsewhere, so not repeated here: the posting guard (`P14-11`, built), gates on
-location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`),
+location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`, built),
 follow-up drafts (`P4-03`, `P11-05`) and cover letters (`P11-04`). Left
 out after the same review: §23.
 
@@ -1887,8 +1891,8 @@ added to a resume without your approval.
   the target is the base resume's compiled page count: both are compiled side by side and
   read with pypdf (BSD, D6). A heading is stranded when it is the last line of any page but
   the last, footer page numbers skipped. The preview screen shows a warning panel only when
-  the check fails. 6 server tests, one compiling real LaTeX. Does not do `P15-05`'s
-  contact-details and keyword text check*
+  the check fails. 6 server tests, one compiling real LaTeX. The contact-details and keyword text check
+  came later, under `P15-05`*
 - ✅ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
   is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
   offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never
