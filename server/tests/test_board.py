@@ -106,7 +106,7 @@ async def test_counts_cover_every_column(signed_in: AsyncClient) -> None:
     await stage(signed_in, second)
 
     assert await pipeline(signed_in) == {
-        "new": 1, "shortlisted": 1, "staged": 1, "applied": 0, "interview": 0,
+        "new": 1, "setAside": 0, "shortlisted": 1, "staged": 1, "applied": 0, "interview": 0,
     }  # fmt: skip
 
 
@@ -260,9 +260,9 @@ async def test_the_board_is_one_read(signed_in: AsyncClient) -> None:
 
     columns = board["columns"]
     assert {key: column["count"] for key, column in columns.items()} == {
-        "new": 1, "shortlisted": 1, "staged": 1, "applied": 0, "interview": 0,
+        "new": 1, "setAside": 0, "shortlisted": 1, "staged": 1, "applied": 0, "interview": 0,
     }  # fmt: skip
-    assert set(columns) == {"new", "shortlisted", "staged", "applied", "interview"}
+    assert set(columns) == {"new", "setAside", "shortlisted", "staged", "applied", "interview"}
     assert [card["id"] for card in columns["new"]["cards"]] == [new]
     assert columns["new"]["cards"][0]["score"] is None
     card = columns["shortlisted"]["cards"][0]

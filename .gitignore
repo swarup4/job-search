@@ -52,3 +52,7 @@ ai/eval/reports/
 # The labelled set: real postings and a real profile, kept on this machine (P10-02)
 ai/eval/data/
 output/
+
+# Your own resume and profile, kept on this machine only
+server/seed_profile.json
+templates/base_resume.tex

@@ -20,6 +20,8 @@ from modules.account.models import ApiToken
 # be used in place of an access token.
 ACCESS = "access"
 REFRESH = "refresh"
+# Held by the AI tier for one background run, which can outlast the access token.
+RUN = "run"
 
 ALGORITHM = "HS256"
 
@@ -42,6 +44,7 @@ def _secret() -> str:
 SECRET = _secret()
 ACCESS_TTL = timedelta(minutes=int(os.environ.get("JWT_TTL_MINUTES", "60")))
 REFRESH_TTL = timedelta(days=int(os.environ.get("JWT_REFRESH_TTL_DAYS", "30")))
+RUN_TTL = timedelta(hours=int(os.environ.get("JWT_RUN_TTL_HOURS", "8")))
 
 _passwords = PasswordHash.recommended()
 
@@ -72,7 +75,7 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def create_token(account_id: str, kind: str) -> str:
-    ttl = ACCESS_TTL if kind == ACCESS else REFRESH_TTL
+    ttl = {ACCESS: ACCESS_TTL, REFRESH: REFRESH_TTL, RUN: RUN_TTL}[kind]
     payload = {"sub": account_id, "kind": kind, "exp": datetime.now(UTC) + ttl}
     return jwt.encode(payload, SECRET, algorithm=ALGORITHM)
 
@@ -103,9 +106,9 @@ def _bearer(authorization: str | None) -> str:
     return authorization.removeprefix(BEARER).strip()
 
 
-def _session_user(token: str) -> PydanticObjectId:
+def _session_user(token: str, kinds: frozenset[str] = frozenset({ACCESS})) -> PydanticObjectId:
     payload = decode_token(token)
-    if payload["kind"] != ACCESS:
+    if payload["kind"] not in kinds:
         raise Unauthorized("token is invalid or has expired")
     return PydanticObjectId(payload["sub"])
 
@@ -131,19 +134,19 @@ async def verify_token(
     request: Request,
     authorization: Annotated[str | None, Header()] = None,
 ) -> PydanticObjectId:
-    """The id of the caller, from `Authorization: Bearer <token>` — a session JWT, or
-    a personal access token limited to reads."""
+    """The id of the caller, from `Authorization: Bearer <token>` — a session or run
+    JWT, or a personal access token limited to reads."""
     token = _bearer(authorization)
     if token.startswith(API_TOKEN_PREFIX):
         return await _api_token_user(token, request)
-    return _session_user(token)
+    return _session_user(token, frozenset({ACCESS, RUN}))
 
 
 async def verify_session(
     authorization: Annotated[str | None, Header()] = None,
 ) -> PydanticObjectId:
     """Like `verify_token`, but a session JWT only. Guards the token routes, so a
-    leaked personal token cannot mint more or revoke the owner's."""
+    leaked personal or run token cannot mint more or revoke the owner's."""
     token = _bearer(authorization)
     if token.startswith(API_TOKEN_PREFIX):
         raise Forbidden("manage tokens from a signed-in session")

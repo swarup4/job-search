@@ -3,9 +3,10 @@
 import { useCallback, useMemo } from "react";
 import { useSelector } from "react-redux";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Briefcase, CheckCheck, FileCheck2, Send } from "lucide-react";
+import { AlertTriangle, ArrowRight, Briefcase, CheckCheck, ChevronRight, FileCheck2, Send } from "lucide-react";
 import { PageHeader } from "@/layout/PageHeader";
 import { StatCard } from "@/component/StatCard";
+import { JobCard } from "@/component/JobCard";
 import { PipelineColumn } from "@/component/PipelineColumn";
 import { AnalysisProgress, AnalyzeNewJobs, useAnalysis } from "@/component/Analysis";
 import { Panel } from "@/component/ui/panel";
@@ -90,7 +91,49 @@ export default function Page() {
                     })}
                 </div>
             ) : null}
+
+            {ready ? (
+                <SetAsideJobs data={board.columns.setAside} onMore={(shown) => board.loadMore("setAside", shown)} />
+            ) : null}
         </>
+    );
+}
+
+/**
+ * Jobs a gate set aside before any comparison, kept out of the columns so New holds
+ * only what is worth a look. Folded until opened; each card says why it was set aside.
+ */
+function SetAsideJobs({ data, onMore }) {
+    if (!data?.count) return null;
+    const remaining = data.count - data.cards.length;
+
+    return (
+        <details className="group mt-6">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-1 text-[14px] font-medium text-muted-foreground hover:text-foreground">
+                <ChevronRight className="size-[15px] transition-transform group-open:rotate-90" />
+                Set aside
+                <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-secondary px-1.5 text-[11px] font-semibold">
+                    {data.count}
+                </span>
+                <span className="font-normal">outside your search targets, so not compared</span>
+            </summary>
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-5">
+                {data.cards.map((card) => (
+                    <JobCard key={card.id} card={card} />
+                ))}
+            </div>
+            {data.error ? <p className="mt-2 px-1 text-[12px] text-risk-ink">{data.error}</p> : null}
+            {remaining > 0 ? (
+                <button
+                    type="button"
+                    onClick={() => onMore(data.cards.length)}
+                    disabled={data.loadingMore}
+                    className="mt-3 rounded-md border border-dashed border-border px-4 py-2.5 text-[12.5px] text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-wait disabled:opacity-60"
+                >
+                    {data.loadingMore ? "Loading…" : `Show more (${remaining} left)`}
+                </button>
+            ) : null}
+        </details>
     );
 }
 

@@ -153,6 +153,7 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
 
     with track_usage() as usage:
         try:
+            await client.use_run_token()
             while True:
                 job = None if _slot.stopping else await next_job()
                 if job is None:

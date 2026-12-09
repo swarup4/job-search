@@ -21,10 +21,11 @@ class StatusBadges(BaseModel):
 
 
 class StatusPipeline(BaseModel):
-    """The Pipeline's column totals. `new` is every job you have no application for;
-    `applied` folds in `viewed`."""
+    """The Pipeline's column totals. `new` is every job you have no application for and
+    no gate set aside; `applied` folds in `viewed`."""
 
     new: int
+    setAside: int
     shortlisted: int
     staged: int
     applied: int

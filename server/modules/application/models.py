@@ -314,9 +314,11 @@ class ApplicationRead(BaseModel):
 
 class BoardCounts(BaseModel):
     """The Pipeline's column totals for one user. `new` is every job with no application
-    of theirs; `applied` folds in `viewed`, which the board does not show apart."""
+    of theirs that no gate set aside; `setAside` is the rest of those. `applied` folds in
+    `viewed`, which the board does not show apart."""
 
     new: int = 0
+    setAside: int = 0
     shortlisted: int = 0
     staged: int = 0
     applied: int = 0

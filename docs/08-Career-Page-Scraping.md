@@ -21,7 +21,7 @@ comes in only at the last one:
 | **1. Shared ATS** | The jobs live on Workday, Oracle, Greenhouse, Lever, Eightfold… | One adapter per platform, reused across every company on it | none |
 | **2. Company API** | A branded site calling its own endpoint | A small adapter per company, found once via DevTools → Network | none |
 | **3. JSON-LD / HTML** | Detail pages carry a `JobPosting` block, or the list is server-rendered | One plain fetch per page | none |
-| **4. Render + parse** | None of the above | Playwright renders the page, then roadmap `P3-14`'s `parse_description()` | ~1 call per job |
+| **4. Render + parse** | None of the above | Playwright renders the page, then roadmap `P3-09`'s `parse_description()` | ~1 call per job |
 
 **Scraping itself costs nothing.** Every feed below is public and keyless, and Playwright runs
 locally. There is no scraping service, proxy or CAPTCHA solver in this plan.

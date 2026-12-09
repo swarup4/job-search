@@ -37,7 +37,7 @@ from modules.application.models import (
     TrackerRow,
 )
 from modules.job import Job, count_jobs, get_job
-from modules.match import pending_counts
+from modules.match import gated_job_ids, pending_counts
 from modules.step import Step, StepChange, change_step
 
 # Before the user reports a submit. Past these, the row records what was actually sent.
@@ -152,8 +152,10 @@ async def board_counts(user_id: PydanticObjectId) -> BoardCounts:
         [{"$match": {"userId": user_id}}, {"$group": {"_id": "$status", "n": {"$sum": 1}}}]
     ).to_list()
     by_status = {row["_id"]: row["n"] for row in rows}
+    started, gated = await asyncio.gather(_started_job_ids(user_id), gated_job_ids(user_id))
     return BoardCounts(
-        new=await count_jobs(exclude=await _started_job_ids(user_id)),
+        new=await count_jobs(exclude=started + gated),
+        setAside=await Job.find(_pool_query("setAside", started, gated)).count(),
         shortlisted=by_status.get(ApplicationStatus.SHORTLISTED, 0),
         staged=by_status.get(ApplicationStatus.STAGED, 0),
         applied=by_status.get(ApplicationStatus.APPLIED, 0)
@@ -221,11 +223,11 @@ def _card(
 
 
 async def _new_cards(
-    user_id: PydanticObjectId, started: list[PydanticObjectId], skip: int, limit: int
+    user_id: PydanticObjectId, match: dict[str, object], skip: int, limit: int
 ) -> list[BoardCard]:
     rows = await Job.aggregate(
         [
-            {"$match": {"_id": {"$nin": started}, "expiredAt": None}},
+            {"$match": match},
             {"$sort": {"discoveredAt": -1}},
             {"$skip": skip},
             {"$limit": limit},
@@ -264,24 +266,38 @@ async def board_column(
     user_id: PydanticObjectId, column: str, skip: int, limit: int
 ) -> list[BoardCard]:
     """One column's cards after the first `skip` — the Pipeline's "Show more"."""
-    if column == "new":
-        return await _new_cards(user_id, await _started_job_ids(user_id), skip, limit)
+    if column in ("new", "setAside"):
+        started, gated = await asyncio.gather(_started_job_ids(user_id), gated_job_ids(user_id))
+        return await _new_cards(user_id, _pool_query(column, started, gated), skip, limit)
     return await _application_cards(user_id, BOARD_COLUMNS[column], skip, limit)
+
+
+def _pool_query(
+    column: str, started: list[PydanticObjectId], gated: list[PydanticObjectId]
+) -> dict[str, object]:
+    """New and Set aside split the jobs you have not acted on, on whether a gate stopped
+    them. A gated job you shortlisted anyway stays in its application column."""
+    if column == "setAside":
+        acted_on = set(started)
+        return {"_id": {"$in": [job for job in gated if job not in acted_on]}, "expiredAt": None}
+    return {"_id": {"$nin": started + gated}, "expiredAt": None}
 
 
 async def board(user_id: PydanticObjectId, limit: int) -> Board:
     """The first `limit` cards of each column, your match joined in. Each column carries
     its own total so "Show more" knows when to stop."""
-    started = await _started_job_ids(user_id)
-    counts, new, *columns = await asyncio.gather(
+    started, gated = await asyncio.gather(_started_job_ids(user_id), gated_job_ids(user_id))
+    counts, new, set_aside, *columns = await asyncio.gather(
         board_counts(user_id),
-        _new_cards(user_id, started, 0, limit),
+        _new_cards(user_id, _pool_query("new", started, gated), 0, limit),
+        _new_cards(user_id, _pool_query("setAside", started, gated), 0, limit),
         *(_application_cards(user_id, statuses, 0, limit) for statuses in BOARD_COLUMNS.values()),
     )
     totals = counts.model_dump()
     return Board(
         columns={
             "new": BoardColumn(count=counts.new, cards=new),
+            "setAside": BoardColumn(count=counts.setAside, cards=set_aside),
             **{
                 key: BoardColumn(count=totals[key], cards=cards)
                 for key, cards in zip(BOARD_COLUMNS, columns, strict=True)

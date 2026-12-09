@@ -150,7 +150,7 @@ function suggestMessages(): unknown[] {
         .filter((message) => (message as { type: string }).type === "suggest");
 }
 
-describe("answer suggestions after a fill (P15-02)", () => {
+describe("answer suggestions after a fill (P15-01)", () => {
     const WHY = { selector: "#why", question: "Why us?", kind: "textarea" as const, options: [] };
     const NOTICE = { selector: "#join", question: "How soon can you join?", kind: "text" as const, options: [] };
 

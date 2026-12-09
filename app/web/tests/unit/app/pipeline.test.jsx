@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import PipelinePage from "@/app/(app)/page";
@@ -19,6 +20,7 @@ const board = {
         staged: column(),
         applied: column(),
         interview: column(),
+        setAside: column(),
     },
 };
 
@@ -44,6 +46,25 @@ describe("Pipeline board", () => {
         getBoard.mockRejectedValue(new ApiError("Database unavailable", { status: 500 }));
         renderWithStore(<PipelinePage />);
         expect(await screen.findByText("Database unavailable")).toBeInTheDocument();
+    });
+});
+
+describe("Set aside section", () => {
+    it("is hidden when no job was set aside", async () => {
+        renderBoard({});
+        await screen.findByRole("heading", { name: "Platform Engineer" });
+        expect(screen.queryByText(/outside your search targets/)).toBeNull();
+    });
+
+    it("folds the set-aside jobs, with their reasons, below the columns", async () => {
+        const gated = { id: "j9", title: "Cleared Engineer", company: "Globex", location: "Capital City", score: 0, gate: "gate-eligibility", risk: "Needs a security clearance" };
+        getBoard.mockResolvedValue({ columns: { ...board.columns, setAside: column([gated]) } });
+        renderWithStore(<PipelinePage />);
+        const summary = await screen.findByText(/outside your search targets/);
+        expect(screen.getByRole("heading", { name: "Cleared Engineer" })).not.toBeVisible();
+        await userEvent.click(summary);
+        expect(screen.getByRole("heading", { name: "Cleared Engineer" })).toBeVisible();
+        expect(screen.getByText("Needs a security clearance")).toBeVisible();
     });
 });
 
