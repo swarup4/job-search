@@ -34,7 +34,7 @@ alongside.
 2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline; `P10-02` label 20
    of them, near misses included — **next**. Then `P14-14`: judge Phase 14 against it, and
    `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
-3. **Lock it in** (Phase 10). `P10-04` run the live adversarial tests, `P10-10` near misses in
+3. **Lock it in** (Phase 10). ~~`P10-04` run the live adversarial tests~~ *(done 2026-12-09)*, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
 4. **Features** (Phase 15). `P15-01`…`P15-03`, and what is left of `P15-04` and `P15-05` after
    Phase 17. About a week and a half.
@@ -714,7 +714,7 @@ embeddings and threshold changed. The rest of the phase stands as built.
 **Infrastructure**
 - ⛔ `P5-11` *Superseded 2026-11-18 by `P13-04`: the hosted router is gone and generation
   runs on Ollama again. Whether the local model honours `strict: true` on every schema is
-  checked by `P10-04`'s live tests, which have not run yet. As first built:*
+  checked by `P10-04`'s live tests, which pass on `qwen3.5:9b-16k` (2026-12-09). As first built:*
   **Validated against the hosted model, which is now the only one.**
   `Qwen/Qwen3-32B:nscale` on the HF router honours `strict: true` on every pipeline shape —
   checked 2026-09-19 against `Extraction`, `Diff`, `RiskReport` and `PlacementPlan`, the
@@ -1147,11 +1147,13 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   taken yet*
 
 **Guardrails**
-- 🟡 `P10-04` 🟠 *(also was `EV-04`)* No-fabrication test cases. *The keyword-gate and rewrite tests
+- ✅ `P10-04` 🟠 *(also was `EV-04`)* No-fabrication test cases. *The keyword-gate and rewrite tests
   from `P5-13` exist, and one live adversarial test per prompt is written in
   `ai/tests/test_live_llm.py` — seven tests, never run: they need the generation model
   (`pytest -m llm`). Run them, and fix or record what fails. The hostile requirement label test
-  passes with the model faked (`P14-01`)*
+  passes with the model faked (`P14-01`)* *2026-12-09: run on `qwen3.5:9b-16k` (temperature 0,
+  thinking off, 16,384 context): all seven pass in 3 min 37 s, 16–49 s each. Nothing to fix.
+  Run them again after any prompt or model change*
 - ⬜ `P10-05` 🟠 No-auto-submit test cases
 - ✅ `P10-06` The API test suite *(also in §20 — it blocks every phase, not just this one)*.
   *See `CC-04`: the server suite has not run since PR #58* *2026-11-29: done with `CC-04` — the
