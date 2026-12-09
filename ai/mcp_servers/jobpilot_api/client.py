@@ -341,3 +341,8 @@ async def record_usage(
     return await _request(
         "POST", "/llm-usage", json={"runKind": run_kind, "runId": run_id, "calls": calls}
     )
+
+
+async def usage_summary(run_id: str) -> dict[str, Any]:
+    """Totals per step, model and prompt version for one run."""
+    return await _request("GET", "/llm-usage/summary", params={"runId": run_id})

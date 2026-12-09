@@ -1133,10 +1133,14 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   them; the report gives both groups' spread, a sweep from 0.30 to 0.80 and the lowest
   threshold with no wrong hint. Tested with the embedder faked; run on real labels once
   `P10-02` has them*
-- ⬜ `P10-11` 🟠 *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
+- 🟡 `P10-11` 🟠 *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
   profile and save the per-step summary from `GET /api/llm-usage/summary`, with the model names
   and the machine. *Check:* a saved table of tokens, calls, retries and time per step, and the
-  budget table updated with measured numbers
+  budget table updated with measured numbers *2026-12-09: the report is built as
+  `python -m eval.baseline --run … --postings … --out …`. It reads one Analyze run's summary
+  with a read-only personal access token (`JOBPILOT_PAT`) and writes the table, the models and
+  the machine to `ai/eval/reports/`. Tested with the server faked; the 50-posting run is not
+  taken yet*
 
 **Guardrails**
 - 🟡 `P10-04` 🟠 *(also was `EV-04`)* No-fabrication test cases. *The keyword-gate and rewrite tests

@@ -28,6 +28,7 @@ from mcp_servers.jobpilot_api.client import (
     store_resume,
     unscored_jobs,
     update_job,
+    usage_summary,
     write_match,
 )
 
@@ -62,5 +63,6 @@ __all__ = [
     "store_resume",
     "unscored_jobs",
     "update_job",
+    "usage_summary",
     "write_match",
 ]
