@@ -5,7 +5,7 @@
 | **Product** | JobPilot — Agentic AI Job Search Platform |
 | **Owner** | Swarup Saha |
 | **Status** | v2.1 — **the one roadmap.** Seventeen phases, application first then agents. Phases 1, 5 and 6 done; everything runs locally on open-source parts (Phase 13); model calls per posting cut from four to two (Phase 14); nothing measured yet |
-| **Updated** | 2026-11-29 — Phase 17 done. Test status brought up to date: the server suite runs whole (`P13-07` half done), CI is green (`CC-05`), and `P15-04` / `P15-05` are partly covered by Phase 17. 2026-11-28 — `P7-01` un-parked as a read-only MCP server for Claude Code, with personal access tokens (`P7-07`…`P7-13`). Phase 17 added: gates before scoring, resume checks before sending, outcomes after applying. 2026-11-19 — doc 10 (Context Engineering Launch Plan) and doc 12 (AI Roadmap) merged in and deleted. Their tasks are Phases 13–16 and new tasks in Phases 1, 7, 8 and 10, each marked *(was `OS-07`)* and so on |
+| **Updated** | 2026-11-29 — Phase 17 done. Test status brought up to date: the server suite runs whole (`P13-06` half done), CI is green (`CC-05`), and `P15-02` / `P15-03` are partly covered by Phase 17. 2026-11-28 — `P7-01` un-parked as a read-only MCP server for Claude Code, with personal access tokens (`P7-07`…`P7-13`). Phase 17 added: gates before scoring, resume checks before sending, outcomes after applying. 2026-11-19 — doc 10 (Context Engineering Launch Plan) and doc 12 (AI Roadmap) merged in and deleted. Their tasks are Phases 13–16 and new tasks in Phases 1, 7, 8 and 10, each marked *(was `OS-07`)* and so on |
 | **Also** | [docs/08](docs/08-Career-Page-Scraping.md) is the company registry behind Phase 12 — reference data, not a plan |
 
 ---
@@ -17,7 +17,7 @@ product a person can use by hand. Phase 5 adds the first LLM, called straight fr
 6–11 turn that into the agentic system: retrieval, tools, agents, the extension, and the evals that
 prove it behaves. Phase 12 pulls postings from career pages. Phases 13–16 came later: run on a
 local open-source stack, fit every model call into a budget, add the features a new tester needs,
-then move to a server for invited users. Phase 17 fills in what surrounds the match: filters before
+then make it ready for a few people to run on their own machines. Phase 17 fills in what surrounds the match: filters before
 it, resume checks after it, and outcomes once you have applied.
 
 The order is deliberate. An agent writing into a half-built app cannot be judged, and a broken
@@ -29,18 +29,18 @@ anything starts reasoning. **Phase numbers are not the order of work** — see t
 What is open, in the order to do it. Everything else open sits in its phase and can be picked up
 alongside.
 
-1. **Finish the local stack** (Phase 13). `P13-07` is done. `P13-06` (a `LICENSE`). `P13-05`'s
+1. **Finish the local stack** (Phase 13). `P13-06` is done. `P13-05`'s
    measurement waits on step 2: its tool is built (`P10-10`), its labels are not.
 2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline; `P10-02` label 20
    of them, near misses included — **next**. Then `P14-14`: judge Phase 14 against it, and
    `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
 3. **Lock it in** (Phase 10). ~~`P10-04` run the live adversarial tests~~ *(done 2026-12-09)*, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
-4. **Features** (Phase 15). ~~`P15-02`~~, ~~`P15-04`~~ and ~~`P15-05`~~ *(done 2026-12-10)*.
+4. **Features** (Phase 15). ~~`P15-01`~~, ~~`P15-02`~~ and ~~`P15-03`~~ *(done 2026-12-10)*.
 5. **Graph** (Phase 8) — *optional (D8)*. `P8-05` pipeline graph, `P8-09` checkpoints,
-   `P8-06` approval interrupts with `P8-08` on screen. About 1.5 weeks, only if Phase 16 goes
-   ahead or as a portfolio piece.
-6. **Server for invited users** (Phase 16), about 2–3 weeks.
+   `P8-06` approval interrupts with `P8-08` on screen. About 1.5 weeks, only as a portfolio
+   piece.
+6. **A few local users** (Phase 16), a few days.
 
 **Alongside** (Phase 7), the MCP server for Claude Code: token first (`P7-10`, `P7-11`), then the
 server and its tools (`P7-07`, `P7-01`, `P7-08`), then `P7-09`, `P7-12`, `P7-13`. *All built 2026-11-28, and `P7-02` with them.*
@@ -50,16 +50,18 @@ first, then the AI tier writing them (`P18-12`…`P18-14`), then the screens (`P
 `P18-01`…`P18-04` are built and waiting to be committed.
 
 **Alongside** (Phase 17), task by task: the gates (`P17-01`…`P17-05`) first, since they need no
-new screen to pay off; then outcomes and Insights; then the resume checks once `P15-05` lands.
+new screen to pay off; then outcomes and Insights; then the resume checks once `P15-03` lands.
 
 Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if taken.
 
 ### Decisions that shape the AI work
 
-- **D1 Local first, then a server.** Run and test on one machine; Phase 16 moves it to a server.
-- **D2 The privacy promise stands as it is for now.** No policy work is planned before invited
-  users.
-- **D3 India, invited users only.** No public signup, no billing, no public Chrome Web Store
+- **D1 Local only** (changed 2026-12-10). The app runs on the user's own machine; there is no
+  server.
+- **D2 The privacy promise stands as it is for now.** Each person's data stays on their own
+  machine, so no policy work is planned.
+- **D3 At most five people** (changed 2026-12-10), each running their own copy locally and
+  creating their own account through signup. No invites, no billing, no public Chrome Web Store
   listing.
 - **D4 LangGraph stays, kept small.** A fixed pipeline graph with two approval interrupts
   (Phase 8), built to a context budget: adding it must not make any model call larger.
@@ -71,7 +73,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
   works.
 - **D8 Phase 8 is optional** (2026-11-29). The app works end to end without a graph, and the
   reference framework (`ai-job-search`) shows the value is in features, not orchestration.
-  Taken up only for Phase 16's restart-safe runs or as a portfolio piece.
+  Taken up only as a portfolio piece.
 
 ### Open decisions
 
@@ -79,11 +81,12 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
    D6 accepts, honour a strict JSON schema, and fit the machine's memory. Every score and baseline
    is tied to it, so settle it before `P10-11`.~~ *Settled 2026-12-02: `qwen3.5:9b` stays. The
    `P10-11` baseline is taken on it.*
-2. **MongoDB's licence.** The Community Server is SSPL — source-available, not OSI-approved.
-   Staying on it is the practical choice; a strict reading of D6 means moving to PostgreSQL, a
-   rewrite. Recorded by `P13-06`.
-3. **A `LICENSE` file** for the repository (`P13-06`).
-4. **Personal data in the repository** (`P16-12`): before Phase 16, or now?
+2. ~~**MongoDB's licence.**~~ *Settled 2026-12-10: not a concern. The app has one user, so
+   SSPL's terms never apply; MongoDB stays.*
+3. ~~**A `LICENSE` file** for the repository.~~ *Dropped 2026-12-10 with its task: the app has
+   one user and is not distributed.*
+4. ~~**Personal data in the repository** (`P16-01`): before Phase 16, or now?~~ *Settled
+   2026-12-10: now. The repository is public and the other users clone it.*
 5. ~~**Whether the `latex` MCP server (`P7-02`) is still wanted.**~~ *Settled 2026-11-28: yes,
    for Claude Code, as four tools on `jobpilot` rather than a server of its own. The graph
    (Phase 8) still calls the server's render and compile directly.*
@@ -105,7 +108,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
-| [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
+| [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | ⬜ not started |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
@@ -121,7 +124,7 @@ not, which is the usual state here.
 | ⚪ | Optional — built only if its condition is met (see the phase) |
 
 **Priority** (2026-11-29) is the colour *after* an open task's id; the mark *before* it is
-its status. `🟡 P15-05 🟠` is a partly built task of high priority.
+its status. `🟡 P15-03 🟠` is a partly built task of high priority.
 
 | Priority | Meaning |
 |---|---|
@@ -204,7 +207,7 @@ tester; built in PR #58*
   at version 1 and collided
 - 🟡 `P1-21` 🟡 *(was `MA-03`)* Two-account tests: both score and tailor the same job, and neither
   sees the other's match, resume, chunks or inventory. *`server/tests/test_multi_account.py`,
-  written, not run — `P13-07`*
+  written, not run — `P13-06`*
 - ✅ `P1-22` *(was `MA-04`)* The skill-inventory build lock is per profile, not one for every user
 
 ---
@@ -300,7 +303,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
 - ⬜ `P3-06` ⚪ Naukri and company career-page sources. *Career pages are [Phase 12](#13-phase-12--career-page-scraping)
   now; this task is Naukri only*
 - ⬜ `P3-07` 🟡 Scheduled daily run *(needs Redis + Celery, below)*
-- ✅ `P3-13` **`job_description` module**, renamed from `capture` on 2026-09-19. The
+- ✅ `P3-08` **`job_description` module**, renamed from `capture` on 2026-09-19. The
   `job_descriptions` collection holds the page as markdown (`jdText`), the HTML the job page
   renders (`htmlString`) and the `embedding` behind search, plus `url`, `pageTitle`, `region`,
   `links`, `textLength`, `contentHash`, `status` and a nullable `jobId`. `POST`/`GET
@@ -308,12 +311,12 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   Dedup copies `P3-04` — sha256 over url + text, unique per `(userId, contentHash)` — and a
   repeat returns `duplicate: true` rather than 409, because recapturing an unchanged page is
   not an error
-- ✅ `P3-14` **Parse a capture into a `Job`.** `ai/agents/parsing.py` reads the stored markdown,
+- ✅ `P3-09` **Parse a capture into a `Job`.** `ai/agents/parsing.py` reads the stored markdown,
   writes the listing with `source: career_page`, and links the two. The model proposes and the
   page decides: a title or company not present verbatim refuses the parse, a technology the page
   never names is dropped from `requirements`, an unfindable requisition id is dropped, and a page
   that is not one posting is marked `discarded` rather than written. 9 tests in `ai/tests/`
-- ✅ `P3-28` **Analyze.** `ai/agents/analysis.py` runs three isolated steps per job (HTML
+- ✅ `P3-10` **Analyze.** `ai/agents/analysis.py` runs three isolated steps per job (HTML
   conversion was dropped on 2026-09-26 — the job page renders the stored markdown itself).
   *Reshaped 2026-11-16 by Phase 14: the posting is cleaned and guarded first (`P14-04`,
   `P14-11`), read once into a brief that carries the four details (`P14-03`), checked against
@@ -327,8 +330,8 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   tier: chosen `jobIds` or the `newest` N jobs you have no match for (`GET /match/unscored`),
   max 50, one run at a time; the dashboard polls its status only while a run it started is
   going, never on page load. `JobUpdate` gained the four detail fields. Nothing is paid for
-  twice — see `P3-30`. ~1 min and ~$0.001 per job. 15 tests
-- ✅ `P3-31` **Country and cities from `location`, no LLM.** `modules/job/location.py`, run by
+  twice — see `P3-25`. ~1 min and ~$0.001 per job. 15 tests
+- ✅ `P3-11` **Country and cities from `location`, no LLM.** `modules/job/location.py`, run by
   `create_job` — on the server rather than the AI tier as first planned, so every writer
   (discovery, capture parse, manual create) gets it and the backfill needs no token. Countries
   are the full ISO 3166 list via `pycountry` — names, official and common names, and codes as a
@@ -342,7 +345,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   `server/backfill_job_locations.py`, dry-run by default: 416 India, 2 United States, 1 empty
   location. 39 tests in `server/tests/test_location.py` built from the real spellings, 2 in
   `ai/tests/`
-- ✅ `P3-32` **Tech stack once per posting.** Analysis gained a `techStack` step: the same
+- ✅ `P3-12` **Tech stack once per posting.** Analysis gained a `techStack` step: the same
   verbatim-checked extraction the match uses, now tagging each item `tech` / `qualification` /
   `practice`, with the `tech` ones written to `jobs.techStack`. The match is handed that
   extraction, so a run still pays for it once. `null` means not read yet and `[]` means the
@@ -354,28 +357,28 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   `server/migrate_drop_description_requirements.py`, dry-run by default. 4 new tests in
   `ai/tests/`. *Corrected: this does not save a call for a second account — its match still
   extracts, because it needs each requirement's evidence, not only the tech labels*
-- 🟡 `P3-33` 🟡 **Experience as numbers.** `experienceMin` / `experienceMax` parsed from the verbatim
+- 🟡 `P3-13` 🟡 **Experience as numbers.** `experienceMin` / `experienceMax` parsed from the verbatim
   `experienceBand` ("11-15 years" → 11 / 15, "5+ years" → 5 / null), no LLM — so the saved
   `minExperience` preference can filter on it. *2026-11-16: `modules/job/experience.py`, written
   whenever the band is; `server/backfill_job_experience.py`, dry-run by default. 30 parser
   tests pass. The two tests that write a job were not run (no MongoDB); they run with the
-  server suite in `P13-07`. The scoring gate reads the numbers (`P14-12`); Search does not
-  filter on them yet — that is `P3-34`*
-- ✅ `P3-35` **Analysis progress over SSE, not polling.** `GET /api/runs/analysis/events` on the
+  server suite in `P13-06`. The scoring gate reads the numbers (`P14-12`); Search does not
+  filter on them yet — that is `P3-26`*
+- ✅ `P3-14` **Analysis progress over SSE, not polling.** `GET /api/runs/analysis/events` on the
   AI tier streams `job_started`, `step_started`, `step`, `job_done` and `run_done` as they
   happen, replays the run's earlier events to a late stream, resumes from `Last-Event-ID`, and
   sends a keep-alive comment every 15s. The dashboard reads it with `fetch`, not `EventSource`,
   so the bearer token stays in a header rather than the URL. A single-job Analyze toasts every
   step — blue **info** as it starts (the info tone gained its own blue tokens), green or red as
-  it ends, then the score; a batch toasts each job. Discovery moved to the same stream in `P3-38`.
+  it ends, then the score; a batch toasts each job. Discovery moved to the same stream in `P3-17`.
   3 stream tests in `ai/tests/test_analysis.py`
-- ✅ `P3-36` **A well-matched job scored 0.** The diff asked for one verbatim quote per
+- ✅ `P3-15` **A well-matched job scored 0.** The diff asked for one verbatim quote per
   requirement; the model stitched fragments of several lines together with its own
   `Project:` / `Skills:` labels, the stitched string was nowhere in the profile, and every
   true "present" fell back to Missing. `Verdict.evidence` is now a list of single-line quotes
   and any one verifying is enough. Checked on the real Visa JD: 0 of 14 present → 13 of 14.
   *Still open: the check proves a quote is real, not that it supports the claim*
-- ✅ `P3-37` **One API to score every unscored job, on its own model.** `POST /api/runs/scoring/start` on
+- ✅ `P3-16` **One API to score every unscored job, on its own model.** `POST /api/runs/scoring/start` on
   the AI tier (`ai/api/scoring.py`): a background run, one job at a time, paging `GET
   /match/unscored` until nothing is left — jobs discovered mid-run included, jobs you already
   have a match for never touched, so keyword selections survive. A job that fails is tried
@@ -394,7 +397,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   `MATCH_` / `BRIEF_` / `INVENTORY_` overrides stay, all pointing at Ollama. A run scores only
   postings relevant to your saved roles and locations, capped by `SCORING_MAX_JOBS` (default
   50), and reports `remaining` (`P14-07`)*
-- ✅ `P3-38` **Every background run in one place, and none polls.** Discovery, analysis and
+- ✅ `P3-17` **Every background run in one place, and none polls.** Discovery, analysis and
   scoring each have two endpoints under `/api/runs/{discovery|analysis|scoring}` on the AI
   tier — `POST /start` (answering your run instead, while it is going; another account gets
   409) and `GET /events`. There is no status endpoint: the stream replays from
@@ -407,7 +410,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   results, resume from the last event, join on page load — with `useAnalysis`, `useScoringRun` and the
   discovery context left holding only their own toasts; `usePolledRun` and seven
   kind-specific service calls are gone. 2 new tests in `ai/tests/test_api_discovery.py`
-- ✅ `P3-41` **Enrich: read every posting into its fields, without a match.** Scrape, then
+- ✅ `P3-18` **Enrich: read every posting into its fields, without a match.** Scrape, then
   Enrich, then Search: a scraped job had no tech stack, work mode or experience until someone
   Analyzed it, so Search could not filter on them. `POST /api/runs/enrichment/start`, `/stop`
   and `/events` on the AI tier run `analysis.enrich` — the brief, then the techStack and
@@ -429,10 +432,10 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   `server/tests/test_unenriched.py`.*
 
 **UI**
-- ✅ `P3-40` **Capture reads the page into a job straight away.** The extension's Capture stores
+- ✅ `P3-19` **Capture reads the page into a job straight away.** The extension's Capture stores
   the page (`POST /job-description`, as before — so a failed model call loses nothing and a
   repeat capture is caught before anything is paid for), then calls the AI tier's new `POST
-  /api/capture/{descriptionId}`, which runs the `P3-14` parser: one model call for title,
+  /api/capture/{descriptionId}`, which runs the `P3-09` parser: one model call for title,
   company, location, the tech stack and now **experience and salary**, every value checked
   against the page — the details through the same `verify_details` Analyze uses. The popup
   waits and shows `Saved: <title> at <company> — N technologies`, or why the page is not a
@@ -444,10 +447,10 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   *2026-11-16: the parse call now returns the brief as well (`P14-03`, `PARSE_VERSION` 2), so a
   captured page costs one model call before the compare. Whether the larger schema lowers
   parse accuracy is unmeasured*
-- ✅ `P3-08` Job Search screen built (multi-field search + facets)
-- ✅ `P3-09` Shortlist / Match Review screen built
-- ✅ `P3-10` Job Details screen built
-- ✅ `P3-11` Wire all three screens off `search.json` and onto the API. *Job details, Shortlist
+- ✅ `P3-20` Job Search screen built (multi-field search + facets)
+- ✅ `P3-21` Shortlist / Match Review screen built
+- ✅ `P3-22` Job Details screen built
+- ✅ `P3-23` Wire all three screens off `search.json` and onto the API. *Job details, Shortlist
   and Search all read the API as of 2026-09-27.* **Search** is `POST /api/job/search` with a JSON
   body: `keywords` (a list — the description must mention every one), `company`, `location` and
   `title` (case-insensitive contains, via one `like()` helper) and `postedWithin` — plain Mongo
@@ -460,11 +463,11 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   skill, job type, work mode, source and minimum match. The designed screen was kept at
   `/design/search` for comparison until the live page matched, then deleted on 2026-09-27.
   12 tests in `server/tests/test_search.py`
-- ✅ `P3-29` Analyze on the Pipeline: an **Analyze N new jobs** button (10 per click) with
+- ✅ `P3-24` Analyze on the Pipeline: an **Analyze N new jobs** button (10 per click) with
   progress. The board reloads when a run ends so the scores appear. It follows the run
-  through `useRun`, like discovery and scoring (`P3-38`). *The per-card Analyze / Re-analyze / Retry actions went in
-  `P3-30`, and a score no longer moves a job to Reviewed — only shortlisting does (`P4-13`)*
-- ✅ `P3-30` Pipeline cards cleaned up (2026-09-26): no match ring until a job is scored — a 0
+  through `useRun`, like discovery and scoring (`P3-17`). *The per-card Analyze / Re-analyze / Retry actions went in
+  `P3-25`, and a score no longer moves a job to Reviewed — only shortlisting does (`P4-13`)*
+- ✅ `P3-25` Pipeline cards cleaned up (2026-09-26): no match ring until a job is scored — a 0
   meant "not started" and read as a bad match — and the per-card Analyze action removed.
   Analysis is always a click: **Analyze this job** on the job page, shown only while the job has
   no match (Re-analyze removed), or the header's **Analyze N new jobs** batch. *Opening a job
@@ -472,23 +475,23 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   twice: a run skips a job you already have a match for, keeps a JD's existing embedding (the
   description read gained `hasEmbedding`), and skips the details LLM call when all four fields
   are known
-- 🟡 `P3-34` 🟡 Show and filter the `P3-31`…`P3-33` fields: tech stack chips and the country on
+- 🟡 `P3-26` 🟡 Show and filter the `P3-11`…`P3-13` fields: tech stack chips and the country on
   Job details; country and tech-stack filters on Search, beside its existing `keywords`.
-  *Job details shows the tech stack chips (the `P3-32` panel). 2026-12-02: Search filters on
+  *Job details shows the tech stack chips (the `P3-12` panel). 2026-12-02: Search filters on
   tech stack (every one must be a whole entry of the job's stack, ignoring case, with
   suggestions from `GET /api/job/technologies`) and work mode, and its header carries the
-  `P3-41` Enrich button. The country on Job details and the country and experience filters
-  are open. `P15-04` sits beside this: a gated match
+  `P3-18` Enrich button. The country on Job details and the country and experience filters
+  are open. `P15-02` sits beside this: a gated match
   (`match.gate`) and a posting's lines addressed to an AI (`brief.flagged`) are stored and
   shown nowhere*
 
 **Infrastructure**
-- ⬜ `P3-12` ⚪ Redis + Celery for scheduling
+- ⬜ `P3-27` ⚪ Redis + Celery for scheduling
 
 **Sequence that matters:** one source working end to end beats four half-built connectors. The
 Indeed connector plus content-hash dedup is the smallest thing that makes the three screens real.
 
-**Capture is the cheapest first source.** `P3-13` needs no connector, no API key and no
+**Capture is the cheapest first source.** `P3-08` needs no connector, no API key and no
 scheduler — the user is already on the career page, and the browser is already authenticated to
 it. It also sidesteps the `FR-1.4` robots.txt question entirely, because a human opening a page
 they were invited to apply through is not a crawler. What it does *not* do is scale: it is one
@@ -975,9 +978,7 @@ with 401.
 ## 9. Phase 8 — Agents & orchestration
 ⚪ **optional (D8, 2026-11-29); not started.** Nothing in the product needs it: runs already stream
 over SSE, and the keyword approval is enforced by the server, which refuses a resume built on
-keywords you did not tick. Build it only if Phase 16 goes ahead (restart-safe runs, `P8-09`,
-which a plain run record in MongoDB could also give), or as a deliberate LangGraph portfolio
-piece, in which case `P8-05` and `P8-09` are the useful core. Phases 3 and 5 do discovery and matching as plain endpoints. This phase turns
+keywords you did not tick. Build it only as a deliberate LangGraph portfolio piece, in which case `P8-05` and `P8-09` are the useful core. Phases 3 and 5 do discovery and matching as plain endpoints. This phase turns
 them into a graph that can pause for a human. *Narrowed by decision D4: the pipeline is a
 fixed sequence, so it becomes a LangGraph graph with fixed edges and unchanged prompts, not
 agents under a model-driven supervisor. State holds ids and structured results, never a
@@ -1003,7 +1004,7 @@ message list.*
   depend on the graph
 - 🟡 `P8-07` ⚪ *(was doc 10's `AG-04`)* Retry and error handling per agent step, each within the
   node's token budget. *Each model call already has a retry budget (`P14-05`) and a job that
-  fails is tried once per run (`P3-37`); per-node handling comes with `P8-05`*
+  fails is tried once per run (`P3-16`); per-node handling comes with `P8-05`*
 - ⬜ `P8-09` ⚪ *(was `AG-02`)* **Checkpoints that survive a restart**, replacing the in-memory run
   slots. Written through the API server, like every other write: the AI tier holds no database
   address, and a guardrail test fails if it opens a connection. So this is a small checkpointer
@@ -1028,7 +1029,7 @@ Both remaining tasks need an LLM, so they wait on Phases 6–8.
 - ✅ `P9-01` Scaffold (Manifest V3, content script, background worker, popup)
 - ✅ `P9-02` Field detection by label / ARIA / placeholder heuristics
 - 🟡 `P9-03` 🟠 LLM fallback for ambiguous fields — *2026-12-10: for a question a stored answer
-  fits, done by `P15-02` (a suggestion in the panel). A field with no stored answer still comes
+  fits, done by `P15-01` (a suggestion in the panel). A field with no stored answer still comes
   to you*
 - ✅ `P9-04` Highlight every filled field for review, and an **in-page review panel** for the rest —
   docked into the application page, not the popup, because a popup closes the moment you click the
@@ -1044,7 +1045,7 @@ Both remaining tasks need an LLM, so they wait on Phases 6–8.
   form box, `profile.location` is a resume line, and only one of them belongs in each
 
 - ✅ `P9-12` **Capture button.** One button in the popup below "Fill this form": it stores the
-  current career page against your account via `P3-13`, now `POST /job-description`. Reuses
+  current career page against your account via `P3-08`, now `POST /job-description`. Reuses
   `ensureInjected()` in `background.ts`, which already falls back to
   `chrome.scripting.executeScript` for any page
   outside the four declared boards — so **no manifest change**. `activeTab` is conferred by the
@@ -1078,7 +1079,7 @@ questions always come to you.
 
 **Three known limits.** Workday and LinkedIn are multi-step wizards, and one pass fills the step on
 screen only — nothing here navigates a form. An answer typed in the panel is saved to the bank
-(`POST /application/saveAnswers`), and since `P15-02` a question the word match misses is matched
+(`POST /application/saveAnswers`), and since `P15-01` a question the word match misses is matched
 to a stored answer by embedding search and the model, shown as a suggestion. And
 `applicant_profile` has **no UI** — it is populated through `/docs` or curl until a Settings screen
 reaches it, which is `P4-10`'s neighbour rather than part of this phase.
@@ -1102,7 +1103,7 @@ them would put "target salary band for search" and "what I told Wells Fargo I ea
 🚧 **the tools are built; nothing is measured yet.** The phase that turns "it seems to work" into
 something measured. Everything above is unprovable until this exists. Its own runner and the
 per-call usage log stand in for Ragas and Langfuse, and a token budget per prompt fails the
-build. The first numbers need `P10-11` and `P10-02`, which wait on `P13-07`. *Absorbs step 1 and
+build. The first numbers need `P10-11` and `P10-02`, which wait on `P13-06`. *Absorbs step 1 and
 most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc 10).*
 
 **Eval**
@@ -1173,7 +1174,7 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   attempt, prompt / cached / completion tokens and time, posted when a run ends to the
   `llm_usage` module and summarised at `GET /api/llm-usage/summary`. `Match.modelName` and the
   prompt versions keep scores from different models apart. *The server half is untested until
-  `P13-07`*
+  `P13-06`*
 
 **Check:** a prompt or model change produces a before-and-after report, and an oversized prompt
 fails the build.
@@ -1203,7 +1204,7 @@ an eleven-part plan kept in docs/08 under its own "Phase 1–11" and its own col
 phase of its own now, numbered 12 so that no existing phase number moves. Every task notes the id
 it had before — *(was `P3-17`)*, and for a task first written in docs/08 also *(08·P3-01)* — so
 commit messages and old notes still trace. Phase 3 keeps capture, analysis, search and the
-shortlist, the other job sources, and the scheduler (`P3-07`, `P3-12`), which every source
+shortlist, the other job sources, and the scheduler (`P3-07`, `P3-27`), which every source
 shares.
 
 **Stages are not phases.** The eleven stages below are steps inside Phase 12, ordered by how many
@@ -1220,7 +1221,7 @@ first, and the LLM only in the last:
 | 1. Known ATS | Hosted on, or embedding, Workday / Greenhouse / Lever / Ashby / SmartRecruiters | One adapter reused across every company on it | `P12-08`, `P12-17` |
 | 2. Company API | A branded site calling its own endpoint | Find it once in DevTools → Network, write a ~50-line adapter | `P12-19` |
 | 3. JSON-LD | Custom site with a `JobPosting` block | One plain fetch per detail page | `P12-21` |
-| 4. Render + parse | None of the above | Playwright, then the `P3-14` parser | `P12-29` |
+| 4. Render + parse | None of the above | Playwright, then the `P3-09` parser | `P12-29` |
 
 **Verified by hand on 2026-09-24; Workday built 2026-09-25.** Accenture's `accenture.com/careers` hands
 off to Workday; a Python search returned real postings with requisition ids (`R00334988`).
@@ -1257,7 +1258,7 @@ unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 | 7 | SAP SuccessFactors | 7 | ⬜ | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | 15 | ⬜ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | ⬜ | `P12-31`…`P12-35` |
-| 10 | Running it | — | 🟡 | `P12-36`…`P12-40`, plus `P3-07` / `P3-12` |
+| 10 | Running it | — | 🟡 | `P12-36`…`P12-40`, plus `P3-07` / `P3-27` |
 | 11 | Free company discovery | new ones | ⬜ | `P12-41`…`P12-47` |
 
 #### Stage 1 — Foundation
@@ -1379,7 +1380,7 @@ jobs; the second took **32s** and found all 101 already stored without fetching 
 on.
 
 - ⬜ `P12-29` ⚪ *(was `P3-24`)* Playwright fallback: render → markdown → `POST /job-description` as `raw` →
-  `parse_description()` from `P3-14`. `ai/sources/render.py` opens the listing page, collects the
+  `parse_description()` from `P3-09`. `ai/sources/render.py` opens the listing page, collects the
   detail links and renders each one; HTML → markdown follows the extension's `features/capture/`
   rules (region pick, furniture stripped, links resolved) so the parser sees the same shape
   either way. Capped at N pages per company per run
@@ -1409,7 +1410,7 @@ only".
 
 #### Stage 10 — Running it
 🟡 **runs by hand.** Turning a set of adapters into something you use every day. The run itself is
-`P12-06`. The daily schedule is Phase 3's `P3-07` on `P3-12` (Redis + Celery), shared with every
+`P12-06`. The daily schedule is Phase 3's `P3-07` on `P3-27` (Redis + Celery), shared with every
 other source.
 
 **API**
@@ -1502,9 +1503,9 @@ only means something on the stack that will be kept. Decisions D6 and D7 (§1).
 
 *Was step 0 of the AI roadmap (doc 12, merged here 2026-11-19), and it replaces step A0 of the
 launch plan (doc 10): `LS-01` Python 3.12 is done, `LS-02` (an Atlas cluster) is overruled by
-D7, `LS-03` is settled by D6 (the model is local), `LS-04` and `LS-05` are `P13-07`, and `LS-06`
-is `P13-08`.* The ids follow the old order; **do them in this order:** `P13-07`, then the
-measuring half of `P13-05`, then `P13-06`.
+D7, `LS-03` is settled by D6 (the model is local), `LS-04` and `LS-05` are `P13-06`, and `LS-06`
+is `P13-07`.* The ids follow the old order; **do them in this order:** `P13-06`, then the
+measuring half of `P13-05`.
 
 **API**
 - ✅ `P13-01` *(was `OS-01`)* **Exact vector search in the server.** `resume_chunk.service.search`
@@ -1514,7 +1515,7 @@ measuring half of `P13-05`, then `P13-06`.
   fast, and needs no new dependency. `_ensure_vector_index` and both its calls, the
   `cosine_from_score` rescaling and the Atlas hostname in `server/.env.example` are gone.
   11 ranking tests pass; 5 through the API (ordering, the per-user filter, chunks with no
-  vector) wait for `P13-07`
+  vector) wait for `P13-06`
 
 **AI tier**
 - ✅ `P13-02` *(was `OS-02`)* **Embeddings from Ollama.** `ai/rag/embeddings.py` calls Ollama's
@@ -1539,9 +1540,7 @@ measuring half of `P13-05`, then `P13-06`.
   overrides 0.53 and on `bge-m3` flags nearly every missing requirement — remove it*
 
 **Setup**
-- ⬜ `P13-06` 🔴 *(was `OS-06`)* **A `LICENSE` file**, once you choose one, and the MongoDB licence
-  decision recorded in the README (open decision 2, §1)
-- ✅ `P13-07` *(was `OS-07`)* **Run the server suite for the first time on this stack.**
+- ✅ `P13-06` *(was `OS-07`)* **Run the server suite for the first time on this stack.**
   `uv run --frozen pytest -q` in `server/`, and fix what fails. Never run so far:
   `test_multi_account.py`, `test_llm_usage.py`, `test_scoring_inputs.py`, the database half of
   `test_experience.py`, and `P13-01`'s 5 API tests. Then the 7 live-model tests in `ai/`
@@ -1559,7 +1558,7 @@ measuring half of `P13-05`, then `P13-06`.
   skill quoted from a line `flag_instructions` marks, and `INVENTORY_VERSION` is 2 so stored
   inventories are rebuilt. Not run on the Hugging Face endpoint: `nscale` no longer serves
   `Qwen/Qwen3-32B` (`:deepinfra` does), and the account needs credits.*
-- ✅ `P13-08` *(was `OS-08`)* **Setup documents brought in line.**
+- ✅ `P13-07` *(was `OS-08`)* **Setup documents brought in line.**
   [doc 11](docs/11-Local-Setup-Windows.md) rewritten for a local MongoDB and Ollama; the README's
   stack, prerequisites, settings and "what leaves your machine" sections corrected
 
@@ -1652,11 +1651,11 @@ once per profile.
   showing the bare text. Keep it only if `P10-10` shows related and unrelated scores further apart
 - ✅ `P14-11` *(was `CE-11`)* **Postings guarded.** Zero-width and invisible characters and hidden
   elements removed. Lines addressed to an AI are kept but recorded as `brief.flagged`, shown on
-  the job details page (`P15-04`)
+  the job details page (`P15-02`)
 - ✅ `P14-12` *(was `CE-12`)* **Gates before the model.** `ai/agents/gates.py` compares location,
   work mode and minimum years against your Search targets once the brief exists. A failing posting
   is stored as a match with score 0, the reason as its one risk, and `gate` set, and is not sent to
-  the compare call. The board sets gated matches aside in their own section (`P15-04`)
+  the compare call. The board sets gated matches aside in their own section (`P15-02`)
 - ✅ `P14-13` *(was `CE-13`)* **One candidate block.** Skill inventory and profile digest rendered
   once per profile version into one block, identical byte for byte on every call, and stored
 - ⬜ `P14-14` 🟠 **Measure this phase.** After `P10-11`: model calls per posting at most three,
@@ -1677,12 +1676,12 @@ once per profile.
 
 ## 16. Phase 15 — Features on the same contract
 ✅ **done 2026-12-10.** The features a new tester needs, each built inside the budgets of Phase 14.
-`P15-01` and `P15-03` were dropped.
+Resume import and learn-from-edits were dropped.
 *Was step 5 of the AI roadmap (doc 12) and step A5 of the launch plan (doc 10). The resume chat
 (`FE-03`) is parked (§23).*
 
 **AI tier**
-- ✅ `P15-02` 🟠 *(was `FE-02`)* **Answer bank that grows.** A write route so an answer typed in the
+- ✅ `P15-01` 🟠 *(was `FE-02`)* **Answer bank that grows.** A write route so an answer typed in the
   extension is saved (`upsert_answer` has none today). For a question the word match misses, an
   embedding search over the bank with its own measured threshold (question against question; the
   near-miss threshold does not carry over), and the model gets only the question and the matches.
@@ -1703,10 +1702,10 @@ once per profile.
   (`ANSWER_VERSION` 1) has a budget test*
 
 **UI**
-- ✅ `P15-04` 🟠 *(was `FE-05`)* **Show what Phase 14 stores.** A gated match (`match.gate`) should
+- ✅ `P15-02` 🟠 *(was `FE-05`)* **Show what Phase 14 stores.** A gated match (`match.gate`) should
   read as "outside your search targets", not as a 0% match, and be listable apart from scored
   jobs; a posting's lines addressed to an AI (`brief.flagged`) should be visible. Screens to
-  agree first. Sits beside `P3-34`. *2026-11-29: the first part is done by `P17-14` — a gated
+  agree first. Sits beside `P3-26`. *2026-11-29: the first part is done by `P17-14` — a gated
   match reads "Set aside" with its reason on every card, list and the details page, and no
   longer counts as waiting on keywords. Done 2026-12-10, screens agreed first: the board's New
   column drops gated jobs into a folded "Set aside (N)" section under the columns, each card
@@ -1716,7 +1715,7 @@ once per profile.
   (`description.flagged` on `GET /job/getJobDetails/{jobId}`). 4 new server tests, 4 web*
 
 **Verification**
-- ✅ `P15-05` 🟠 *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
+- ✅ `P15-03` 🟠 *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
   extracted text holds the contact details and every keyword you selected. Both PDF routes
   exist: `GET /resume/base/pdf` and, for a tailored resume, `GET /resume/pdf/{jobId}`. The text-extraction
   library must be open source (D6). *2026-11-29: the page count is done by `P17-10` —
@@ -1732,61 +1731,30 @@ once per profile.
 
 ---
 
-## 17. Phase 16 — Server for invited users
-⬜ **not started.** Move from one machine to a server for a small, invited group in India (D1,
-D3): no public signup, no billing, no public Chrome Web Store listing. *Was Stage B of the launch
-plan (doc 10). Starts after Phases 13–15; size the server from the times `P10-11` records — a
-local model needs enough memory, ideally a GPU.*
+## 17. Phase 16 — A few local users
+⬜ **not started.** Make the app ready for up to five people, each running it on their
+own machine (D1, D3). No server, so no rate limits, HTTPS or deployment. *Was Stage B of the launch plan (doc 10),
+which moved to a server; replanned 2026-12-10. Each machine needs enough memory for the local
+model, ideally a GPU — size it from the times `P10-11` records.*
 
-**Access**
-- ⬜ `P16-01` ⚪ *(was `SV-01`)* Invite-only signup: an invite code or an email allow-list checked
-  in `account.service.sign_up`. Today anyone who can reach the server can sign up
-- ✅ `P16-02` *(was `SV-02`)* Refuse to start when `JWT_SECRET` is missing; remove the hard-coded
-  fallback in `server/modules/account/security.py`. *Found done 2026-11-29: `security._secret()`
-  stops the server when `JWT_SECRET` is missing or under 32 bytes, and no fallback is left*
-- ⬜ `P16-03` ⚪ *(was `SV-03`)* Rate-limit login. Password reset can be an admin action for this
-  group. Old refresh tokens stay valid after a refresh today
-- ⬜ `P16-04` ⚪ *(was `SV-04`)* An admin flag on accounts. Career sources, template upload and the
-  error log become admin-only — any account can read and clear the error log today
-- ⬜ `P16-05` ⚪ *(was `SV-05`)* The AI tier gets its own credential for writing shared data (jobs,
-  descriptions, briefs), so no user account can overwrite a brief every other user is scored
-  against
-
-**Runs**
-- ⬜ `P16-06` ⚪ *(was `SV-06`)* One run per user per type, with a global limit on how many run at
-  once — today one module-level slot per run type serves every account, and a second user gets
-  409. Run state comes from the graph checkpoints (`P8-09`), so a restart loses nothing. Add a
-  queue and worker only if the usage log shows the need
-- ⬜ `P16-07` ⚪ *(was `SV-07`)* A run-scoped token from the server, so a run outlives the 60-minute
-  login token
-- ⬜ `P16-08` ⚪ *(was `SV-08`)* Discovery on a schedule for everyone, since the catalogue is shared;
-  the per-user button removed or made admin-only. Shares `P3-07`
-- ⬜ `P16-09` ⚪ *(was `SV-09`)* A daily model budget per user, enforced from the usage log
-
-**Deployment**
-- ⬜ `P16-10` ⚪ *(was `SV-10`)* A Dockerfile each for `server`, `ai` and `app/web`, and a compose
-  file running them on one host behind HTTPS. TeX Live in the server image; MongoDB and Ollama
-  alongside
-- ⬜ `P16-11` ⚪ *(was `SV-11`)* Bind address and CORS origins from the environment; `reload` off.
-  The error log into the database, no tailored `.tex` files written to disk (the text is already
-  stored), template previews into the database or object storage
-- ⬜ `P16-12` 🔴 *(was `SV-12`)* **Personal data out of the repository:** `server/seed_profile.json`,
+- ⬜ `P16-01` 🔴 *(was `SV-12`)* **Personal data out of the repository:** `server/seed_profile.json`,
   `templates/base_resume.tex`, two files under `templates/GPT Template/`, and six template files
   named after a real person. *The Atlas hostname went with `P13-01` and the README's "generation
-  is local" wording is true again since `P13-04`. Open decision 4 (§1) asks whether this belongs
-  before Phase 16, since a community project is read by strangers sooner*
-- ⬜ `P16-13` ⚪ *(was `SV-13`)* The extension built against the server URLs with matching host
-  permissions, handed to invited users directly
-- ⬜ `P16-14` ⚪ *(was `SV-14`)* Database backups, error tracking, and a page showing model cost and
-  time per user per day from the usage log
+  is local" wording is true again since `P13-04`. The repository is public, and the others clone it*
+- ⬜ `P16-02` 🟡 *(was `SV-14`)* A backup command each person can run for their own database.
+  *Error tracking and the per-user cost page dropped 2026-12-10: each person reads the error log
+  in Settings*
+- ⬜ `P16-03` ⚪ *(was `SV-10`)* A compose file that starts `server`, `ai`, `app/web`, MongoDB and
+  Ollama with one command, TeX Live in the server image — only if setting the app up by hand
+  proves hard for the others. No HTTPS: everything is on localhost
+- ⬜ `P16-04` ⚪ *(was `SV-07`)* A run-scoped token from the server, so a run outlives the 60-minute
+  login token
+- ✅ `P16-05` *(was `SV-02`)* Refuse to start when `JWT_SECRET` is missing; remove the hard-coded
+  fallback in `server/modules/account/security.py`. *Found done 2026-11-29: `security._secret()`
+  stops the server when `JWT_SECRET` is missing or under 32 bytes, and no fallback is left*
 
-**Rollout**
-- ⬜ `P16-15` ⚪ *(was `SV-15`)* Invite the first few users. Watch: signup to first tailored resume,
-  reports of wrong "present" verdicts, declined-keyword rate, model time per active user, time per
-  job
-
-**Check:** two invited users can run analysis at the same time on the server, a restart mid-run
-loses nothing, and no fabricated content appears in any tailored resume.
+**Check:** a second person clones the repository, sets the app up on their own machine, and gets
+a tailored resume without any of your data in it.
 
 ---
 
@@ -1798,7 +1766,7 @@ send it, and the record of what happens after you apply. *Planned 2026-11-28 fro
 open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
 
 Already planned elsewhere, so not repeated here: the posting guard (`P14-11`, built), gates on
-location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`, built),
+location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-03`, built),
 follow-up drafts (`P4-03`, `P11-05`) and cover letters (`P11-04`). Left
 out after the same review: §23.
 
@@ -1888,7 +1856,7 @@ added to a resume without your approval.
   cover in other words). Gated matches are left out. 3 tests*
 
 **AI tier — resume and interviews**
-- ✅ `P17-10` **Layout check on the tailored PDF.** Extends `P15-05`: the page count matches the
+- ✅ `P17-10` **Layout check on the tailored PDF.** Extends `P15-03`: the page count matches the
   template's target and no section heading sits alone at the bottom of a page. A failure is shown
   on the preview, not fixed silently. *Built 2026-11-29 as
   `GET /resume/layout/{jobId}` (`modules/resume/layout.py`). No template stores a target, so
@@ -1896,7 +1864,7 @@ added to a resume without your approval.
   read with pypdf (BSD, D6). A heading is stranded when it is the last line of any page but
   the last, footer page numbers skipped. The preview screen shows a warning panel only when
   the check fails. 6 server tests, one compiling real LaTeX. The contact-details and keyword text check
-  came later, under `P15-05`*
+  came later, under `P15-03`*
 - ✅ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
   is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
   offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never
@@ -1930,7 +1898,7 @@ added to a resume without your approval.
   Languages panel inside the personal-details form, saved by its one Save. The dashboard
   builds; not yet clicked through in a browser*
 - ✅ `P17-14` Gated jobs show their gate reason (eligibility, language, deal-breaker). Builds on
-  `P15-04`. Cards show a deadline badge when one is stored. *Built 2026-11-28. Board cards,
+  `P15-02`. Cards show a deadline badge when one is stored. *Built 2026-11-28. Board cards,
   Search, Shortlist and match details now carry `gate` (and the reason, the match's one risk),
   plus the job's `deadlineAt` and `expiredAt`. A gated job shows "Set aside" instead of a 0%
   ring, with the reason, and offers no keyword review; its details page links to Search
@@ -2116,10 +2084,10 @@ fail stays on Unprocessed with its error and a Retry.
   live-model tests collected but not run. The server suite has grown to 169 test functions and
   **has not run as a whole since PR #58**; only its tests that need no database pass. Never run:
   `test_multi_account.py`, `test_llm_usage.py`, `test_scoring_inputs.py`, the database half of
-  `test_experience.py` and the 5 API ranking tests from `P13-01`. Running it is `P13-07`, the
+  `test_experience.py` and the 5 API ranking tests from `P13-01`. Running it is `P13-06`, the
   next task* *2026-11-29: both suites run whole and pass — **283 in `server/tests/`**, every file
   above included, and **401 in `ai/tests/`** with the 7 live-model tests still deselected
-  (`P13-07`)*
+  (`P13-06`)*
 - ✅ `CC-05` *(also was `EV-05`)* CI/CD via GitHub Actions (lint and test on every pull request; push builds dropped 2026-12-07).
   *2026-11-16: `.github/workflows/ci.yml` — AI tier with the budget tests, API server against a
   MongoDB service container, and the extension's type check. Written, never run. The AI job's
@@ -2279,8 +2247,8 @@ These come back together when the chat does; the design is kept here so it is no
 - **A weighted multi-dimension fit score** (technical, experience, culture, career) — four
   model-guessed numbers are harder to defend than one comparison where every "present" is traced to
   a profile line. Considered for Phase 17 on 2026-11-28
-- **Billing, public signup, a public Chrome Web Store listing, Google sign-in, account deletion
-  and export, a privacy policy and terms** — the audience is a small invited group (D2, D3);
+- **Billing, a public Chrome Web Store listing, Google sign-in, account deletion
+  and export, a privacy policy and terms** — at most five people, each on their own machine (D2, D3);
   revisit before any wider release
 
 ### Stretch
