@@ -36,7 +36,7 @@ alongside.
    `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
 3. **Lock it in** (Phase 10). ~~`P10-04` run the live adversarial tests~~ *(done 2026-12-09)*, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
-4. **Features** (Phase 15). `P15-02` and `P15-03`, and what is left of `P15-04` and `P15-05` after
+4. **Features** (Phase 15). ~~`P15-02`~~ *(done 2026-12-10)*, `P15-03`, and what is left of `P15-04` and `P15-05` after
    Phase 17. About a week and a half.
 5. **Graph** (Phase 8) — *optional (D8)*. `P8-05` pipeline graph, `P8-09` checkpoints,
    `P8-06` approval interrupts with `P8-08` on screen. About 1.5 weeks, only if Phase 16 goes
@@ -1028,7 +1028,9 @@ Both remaining tasks need an LLM, so they wait on Phases 6–8.
 **Extension**
 - ✅ `P9-01` Scaffold (Manifest V3, content script, background worker, popup)
 - ✅ `P9-02` Field detection by label / ARIA / placeholder heuristics
-- ⬜ `P9-03` 🟠 LLM fallback for ambiguous fields — **blocked on `ai/`**
+- 🟡 `P9-03` 🟠 LLM fallback for ambiguous fields — *2026-12-10: for a question a stored answer
+  fits, done by `P15-02` (a suggestion in the panel). A field with no stored answer still comes
+  to you*
 - ✅ `P9-04` Highlight every filled field for review, and an **in-page review panel** for the rest —
   docked into the application page, not the popup, because a popup closes the moment you click the
   form and that is exactly when the unanswered questions have to be readable
@@ -1076,11 +1078,9 @@ suggestion. The profile deliberately holds no cover letter, work-authorisation o
 questions always come to you.
 
 **Three known limits.** Workday and LinkedIn are multi-step wizards, and one pass fills the step on
-screen only — nothing here navigates a form. The answer bank is still read-only over HTTP
-(`upsert_answer` exists in `application/service.py` with no route), so a one-off answer typed in the
-popup fills the field and is recorded on the application, but is not saved for next time —
-`P15-02` saves it and adds an embedding search over the bank, which is also how `P9-03` will pick
-a stored answer without inventing one. And
+screen only — nothing here navigates a form. An answer typed in the panel is saved to the bank
+(`POST /application/saveAnswers`), and since `P15-02` a question the word match misses is matched
+to a stored answer by embedding search and the model, shown as a suggestion. And
 `applicant_profile` has **no UI** — it is populated through `/docs` or curl until a Settings screen
 reaches it, which is `P4-10`'s neighbour rather than part of this phase.
 
@@ -1682,12 +1682,25 @@ once per profile.
 (`FE-03`) is parked (§23).*
 
 **AI tier**
-- ⬜ `P15-02` 🟠 *(was `FE-02`)* **Answer bank that grows.** A write route so an answer typed in the
+- ✅ `P15-02` 🟠 *(was `FE-02`)* **Answer bank that grows.** A write route so an answer typed in the
   extension is saved (`upsert_answer` has none today). For a question the word match misses, an
   embedding search over the bank with its own measured threshold (question against question; the
   near-miss threshold does not carry over), and the model gets only the question and the matches.
   It returns the key of a stored answer or "ask the user", never a new fact, and never answers
-  legal or equal-opportunity questions. This is how `P9-03` is built
+  legal or equal-opportunity questions. This is how `P9-03` is built. *2026-12-10: the write route
+  already existed (`POST /application/saveAnswers`, commit `6f31848`). Built the rest:
+  `agents/answers.py` and `POST /api/answers/suggest` on the AI tier. The bank is embedded per call,
+  so the server is unchanged. Work-authorisation, sponsorship and equal-opportunity questions are
+  filtered out in code, on both sides, before any model. Up to 5 stored questions at
+  `ANSWER_MATCH_THRESHOLD` 0.45 go to the model with the form's question; it returns one of their
+  keys or null, and any other key is refused. After a fill, the extension's worker asks for the
+  pending questions without holding up the popup; the panel shows "From your answer bank: …" with
+  a Use button that fills only the panel's box, never the form. The threshold is a recall filter:
+  on `bge-m3`, 10 related question pairs scored 0.456–0.839 and 10 unrelated 0.489–0.828
+  ("Expected CTC" against "Current CTC" 0.828), so similarity cannot decide and the model does.
+  Live on `qwen3.5:9b-16k` with an 8-answer bank: 9 of 9 questions right (6 picks, 2 refusals, the
+  visa question kept for you) in about 40 s. Unmeasured beyond those samples; the prompt
+  (`ANSWER_VERSION` 1) has a budget test*
 - ⬜ `P15-03` 🟡 *(was `FE-04`)* **Learn from edits.** A short keyed list of rules per user, updated
   in place when you accept or decline a tailoring suggestion, shown and editable in Settings, and
   capped so it always fits the tailoring prompt. The cap is a new budget row and a new `P10-09`

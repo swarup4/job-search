@@ -49,6 +49,15 @@ EMBED_ATTEMPTS = int(os.environ.get("EMBED_ATTEMPTS", "3"))
 # (docs/12, OS-05 and EV-07).
 NEAR_MISS_THRESHOLD = float(os.environ.get("NEAR_MISS_THRESHOLD", "0.53"))
 
+# How close a form's question must be to a stored one to be shown to the model as a
+# candidate (P15-02). A recall filter, not the decision: read on 2026-12-10 on `bge-m3`
+# over 10 related and 10 unrelated question pairs, related scored 0.515–0.839 and
+# unrelated 0.489–0.828 ("Expected CTC" against "Current CTC" is 0.828), and "What is
+# your current annual compensation?" scored only 0.456 against "Current CTC (in LPA)".
+# No line separates them, so this sits under the lowest related score seen and the
+# model picks among the few that pass, or says to ask. Unmeasured beyond that sample.
+ANSWER_MATCH_THRESHOLD = float(os.environ.get("ANSWER_MATCH_THRESHOLD", "0.45"))
+
 type Vector = list[float]
 
 

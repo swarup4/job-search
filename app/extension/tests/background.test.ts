@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
     createCapture: vi.fn(),
     captureStatus: vi.fn(),
     processCapture: vi.fn(),
+    suggestAnswers: vi.fn(),
 }));
 
 vi.mock("@/shared/api", () => api);
@@ -77,6 +78,7 @@ beforeEach(async () => {
     api.getAnswerBank.mockResolvedValue([]);
     api.getResumePdf.mockResolvedValue({ name: "resume.pdf", base64: "JVBERg==" });
     api.recordFill.mockResolvedValue({});
+    api.suggestAnswers.mockResolvedValue([]);
     vi.resetModules();
     await import("@/background");
 });
@@ -139,6 +141,59 @@ describe("context", () => {
     it("marks a chrome:// page as not fillable", async () => {
         fakeChrome().tabs.get.mockResolvedValue({ id: 5, url: "chrome://extensions" });
         expect(value<{ fillable: boolean }>(await ask({ type: "context", tabId: 5 })).fillable).toBe(false);
+    });
+});
+
+function suggestMessages(): unknown[] {
+    return fakeChrome()
+        .tabs.sendMessage.mock.calls.map(([, message]) => message)
+        .filter((message) => (message as { type: string }).type === "suggest");
+}
+
+describe("answer suggestions after a fill (P15-02)", () => {
+    const WHY = { selector: "#why", question: "Why us?", kind: "textarea" as const, options: [] };
+    const NOTICE = { selector: "#join", question: "How soon can you join?", kind: "text" as const, options: [] };
+
+    it("asks once per question and sends the matched ones to the page by selector", async () => {
+        api.suggestAnswers.mockResolvedValue([
+            { question: "Why us?", key: null, answer: null, reason: "no stored answer fits" },
+            { question: "How soon can you join?", key: "notice_period", answer: "30 days", reason: "same" },
+        ]);
+        framesReply({ 0: { ok: true, value: frame({ pending: [WHY, NOTICE, { ...NOTICE, selector: "#join2" }] }) } });
+
+        await ask({ type: "fillTab", tabId: 3, applicationId: null });
+
+        await vi.waitFor(() => expect(suggestMessages()).toHaveLength(1));
+        expect(api.suggestAnswers).toHaveBeenCalledWith(["Why us?", "How soon can you join?"]);
+        expect(suggestMessages()[0]).toEqual({
+            type: "suggest",
+            suggestions: [
+                { selector: "#join", key: "notice_period", answer: "30 days" },
+                { selector: "#join2", key: "notice_period", answer: "30 days" },
+            ],
+            error: null,
+        });
+    });
+
+    it("does not ask when nothing is pending", async () => {
+        framesReply({ 0: { ok: true, value: frame({ filled: [FILLED] }) } });
+        await ask({ type: "fillTab", tabId: 3, applicationId: null });
+        expect(api.suggestAnswers).not.toHaveBeenCalled();
+    });
+
+    it("tells the page why there are none when the AI tier fails", async () => {
+        api.suggestAnswers.mockRejectedValue(new Error("Cannot reach the AI tier"));
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        framesReply({ 0: { ok: true, value: frame({ pending: [WHY] }) } });
+
+        const reply = await ask({ type: "fillTab", tabId: 3, applicationId: null });
+
+        expect(reply.ok).toBe(true);
+        await vi.waitFor(() =>
+            expect(suggestMessages()).toEqual([
+                { type: "suggest", suggestions: [], error: "Cannot reach the AI tier" },
+            ]),
+        );
     });
 });
 

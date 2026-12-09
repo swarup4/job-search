@@ -43,6 +43,40 @@ function button(root: ShadowRoot, text: string): HTMLButtonElement {
     return found;
 }
 
+describe("answer bank suggestions (P15-02)", () => {
+    it("Use copies the stored answer into the panel's box, never into the form", () => {
+        document.body.innerHTML = `<textarea id="why"></textarea>`;
+        renderPanel(
+            result(),
+            handlers({ suggestions: [{ selector: "#why", key: "why_team", answer: "I like the product." }] }),
+        );
+        const root = shadow();
+        expect(root.textContent).toContain("From your answer bank: I like the product.");
+
+        button(root, "Use").click();
+
+        expect(root.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe("I like the product.");
+        expect((document.getElementById("why") as HTMLTextAreaElement).value).toBe("");
+    });
+
+    it("a select is offered only an answer that is one of its options", () => {
+        renderPanel(
+            result(),
+            handlers({ suggestions: [{ selector: "#visa", key: "visa", answer: "Permanent resident" }] }),
+        );
+        expect(shadow().textContent).not.toContain("From your answer bank");
+
+        renderPanel(result(), handlers({ suggestions: [{ selector: "#visa", key: "visa", answer: "Citizen" }] }));
+        button(shadow(), "Use").click();
+        expect(shadow().querySelector("select")?.value).toBe("Citizen");
+    });
+
+    it("says why there are no suggestions when they could not be fetched", () => {
+        renderPanel(result(), handlers({ suggestionError: "Cannot reach the AI tier" }));
+        expect(shadow().textContent).toContain("Answer bank suggestions are unavailable: Cannot reach the AI tier");
+    });
+});
+
 describe("renderPanel", () => {
     it("renders into a shadow root on documentElement and docks the page", () => {
         renderPanel(result(), handlers());

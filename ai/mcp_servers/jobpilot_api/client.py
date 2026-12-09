@@ -193,6 +193,10 @@ async def set_description_status(description_id: str, status: str) -> dict[str, 
     )
 
 
+async def get_answer_bank() -> list[dict[str, Any]]:
+    return await _request("GET", "/application/answer-bank")
+
+
 async def get_preferences() -> dict[str, Any]:
     """The account's saved Search targets — titles, locations, page cap. An account
     that never saved any gets the server's defaults, never a 404."""
