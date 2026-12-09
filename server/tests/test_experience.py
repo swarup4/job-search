@@ -1,4 +1,4 @@
-"""P3-33 — an experience range as numbers, parsed from the posting's own words.
+"""P3-13 — an experience range as numbers, parsed from the posting's own words.
 
 The first group is pure and needs no database. The last two tests check that the
 numbers are written with the band, and those need the MongoDB the rest of the suite

@@ -1,4 +1,4 @@
-"""P3-31 — country and cities from a board's `location`. Every sample is a real
+"""P3-11 — country and cities from a board's `location`. Every sample is a real
 spelling from the stored jobs, which is the point: the parser is only as good as the
 worst text it has been shown."""
 

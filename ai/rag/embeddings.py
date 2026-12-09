@@ -50,7 +50,7 @@ EMBED_ATTEMPTS = int(os.environ.get("EMBED_ATTEMPTS", "3"))
 NEAR_MISS_THRESHOLD = float(os.environ.get("NEAR_MISS_THRESHOLD", "0.53"))
 
 # How close a form's question must be to a stored one to be shown to the model as a
-# candidate (P15-02). A recall filter, not the decision: read on 2026-12-10 on `bge-m3`
+# candidate (P15-01). A recall filter, not the decision: read on 2026-12-10 on `bge-m3`
 # over 10 related and 10 unrelated question pairs, related scored 0.515–0.839 and
 # unrelated 0.489–0.828 ("Expected CTC" against "Current CTC" is 0.828), and "What is
 # your current annual compensation?" scored only 0.456 against "Current CTC (in LPA)".

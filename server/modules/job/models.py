@@ -175,6 +175,8 @@ class JobDescriptionPart(BaseModel):
     jdText: str
     links: list[str] = Field(default_factory=list)
     capturedAt: datetime
+    # Lines of the posting that read as instructions to a model, from its brief.
+    flagged: list[str] = Field(default_factory=list)
 
 
 # The caller's match as the details page reads it. Spelled out here rather than

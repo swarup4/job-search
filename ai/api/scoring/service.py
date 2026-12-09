@@ -86,6 +86,7 @@ async def _execute(run: ScoringRun, token: str, log: EventLog) -> None:
     attempted: set[str] = set()
     with track_usage() as usage:
         try:
+            await client.use_run_token()
             while len(attempted) < MAX_JOBS:
                 batch = [
                     job

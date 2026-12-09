@@ -43,7 +43,7 @@ function button(root: ShadowRoot, text: string): HTMLButtonElement {
     return found;
 }
 
-describe("answer bank suggestions (P15-02)", () => {
+describe("answer bank suggestions (P15-01)", () => {
     it("Use copies the stored answer into the panel's box, never into the form", () => {
         document.body.innerHTML = `<textarea id="why"></textarea>`;
         renderPanel(

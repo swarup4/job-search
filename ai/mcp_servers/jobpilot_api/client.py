@@ -173,6 +173,12 @@ async def store_brief(description_id: str, brief: dict[str, Any]) -> dict[str, A
     return await _request("PUT", f"/job-description/storeBrief/{description_id}", json=brief)
 
 
+async def use_run_token() -> None:
+    """Swap the forwarded JWT for a run token, so a background run outlives the
+    60-minute access token it started with."""
+    set_token((await _request("POST", "/account/run-token"))["token"])
+
+
 async def get_account() -> dict[str, Any]:
     """The signed-in account. Doubles as the check that a forwarded token is real."""
     return await _request("GET", "/account/getAccount")

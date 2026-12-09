@@ -57,6 +57,7 @@ async def test_badges_pipeline_and_jobs_agree(signed_in: AsyncClient) -> None:
     assert body["badges"]["pending"] == 2
     assert body["pipeline"] == {
         "new": 1,
+        "setAside": 0,
         "shortlisted": 1,
         "staged": 1,
         "applied": 0,
