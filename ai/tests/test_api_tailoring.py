@@ -149,7 +149,7 @@ async def test_an_embedding_outage_on_cuts_is_a_bad_gateway(
 
     monkeypatch.setattr(tailoring_api.cuts, "suggest_cuts", down)
 
-    response = await api.post("/j1/cuts", headers=AUTH)
+    response = await api.post("/cuts/j1", headers=AUTH)
 
     assert response.status_code == 502
     assert response.json()["detail"] == "bge-m3 did not answer after 3 attempts"
