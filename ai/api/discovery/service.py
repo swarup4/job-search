@@ -108,6 +108,7 @@ async def _execute(
         log.emit({"type": "company_done", **company.model_dump(), "done": len(run.results)})
 
     try:
+        await client.use_run_token()
         await scrape.run_all(sources, run.filters, on_result=record, limit=run.limit)
         run.status = "done"
     except JobPilotApiError as error:

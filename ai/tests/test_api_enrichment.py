@@ -30,6 +30,9 @@ class FakeClient:
     def set_token(self, token: str) -> None:
         self.token = token
 
+    async def use_run_token(self) -> None:
+        self.token = f"run:{self.token}"
+
     async def get_account(self) -> dict[str, Any]:
         if self.token not in {"good", "other"}:
             raise JobPilotApiError(401, "invalid token")

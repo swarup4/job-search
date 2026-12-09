@@ -13,6 +13,7 @@ from modules.account.models import (
     Login,
     LoginResult,
     Refresh,
+    RunToken,
     SignUp,
 )
 from modules.account.security import CurrentUser, SessionUser
@@ -36,6 +37,12 @@ async def login(payload: Login) -> LoginResult:
 @router.post("/refresh", response_model=LoginResult)
 async def refresh(payload: Refresh) -> LoginResult:
     return await service.refresh(payload)
+
+
+# A session token only, so a run token cannot extend itself.
+@router.post("/run-token", response_model=RunToken, status_code=status.HTTP_201_CREATED)
+async def create_run_token(user_id: SessionUser) -> RunToken:
+    return service.create_run_token(user_id)
 
 
 @router.get("/getAccount", response_model=AccountRead)

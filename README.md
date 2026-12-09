@@ -245,7 +245,7 @@ Values below are the defaults in code; an absent `.env` boots against them.
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017` | any MongoDB |
 | `MONGODB_DB_NAME` | `jobpilot` | |
 | `JWT_SECRET` | — | **required**, at least 32 bytes; the server refuses to start without one. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `JWT_TTL_MINUTES` / `JWT_REFRESH_TTL_DAYS` | 60 / 30 | |
+| `JWT_TTL_MINUTES` / `JWT_REFRESH_TTL_DAYS` / `JWT_RUN_TTL_HOURS` | 60 / 30 / 8 | the run token lets a background run outlive the login token |
 | `HOST` / `PORT` | `127.0.0.1` / `8000` | keep loopback |
 | `PDFLATEX_BIN` / `PDFLATEX_TIMEOUT_SECONDS` | `pdflatex` | |
 | `LOG_LEVEL` | | |

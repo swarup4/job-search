@@ -9,7 +9,14 @@ import jwt
 from beanie import PydanticObjectId
 from httpx import AsyncClient
 
-from modules.account.security import ACCESS, ALGORITHM, REFRESH, SECRET, create_token
+from modules.account.security import (
+    ACCESS,
+    ALGORITHM,
+    REFRESH,
+    RUN_TTL,
+    SECRET,
+    create_token,
+)
 from tests.test_multi_account import sign_up
 
 CREDENTIALS = {"email": "test@example.com", "password": "correct-horse"}
@@ -222,3 +229,60 @@ async def test_an_access_token_for_a_missing_account_is_a_404(client: AsyncClien
         "/account/updateAccount", json={"name": "x"}, headers=_bearer(ghost)
     )
     assert response.status_code == 404
+
+
+# --- run token -----------------------------------------------------------------
+
+
+async def _run_token(client: AsyncClient) -> str:
+    response = await client.post("/account/run-token")
+    assert response.status_code == 201, response.text
+    return response.json()["token"]
+
+
+async def test_a_run_token_acts_as_its_account_and_outlives_the_access_token(
+    signed_in: AsyncClient,
+) -> None:
+    token = await _run_token(signed_in)
+    me = await signed_in.get("/account/getAccount", headers=_bearer(token))
+    assert me.status_code == 200, me.text
+    assert me.json()["email"] == CREDENTIALS["email"]
+
+    expires = datetime.fromtimestamp(jwt.decode(token, SECRET, [ALGORITHM])["exp"], UTC)
+    assert expires - datetime.now(UTC) > RUN_TTL - timedelta(minutes=1)
+
+
+async def test_a_run_token_can_write(signed_in: AsyncClient) -> None:
+    token = await _run_token(signed_in)
+    response = await signed_in.patch(
+        "/account/updateAccount", json={"name": "Run"}, headers=_bearer(token)
+    )
+    assert response.status_code == 200, response.text
+
+
+async def test_a_run_token_cannot_mint_another(signed_in: AsyncClient) -> None:
+    token = await _run_token(signed_in)
+    response = await signed_in.post("/account/run-token", headers=_bearer(token))
+    assert response.status_code == 401
+
+
+async def test_a_run_token_cannot_manage_personal_tokens(signed_in: AsyncClient) -> None:
+    token = await _run_token(signed_in)
+    response = await signed_in.post("/account/token", json={"name": "x"}, headers=_bearer(token))
+    assert response.status_code == 401
+
+
+async def test_a_run_token_is_not_a_refresh_token(signed_in: AsyncClient) -> None:
+    token = await _run_token(signed_in)
+    response = await signed_in.post("/account/refresh", json={"refreshToken": token})
+    assert response.status_code == 401
+
+
+async def test_a_read_token_cannot_mint_a_run_token(signed_in: AsyncClient) -> None:
+    created = await signed_in.post("/account/token", json={"name": "reader"})
+    response = await signed_in.post("/account/run-token", headers=_bearer(created.json()["token"]))
+    assert response.status_code == 403
+
+
+async def test_a_run_token_needs_a_session(client: AsyncClient) -> None:
+    assert (await client.post("/account/run-token")).status_code == 401

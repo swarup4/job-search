@@ -108,7 +108,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
-| [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | 🟡 `P16-01`, `P16-02` done |
+| [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | 🟡 `P16-01`…`P16-04` done |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
@@ -1486,8 +1486,8 @@ public board URL. Those still come in by hand or through the extension's Capture
    the extension's capture button, where a human opens the page. The plan assumes the second.
 2. ~~**How a run is triggered.**~~ **Settled 2026-09-25:** an AI-tier endpoint that receives the
    forwarded JWT (`P12-06`). Still open for the scheduled run in `P3-07`, which has no browser to
-   forward a token from. A run also inherits the access token's 60-minute life; `P12-08`'s
-   stored-posting skip keeps re-runs short enough that this should not bite.
+   forward a token from. A run no longer inherits the access token's 60-minute life: it swaps
+   it for a run token as its first call (`P16-03`).
 3. ~~**Where the title and location filter lives.**~~ **Settled 2026-09-26:** saved per account
    through `/api/preference` from the Settings screen; each run reads it once at the start.
 4. **Whether the per-platform count justifies Stage 9 at all**, versus sending those 20 companies
@@ -1732,7 +1732,7 @@ Resume import and learn-from-edits were dropped.
 ---
 
 ## 17. Phase 16 — A few local users
-🟡 **`P16-01` and `P16-02` done 2026-12-10.** Make the app ready for up to five people, each running it on their
+🟡 **`P16-01`, `P16-02` and `P16-03` done 2026-12-10.** Make the app ready for up to five people, each running it on their
 own machine (D1, D3). No server, so no rate limits, HTTPS or deployment. *Was Stage B of the launch plan (doc 10),
 which moved to a server; replanned 2026-12-10. Each machine needs enough memory for the local
 model, ideally a GPU — size it from the times `P10-11` records.*
@@ -1749,8 +1749,11 @@ model, ideally a GPU — size it from the times `P10-11` records.*
   in Settings. Done 2026-12-10: `server/backup.py` writes every collection to
   `backup/<db>-<time>.zip` (mongodump's `.bson` format) with pymongo alone, so no extra tools;
   `--restore FILE` is a dry run until `--apply`. Usage in the README*
-- ⬜ `P16-03` ⚪ *(was `SV-07`)* A run-scoped token from the server, so a run outlives the 60-minute
-  login token
+- ✅ `P16-03` *(was `SV-07`)* A run-scoped token from the server, so a run outlives the 60-minute
+  login token. *Done 2026-12-10: `POST /api/account/run-token` mints a JWT of kind `run`
+  (`JWT_RUN_TTL_HOURS`, default 8) from a session token only, so a run token cannot extend
+  itself or manage personal tokens. Scoring, analysis, discovery and enrichment swap the
+  forwarded token for one as their first call*
 - ✅ `P16-04` *(was `SV-02`)* Refuse to start when `JWT_SECRET` is missing; remove the hard-coded
   fallback in `server/modules/account/security.py`. *Found done 2026-11-29: `security._secret()`
   stops the server when `JWT_SECRET` is missing or under 32 bytes, and no fallback is left*

@@ -16,12 +16,14 @@ from modules.account.models import (
     Login,
     LoginResult,
     Refresh,
+    RunToken,
     SignUp,
 )
 from modules.account.security import (
     ACCESS,
     MAX_LIVE_API_TOKENS,
     REFRESH,
+    RUN,
     create_token,
     decode_token,
     hash_password,
@@ -79,6 +81,10 @@ async def refresh(payload: Refresh) -> LoginResult:
         raise Unauthorized("token is invalid or has expired")
 
     return _signed_in(account)
+
+
+def create_run_token(account_id: PydanticObjectId) -> RunToken:
+    return RunToken(token=create_token(str(account_id), RUN))
 
 
 async def get_account(account_id: PydanticObjectId) -> Account:

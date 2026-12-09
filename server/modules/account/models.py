@@ -69,6 +69,12 @@ class LoginResult(BaseModel):
     account: AccountRead
 
 
+class RunToken(BaseModel):
+    """A JWT for one background run on the AI tier, longer-lived than an access token."""
+
+    token: str
+
+
 TokenScope = Literal["read"]
 
 
