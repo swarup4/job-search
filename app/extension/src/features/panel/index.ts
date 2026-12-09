@@ -39,7 +39,7 @@ export interface PanelHandlers {
     onClearHighlights: () => void;
     /** Null when the tab matches nothing staged, so there is no application to move. */
     onSubmitted: (() => Promise<void>) | null;
-    /** Stored answers matched to pending questions (P15-02). Use puts one into the
+    /** Stored answers matched to pending questions (P15-01). Use puts one into the
      * panel's own box; only Fill answers reaches the form. */
     suggestions?: AnswerSuggestion[];
     /** Why there are no suggestions, when the AI tier could not be asked. */

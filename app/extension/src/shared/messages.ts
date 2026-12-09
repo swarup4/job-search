@@ -34,7 +34,7 @@ export interface PendingQuestion {
     options: string[];
 }
 
-/** A stored answer the AI tier matched to a pending question (P15-02). Shown in
+/** A stored answer the AI tier matched to a pending question (P15-01). Shown in
  * the panel beside the question; it reaches the form only if the user takes it
  * and then presses Fill answers. */
 export interface AnswerSuggestion {

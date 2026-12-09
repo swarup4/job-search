@@ -1,4 +1,4 @@
-"""P3-14 — what the parse step is allowed to write.
+"""P3-09 — what the parse step is allowed to write.
 
 A capture is untrusted text and the model reading it is not authoritative. A title,
 a company or a technology that is not in the captured page must not reach the board,

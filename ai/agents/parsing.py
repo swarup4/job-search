@@ -1,4 +1,4 @@
-"""P3-14 — turn a captured page into a `Job`.
+"""P3-09 — turn a captured page into a `Job`.
 
 A capture is markdown of a career page. This reads it once — title, company, location,
 the four details and the posting's brief, in one model call — writes the listing row

@@ -236,7 +236,7 @@ async function fillTab(tabId: number, applicationId: string | null): Promise<Fra
 // The AI tier's limit on one request.
 const MAX_SUGGESTED = 30;
 
-/** P15-02 — stored answers for the questions the word match left, sent to the
+/** P15-01 — stored answers for the questions the word match left, sent to the
  * page's panel. Each is a suggestion there; nothing here touches the form. */
 async function suggestFor(tabId: number, pending: PendingQuestion[]): Promise<void> {
     const questions = [...new Set(pending.map((question) => question.question))].slice(0, MAX_SUGGESTED);
