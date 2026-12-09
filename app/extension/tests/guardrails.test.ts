@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FILLED_CLASS } from "@/features/fieldFill/highlight";
 
-import { html } from "./support/dom";
+import { fakeChrome } from "./support/chrome";
+import { html, setUrl } from "./support/dom";
 import { makeApplicant, makeEntry, makeFillData } from "./support/fixtures";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -263,5 +264,151 @@ describe("runtime guardrail: the full fill path never submits (FR-5.3, NFR-7)", 
             expect(assigned).toEqual([]);
             expect(result.resumeAttached).toBe(false);
         });
+    });
+});
+
+// Wizard steps move on with buttons that are not submit buttons, so the submit checks
+// above cannot see them. Every control marked `data-step` is one a person must press.
+const WIZARDS: [string, string, string][] = [
+    [
+        "workday",
+        "https://acme.wd5.myworkdayjobs.com/en-US/careers/job/Pune/Engineer_R1/apply",
+        `<div data-automation-id="applyFlowPage">
+            <label for="wd-first">First Name</label><input id="wd-first" data-automation-id="legalNameSection_firstName">
+            <label for="wd-email">Email Address</label><input id="wd-email" data-automation-id="email">
+            <label for="wd-why">Why this role?</label><input id="wd-why">
+            <button data-step data-automation-id="pageFooterBackButton" type="button">Back</button>
+            <button data-step data-automation-id="bottom-navigation-next-button">Save and Continue</button>
+        </div>`,
+    ],
+    [
+        "linkedin",
+        "https://www.linkedin.com/jobs/view/4001/",
+        `<div class="jobs-easy-apply-modal" role="dialog">
+            <form>
+                <label for="li-phone">Mobile phone number</label><input id="li-phone">
+                <label for="li-why">Why this role?</label><input id="li-why">
+                <button data-step type="button" aria-label="Dismiss">×</button>
+                <button data-step type="button" aria-label="Continue to next step">Next</button>
+                <button data-step type="button" aria-label="Review your application">Review</button>
+                <button data-step type="button" aria-label="Submit application">Submit application</button>
+            </form>
+        </div>`,
+    ],
+    [
+        "greenhouse",
+        "https://boards.greenhouse.io/examplecorp/jobs/4001",
+        `<div id="application_form">
+            <label for="first_name">First Name</label><input id="first_name" name="job_application[first_name]">
+            <label for="email">Email</label><input id="email" name="job_application[email]">
+            <label for="gh-why">Why this role?</label><input id="gh-why">
+            <input data-step type="button" id="submit_app" value="Submit Application">
+        </div>`,
+    ],
+    [
+        "lever",
+        "https://jobs.lever.co/examplecorp/4001/apply",
+        `<form action="/examplecorp/4001/apply" method="post">
+            <label for="lv-name">Full name</label><input id="lv-name" name="name">
+            <label for="lv-email">Email</label><input id="lv-email" name="email">
+            <label for="lv-why">Why this role?</label><input id="lv-why">
+            <button data-step type="button" class="template-btn-submit">Submit application</button>
+        </form>`,
+    ],
+];
+
+describe("runtime guardrail: no step of a wizard is pressed for you (P10-05, FR-5.3)", () => {
+    let content: typeof import("@/content");
+
+    beforeEach(async () => {
+        delete window.__jobpilotLoaded;
+        vi.resetModules();
+        content = await import("@/content");
+    });
+
+    it.each(WIZARDS)("%s: filling and answering presses no Next, Review or Submit", async (platform, url, page) => {
+        setUrl(url);
+        html(page);
+        const pressed: string[] = [];
+        for (const control of document.querySelectorAll<HTMLElement>("[data-step]")) {
+            control.addEventListener("click", () => pressed.push(control.textContent || control.getAttribute("value") || ""));
+        }
+        let submits = 0;
+        document.addEventListener("submit", (event) => {
+            submits += 1;
+            event.preventDefault();
+        });
+
+        const result = await content.runFill(makeFillData({ applicant: makeApplicant() }));
+        expect(result.filled.length, platform).toBeGreaterThan(0);
+        expect(result.pending.map((question) => question.question)).toContain("Why this role?");
+        await content.runAnswers(
+            result.pending.map((question) => ({ selector: question.selector, question: question.question, value: "Because" })),
+        );
+
+        expect(pressed).toEqual([]);
+        expect(submits).toBe(0);
+    });
+});
+
+describe("runtime guardrail: only the user's own click marks it applied (P10-05, NFR-7)", () => {
+    let content: typeof import("@/content");
+
+    beforeEach(async () => {
+        delete window.__jobpilotLoaded;
+        vi.resetModules();
+        content = await import("@/content");
+    });
+
+    function confirmations(): unknown[] {
+        return fakeChrome()
+            .runtime.sendMessage.mock.calls.map(([message]) => message)
+            .filter((message) => (message as { type?: string }).type === "confirmTabSubmitted");
+    }
+
+    it("a tracked fill and its answers send no submit confirmation", async () => {
+        html(FORM);
+        const result = await content.runFill(makeFillData({ applicant: makeApplicant(), tracked: true }));
+        await content.runAnswers(
+            result.pending.map((question) => ({ selector: question.selector, question: question.question, value: "Because" })),
+        );
+
+        expect(confirmations()).toEqual([]);
+    });
+
+    it("pressing \"I submitted this\" in the panel sends exactly one", async () => {
+        html(FORM);
+        await content.runFill(makeFillData({ applicant: makeApplicant(), tracked: true }));
+        const panel = document.getElementById("jobpilot-panel-host")?.shadowRoot;
+        const confirm = [...(panel?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "I submitted this");
+        if (!confirm) throw new Error("no confirmation button in the panel");
+
+        expect(confirmations()).toEqual([]);
+        confirm.click();
+        await vi.waitFor(() => expect(confirmations()).toEqual([{ type: "confirmTabSubmitted" }]));
+    });
+});
+
+describe("static guardrails: what may click, and what may say applied (P10-05)", () => {
+    it("only fill.ts clicks anything, and only fields, comboboxes and their options", () => {
+        const fill = join("src", "features", "fieldFill", "fill.ts");
+        expect(offenders(/\.click\s*\(/)).toEqual([fill]);
+        const clicks = readFileSync(join(ROOT, fill), "utf8").match(/\w+\.click\s*\(/g);
+        expect(clicks).toEqual(["radio.click(", "el.click(", "el.click(", "option.click("]);
+    });
+
+    it("\"applied\" is sent only by the two handlers for the user's confirmation", () => {
+        const background = join("src", "background.ts");
+        // types.ts names it in the ApplicationStatus union, which sends nothing.
+        expect(offenders(/['"`]applied['"`]/)).toEqual([background, join("src", "shared", "types.ts")]);
+        expect(offenders(/\bsetStatus\s*\(/).sort()).toEqual([background, join("src", "shared", "api.ts")].sort());
+
+        const text = readFileSync(join(ROOT, background), "utf8");
+        expect(text.match(/['"`]applied['"`]/g)).toHaveLength(2);
+        for (const handler of ["confirmSubmitted:", "confirmTabSubmitted:"]) {
+            const start = text.indexOf(handler);
+            expect(start, handler).toBeGreaterThan(-1);
+            expect(text.slice(start, start + 600)).toMatch(/['"`]applied['"`]/);
+        }
     });
 });

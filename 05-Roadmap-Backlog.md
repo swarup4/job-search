@@ -1154,7 +1154,16 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   passes with the model faked (`P14-01`)* *2026-12-09: run on `qwen3.5:9b-16k` (temperature 0,
   thinking off, 16,384 context): all seven pass in 3 min 37 s, 16–49 s each. Nothing to fix.
   Run them again after any prompt or model change*
-- ⬜ `P10-05` 🟠 No-auto-submit test cases
+- ✅ `P10-05` 🟠 No-auto-submit test cases. *2026-12-09: on top of the extension's existing
+  checks (no `submit()`, `requestSubmit`, submit event or Enter; a full fill submits nothing):
+  a Workday, LinkedIn, Greenhouse and Lever wizard each filled and answered with no Next,
+  Review or Submit pressed, though those are plain `type="button"` controls; a tracked fill
+  sends no "I submitted" message until the panel's button is pressed; only `fill.ts` clicks,
+  and only fields, comboboxes and options; `"applied"` is sent only by the two confirmation
+  handlers. On the server, applied without `confirmedByUser` is a 409 and leaves the
+  application staged, and a personal access token gets a 403 even confirmed
+  (`tests/test_no_auto_submit.py`). The AI tier never names the status route or "applied"
+  (`test_guardrails.py`)*
 - ✅ `P10-06` The API test suite *(also in §20 — it blocks every phase, not just this one)*.
   *See `CC-04`: the server suite has not run since PR #58* *2026-11-29: done with `CC-04` — the
   server suite runs whole (283 passed) and CI runs it on every push*
