@@ -25,7 +25,7 @@ from typing import Any
 
 import pytest
 
-from agents import inventory, matching, parsing, tailoring
+from agents import answers, inventory, matching, parsing, tailoring
 from agents.cleaning import clean_posting
 from agents.interview import PREP_REPLY_TOKENS, PREP_SYSTEM, prep_prompt
 from agents.inventory import INVENTORY_SYSTEM, MAX_OUTPUT_TOKENS, Inventory, Skill
@@ -52,6 +52,7 @@ SYSTEMS = {
     "inventory": INVENTORY_SYSTEM,
     "tailor": TAILOR_SYSTEM,
     "interview": PREP_SYSTEM,
+    "answers": answers.ANSWER_SYSTEM,
 }
 
 
@@ -247,6 +248,17 @@ def test_the_interview_prompt_fits_at_its_largest() -> None:
 
 
 # --- the rows no call uses yet ------------------------------------------------
+
+
+def test_the_answer_pick_prompt_fits_at_its_largest() -> None:
+    long = "Describe in detail how you would handle this situation at work " * 40
+    candidates = [
+        {"key": f"key_{n}", "question": long, "answer": long} for n in range(answers.CANDIDATES)
+    ]
+    prompt = answers.pick_prompt(long, candidates)
+
+    assert long[: answers.MAX_QUESTION_CHARS + 1] not in prompt, "a question went in uncut"
+    fits("answers", llm.DEFAULT, prompt, answers.PICK_REPLY)
 
 
 def test_the_tool_budgets_are_pinned_for_the_graph_step() -> None:

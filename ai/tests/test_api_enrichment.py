@@ -53,7 +53,9 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     monkeypatch.setattr(enrichment_api, "client", client)
     monkeypatch.setattr(enrichment_api, "_slot", enrichment_api._Slot())
 
-    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def enrich(
+        job_id: str, on_event: Any = None, run_id: str | None = None
+    ) -> AnalysisOutcome:
         client.unread.remove(job_id)
         return read(job_id)
 
@@ -105,7 +107,9 @@ async def test_it_has_no_cap(
 async def test_a_failing_job_is_tried_once_and_the_rest_still_read(
     api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def enrich(
+        job_id: str, on_event: Any = None, run_id: str | None = None
+    ) -> AnalysisOutcome:
         if job_id == "j2":
             return AnalysisOutcome(jobId=job_id, error="no job description is stored for this job")
         fake.unread.remove(job_id)
@@ -123,7 +127,9 @@ async def test_a_failing_job_is_tried_once_and_the_rest_still_read(
 async def test_an_exception_in_one_job_does_not_end_the_run(
     api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def enrich(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def enrich(
+        job_id: str, on_event: Any = None, run_id: str | None = None
+    ) -> AnalysisOutcome:
         if job_id == "j1":
             raise ValueError("the model returned nonsense")
         fake.unread.remove(job_id)
@@ -143,7 +149,7 @@ async def test_stop_ends_the_run_after_the_job_in_hand(
 ) -> None:
     started, release = asyncio.Event(), asyncio.Event()
 
-    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
         started.set()
         await release.wait()
         fake.unread.remove(job_id)
@@ -170,7 +176,7 @@ async def test_a_second_start_returns_the_run_and_another_account_waits(
 ) -> None:
     release = asyncio.Event()
 
-    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
         await release.wait()
         fake.unread.remove(job_id)
         return read(job_id)
@@ -189,7 +195,9 @@ async def test_a_second_start_returns_the_run_and_another_account_waits(
 
 
 async def test_a_dead_token_ends_the_run(api: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def expired(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def expired(
+        job_id: str, on_event: Any = None, run_id: str | None = None
+    ) -> AnalysisOutcome:
         raise JobPilotApiError(401, "expired")
 
     monkeypatch.setattr(analysis, "enrich", expired)
@@ -233,7 +241,7 @@ async def test_a_click_during_a_run_queues_the_job_in_it(
 ) -> None:
     started, release = asyncio.Event(), asyncio.Event()
 
-    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
         started.set()
         await release.wait()
         fake.unread.remove(job_id)
@@ -258,7 +266,7 @@ async def test_queued_jobs_go_ahead_of_the_listing(
 ) -> None:
     started, release = asyncio.Event(), asyncio.Event()
 
-    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
         started.set()
         await release.wait()
         fake.unread.remove(job_id)
@@ -279,7 +287,7 @@ async def test_process_all_during_a_chosen_run_widens_it(
 ) -> None:
     started, release = asyncio.Event(), asyncio.Event()
 
-    async def slow(job_id: str, on_event: Any = None) -> AnalysisOutcome:
+    async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
         started.set()
         await release.wait()
         fake.unread.remove(job_id)

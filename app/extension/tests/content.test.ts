@@ -229,6 +229,35 @@ describe("tab messages", () => {
         expect(document.getElementById("jobpilot-panel-host")).toBeNull();
     });
 
+    it("suggest redraws the panel with the stored answer beside its question", async () => {
+        html(FORM);
+        await deliver({ type: "fill", data: makeFillData() });
+        expect(panelText()).not.toContain("From your answer bank");
+
+        await deliver({
+            type: "suggest",
+            suggestions: [{ selector: "#why", key: "why_here", answer: "The team ships." }],
+            error: null,
+        });
+
+        expect(panelText()).toContain("From your answer bank: The team ships.");
+        expect(byId<HTMLTextAreaElement>("why").value).toBe("");
+    });
+
+    it("a new fill drops the last fill's suggestions", async () => {
+        html(FORM);
+        await deliver({ type: "fill", data: makeFillData() });
+        await deliver({
+            type: "suggest",
+            suggestions: [{ selector: "#why", key: "why_here", answer: "The team ships." }],
+            error: null,
+        });
+
+        await deliver({ type: "fill", data: makeFillData() });
+
+        expect(panelText()).not.toContain("From your answer bank");
+    });
+
     it("capture replies with the page payload", async () => {
         html(`<main><h1>Engineer</h1><p>${"Responsibilities include building things. ".repeat(12)}</p></main>`);
         const reply = (await deliver({ type: "capture" })) as { ok: true; value: { region: string } };

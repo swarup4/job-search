@@ -33,6 +33,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from agents import matching
+from agents import steps as step_records
 from agents.details import DETAIL_FIELDS
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
@@ -84,14 +85,37 @@ class _Steps:
 
 async def _start(job_id: str, on_event: OnEvent) -> tuple[dict[str, Any], AnalysisOutcome]:
     job = await client.get_job(job_id)
-    on_event({"type": "job_started", "jobId": job_id, "title": job["title"], "company": job["company"]})
+    on_event(
+        {"type": "job_started", "jobId": job_id, "title": job["title"], "company": job["company"]}
+    )
     return job, AnalysisOutcome(jobId=job_id, title=job["title"], company=job["company"])
 
 
 async def _read(
+    job: dict[str, Any], outcome: AnalysisOutcome, steps: _Steps, run_id: str | None
+) -> tuple[bool, matching.Brief | None]:
+    """The techStack and details steps: together, the job's shared Process step, recorded
+    on the server unless the job is processed already. False when there is no posting
+    text to read."""
+    record = step_records.process(job["id"])
+    recording = not job.get("processed") and await step_records.start(record, run_id)
+    try:
+        readable, brief = await _read_posting(job, outcome, steps)
+    except Exception as error:
+        if recording:
+            await step_records.finish(record, error=f"{type(error).__name__}: {error}")
+        raise
+    if recording:
+        failed = [
+            f"{name}: {result.note}" for name, result in outcome.steps.items() if not result.ok
+        ]
+        await step_records.finish(record, error=outcome.error or "; ".join(failed) or None)
+    return readable, brief
+
+
+async def _read_posting(
     job: dict[str, Any], outcome: AnalysisOutcome, steps: _Steps
 ) -> tuple[bool, matching.Brief | None]:
-    """The techStack and details steps. False when there is no posting text to read."""
     description = await client.get_description_for_job(job["id"])
     text = (description or {}).get("jdText", "").strip()
     if not description or not text:
@@ -106,18 +130,22 @@ async def _read(
     return True, brief
 
 
-async def enrich(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
+async def enrich(
+    job_id: str, on_event: OnEvent = _ignore, run_id: str | None = None
+) -> AnalysisOutcome:
     """Read the posting and fill the job's tech stack and details. No match. A job the
     server marks processed is skipped whole: no model call, nothing written."""
     job, outcome = await _start(job_id, on_event)
     if job.get("processed"):
         outcome.skipped = "already processed"
         return outcome
-    await _read(job, outcome, _Steps(job_id, on_event))
+    await _read(job, outcome, _Steps(job_id, on_event), run_id)
     return outcome
 
 
-async def analyze(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
+async def analyze(
+    job_id: str, on_event: OnEvent = _ignore, run_id: str | None = None
+) -> AnalysisOutcome:
     job, outcome = await _start(job_id, on_event)
     steps = _Steps(job_id, on_event)
 
@@ -128,7 +156,7 @@ async def analyze(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
             outcome.skipped = "already analyzed"
             return outcome
 
-    readable, brief = await _read(job, outcome, steps)
+    readable, brief = await _read(job, outcome, steps, run_id)
     if not readable:
         return outcome
 
@@ -136,7 +164,7 @@ async def analyze(job_id: str, on_event: OnEvent = _ignore) -> AnalysisOutcome:
         outcome.steps["match"] = steps.done("match", StepResult(ok=True, note="already matched"))
         return outcome
     match: dict[str, Any] = {}
-    outcome.steps["match"] = await steps.run("match", _match(job_id, brief, match))
+    outcome.steps["match"] = await steps.run("match", _match(job_id, brief, match, run_id))
     outcome.score = match.get("score")
     return outcome
 
@@ -146,6 +174,7 @@ async def analyze_many(
     on_result: Callable[[AnalysisOutcome], None] | None = None,
     at_once: int = 2,
     on_event: OnEvent = _ignore,
+    run_id: str | None = None,
 ) -> list[AnalysisOutcome]:
     """A few jobs at a time. A local model serves one request at a time, so more than
     this only queues at Ollama while holding more jobs half-done."""
@@ -153,7 +182,7 @@ async def analyze_many(
 
     async def one(job_id: str) -> AnalysisOutcome:
         async with slots:
-            outcome = await analyze(job_id, on_event)
+            outcome = await analyze(job_id, on_event, run_id)
         if on_result is not None:
             on_result(outcome)
         return outcome
@@ -196,10 +225,6 @@ async def _tech_stack(
     brief = await matching.ensure_brief(description)
     into.append(brief)
     if job.get("techStack") is not None:
-        if not job.get("processed"):
-            # Read before the server kept `processed`: the same stack written back is
-            # what marks it. The brief above was the stored one, so no call.
-            await client.update_job(job["id"], {"techStack": job["techStack"]})
         return "already read"
     stack = matching.tech_stack(brief.requirements)
     await client.update_job(job["id"], {"techStack": stack})
@@ -225,7 +250,9 @@ async def _details(job: dict[str, Any], brief: matching.Brief | None) -> str:
     return "nothing new stated"
 
 
-async def _match(job_id: str, brief: matching.Brief | None, into: dict[str, Any]) -> str:
-    match = await matching.rectify(job_id, brief)
+async def _match(
+    job_id: str, brief: matching.Brief | None, into: dict[str, Any], run_id: str | None
+) -> str:
+    match = await matching.rectify(job_id, brief, run_id)
     into.update(match)
     return f"score {match.get('score')}"

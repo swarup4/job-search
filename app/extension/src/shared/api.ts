@@ -216,6 +216,25 @@ export async function captureStatus(descriptionId: string): Promise<string> {
     return (await request<{ status: string }>(`/job-description/${descriptionId}`)).status;
 }
 
+export interface SuggestedAnswer {
+    question: string;
+    key: string | null;
+    answer: string | null;
+    reason: string;
+}
+
+/** The AI tier matches questions the word match missed to stored answers — one
+ * embedding call and a short model call per question that has close candidates. */
+export async function suggestAnswers(questions: string[]): Promise<SuggestedAnswer[]> {
+    const reply = await request<{ suggestions: SuggestedAnswer[] }>(
+        "/answers/suggest",
+        { method: "POST", body: JSON.stringify({ questions }) },
+        true,
+        AI_URL,
+    );
+    return reply.suggestions;
+}
+
 /** The AI tier reads a stored capture into a job — one model call, 10–30 s. */
 export function processCapture(descriptionId: string): Promise<CaptureProcessed> {
     return request<CaptureProcessed>(`/capture/${descriptionId}`, { method: "POST" }, true, AI_URL);

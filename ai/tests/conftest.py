@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from agents import steps
 from config import error_log
 
 # Hypothesis resolves this lazily on its first write, so setting it here keeps .hypothesis/ out of the repo.
@@ -17,3 +19,35 @@ def log_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "errors.jsonl"
     monkeypatch.setattr(error_log, "ERROR_LOG_PATH", path)
     return path
+
+
+class StepRecorder:
+    """Stands in for the server's step endpoints: every start and finish, in order."""
+
+    def __init__(self) -> None:
+        self.changes: list[tuple[str, str, dict[str, Any]]] = []
+
+    async def change_process_step(self, job_id: str, change: dict[str, Any]) -> dict[str, Any]:
+        self.changes.append(("process", job_id, change))
+        return change
+
+    async def change_match_step(self, job_id: str, change: dict[str, Any]) -> dict[str, Any]:
+        self.changes.append(("match", job_id, change))
+        return change
+
+    async def change_application_step(
+        self, job_id: str, step: str, change: dict[str, Any]
+    ) -> dict[str, Any]:
+        self.changes.append((step, job_id, change))
+        return change
+
+    def states(self, step: str) -> list[str]:
+        return [change["state"] for name, _, change in self.changes if name == step]
+
+
+@pytest.fixture(autouse=True)
+def step_records(monkeypatch: pytest.MonkeyPatch) -> StepRecorder:
+    """No test reaches a real server to record a step."""
+    recorder = StepRecorder()
+    monkeypatch.setattr(steps, "client", recorder)
+    return recorder

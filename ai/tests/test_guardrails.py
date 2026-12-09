@@ -180,6 +180,13 @@ def test_the_extension_never_treats_a_submit_button_as_a_dropdown() -> None:
     assert '"submit"' in re.search(r"SKIP_TYPES = new Set\(\[([^\]]*)\]", scan).group(1)
 
 
+def test_the_ai_tier_never_marks_an_application_applied() -> None:
+    """Only a person says a form was sent: the server wants `confirmedByUser`, and no
+    agent may send it on their behalf. (P10-05)"""
+    assert hits(r"application/status|confirmedByUser", "ai") == []
+    assert hits(r"""["']applied["']""", "ai") == []
+
+
 # --- configuration hygiene -------------------------------------------------------
 
 

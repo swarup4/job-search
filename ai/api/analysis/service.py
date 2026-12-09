@@ -103,7 +103,9 @@ async def _execute(run: AnalysisRun, token: str) -> None:
 
     with track_usage() as usage:
         try:
-            await analysis.analyze_many(run.jobIds, on_result=finished, on_event=log.emit)
+            await analysis.analyze_many(
+                run.jobIds, on_result=finished, on_event=log.emit, run_id=run.id
+            )
             run.status = "done"
         except JobPilotApiError as error:
             run.status = "failed"

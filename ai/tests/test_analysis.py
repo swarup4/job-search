@@ -17,6 +17,7 @@ from api import deps
 from api.analysis import service as analysis_api
 from main import create_app
 from mcp_servers.jobpilot_api.client import JobPilotApiError
+from tests.conftest import StepRecorder
 
 JD = (
     "## LLM Engineer\n\n"
@@ -89,7 +90,9 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
             jobType="contract",
         )
 
-    async def rectify(job_id: str, brief: matching.Brief | None = None) -> dict[str, Any]:
+    async def rectify(
+        job_id: str, brief: matching.Brief | None = None, run_id: str | None = None
+    ) -> dict[str, Any]:
         client.rectified_with.append(brief.requirements if brief else None)
         return {"score": 72, "present": [{"label": "AWS"}], "missing": [{"label": "RAG"}]}
 
@@ -258,13 +261,16 @@ async def test_enrich_skips_a_processed_job(fake: FakeClient) -> None:
     assert fake.briefs_read == 0 and fake.job_updates == []
 
 
-async def test_a_job_read_before_the_flag_is_marked_not_reread(fake: FakeClient) -> None:
-    """Its stack is written back unchanged — the server sets `processed` on it."""
+async def test_a_job_read_before_the_flag_is_marked_not_reread(
+    fake: FakeClient, step_records: StepRecorder
+) -> None:
+    """Finishing its Process step is what marks it; the stack is not written again."""
     fake.job["techStack"] = ["Kafka"]
     outcome = await analysis.enrich("j1")
 
     assert outcome.steps["techStack"].note == "already read"
-    assert {"techStack": ["Kafka"]} in fake.job_updates
+    assert all("techStack" not in update for update in fake.job_updates)
+    assert step_records.states("process") == ["running", "done"]
 
 
 async def test_enrich_reports_a_job_with_no_description(fake: FakeClient) -> None:
@@ -306,7 +312,7 @@ async def api(
     release = asyncio.Event()
     seen: list[list[str]] = []
 
-    async def analyze_many(job_ids, on_result=None, at_once=2, on_event=None):
+    async def analyze_many(job_ids, on_result=None, at_once=2, on_event=None, run_id=None):
         seen.append(job_ids)
         await release.wait()
         for job_id in job_ids:
@@ -474,3 +480,49 @@ async def test_two_scorings_of_one_job_share_one_run(monkeypatch: pytest.MonkeyP
     assert (await other)["jobId"] == "j2"
     assert calls == ["j1", "j2"]
     assert matching._in_flight == {}
+
+
+# --- the Process step record -------------------------------------------------------
+
+
+async def test_enrich_records_process_around_the_read(
+    fake: FakeClient, step_records: StepRecorder
+) -> None:
+    await analysis.enrich("j1", run_id="run-1")
+    assert step_records.changes[0] == ("process", "j1", {"state": "running", "runId": "run-1"})
+    assert step_records.states("process") == ["running", "done"]
+
+
+async def test_a_failed_details_write_fails_process_with_its_error(
+    fake: FakeClient, step_records: StepRecorder
+) -> None:
+    async def refuse(job_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if "techStack" not in payload:
+            raise JobPilotApiError(422, "salaryText too long")
+        return {}
+
+    fake.update_job = refuse  # type: ignore[method-assign]
+    await analysis.enrich("j1")
+
+    assert step_records.states("process") == ["running", "failed"]
+    error = step_records.changes[-1][2]["error"]
+    assert error.startswith("details:") and "salaryText too long" in error
+
+
+async def test_no_description_fails_process(fake: FakeClient, step_records: StepRecorder) -> None:
+    fake.description = {}
+    await analysis.enrich("j1")
+    assert step_records.changes[-1][2] == {
+        "state": "failed",
+        "error": "no job description is stored for this job",
+        "note": None,
+    }
+
+
+async def test_a_processed_job_records_no_process_step(
+    fake: FakeClient, step_records: StepRecorder
+) -> None:
+    fake.job["processed"] = True
+    fake.job["techStack"] = ["AWS"]
+    await analysis.analyze("j1")
+    assert step_records.states("process") == []

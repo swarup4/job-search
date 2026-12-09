@@ -22,6 +22,7 @@ from modules import (
     match,
     preference,
     profile,
+    progress,
     resume,
     resume_chunk,
     skill_inventory,
@@ -43,6 +44,7 @@ MODULES = (
     career_source,
     preference,
     status,
+    progress,
     error_log,
     llm_usage,
 )

@@ -11,6 +11,7 @@ from modules.match.models import (
     SkillGaps,
     UnscoredJobs,
 )
+from modules.step import Step, StepChange
 
 router = APIRouter(tags=["match"])
 
@@ -51,3 +52,12 @@ async def skill_gaps(
 @router.get("/getMatch/{job_id}", response_model=MatchRead)
 async def get_match(job_id: PydanticObjectId, user_id: CurrentUser) -> Match:
     return await service.get_match(user_id, job_id)
+
+
+@router.post("/steps/{job_id}", response_model=Step)
+async def change_match_step(
+    job_id: PydanticObjectId, change: StepChange, user_id: CurrentUser
+) -> Step:
+    """Written by the AI tier around the compare call. 409 for a change the step's state
+    does not allow."""
+    return await service.change_match_step(user_id, job_id, change)

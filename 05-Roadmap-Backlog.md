@@ -34,9 +34,9 @@ alongside.
 2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline; `P10-02` label 20
    of them, near misses included — **next**. Then `P14-14`: judge Phase 14 against it, and
    `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
-3. **Lock it in** (Phase 10). `P10-04` run the live adversarial tests, `P10-10` near misses in
+3. **Lock it in** (Phase 10). ~~`P10-04` run the live adversarial tests~~ *(done 2026-12-09)*, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
-4. **Features** (Phase 15). `P15-01`…`P15-03`, and what is left of `P15-04` and `P15-05` after
+4. **Features** (Phase 15). ~~`P15-02`~~ and ~~`P15-05`~~ *(done 2026-12-10)*, and what is left of `P15-04` after
    Phase 17. About a week and a half.
 5. **Graph** (Phase 8) — *optional (D8)*. `P8-05` pipeline graph, `P8-09` checkpoints,
    `P8-06` approval interrupts with `P8-08` on screen. About 1.5 weeks, only if Phase 16 goes
@@ -105,7 +105,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; ten more stages planned |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
-| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | 🚧 `P15-04` and `P15-05` partly done by Phase 17; the rest not started |
+| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | 🚧 `P15-02` and `P15-05` done; `P15-04` partly done by Phase 17 |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
@@ -714,7 +714,7 @@ embeddings and threshold changed. The rest of the phase stands as built.
 **Infrastructure**
 - ⛔ `P5-11` *Superseded 2026-11-18 by `P13-04`: the hosted router is gone and generation
   runs on Ollama again. Whether the local model honours `strict: true` on every schema is
-  checked by `P10-04`'s live tests, which have not run yet. As first built:*
+  checked by `P10-04`'s live tests, which pass on `qwen3.5:9b-16k` (2026-12-09). As first built:*
   **Validated against the hosted model, which is now the only one.**
   `Qwen/Qwen3-32B:nscale` on the HF router honours `strict: true` on every pipeline shape —
   checked 2026-09-19 against `Extraction`, `Diff`, `RiskReport` and `PlacementPlan`, the
@@ -1028,7 +1028,9 @@ Both remaining tasks need an LLM, so they wait on Phases 6–8.
 **Extension**
 - ✅ `P9-01` Scaffold (Manifest V3, content script, background worker, popup)
 - ✅ `P9-02` Field detection by label / ARIA / placeholder heuristics
-- ⬜ `P9-03` 🟠 LLM fallback for ambiguous fields — **blocked on `ai/`**
+- 🟡 `P9-03` 🟠 LLM fallback for ambiguous fields — *2026-12-10: for a question a stored answer
+  fits, done by `P15-02` (a suggestion in the panel). A field with no stored answer still comes
+  to you*
 - ✅ `P9-04` Highlight every filled field for review, and an **in-page review panel** for the rest —
   docked into the application page, not the popup, because a popup closes the moment you click the
   form and that is exactly when the unanswered questions have to be readable
@@ -1076,11 +1078,9 @@ suggestion. The profile deliberately holds no cover letter, work-authorisation o
 questions always come to you.
 
 **Three known limits.** Workday and LinkedIn are multi-step wizards, and one pass fills the step on
-screen only — nothing here navigates a form. The answer bank is still read-only over HTTP
-(`upsert_answer` exists in `application/service.py` with no route), so a one-off answer typed in the
-popup fills the field and is recorded on the application, but is not saved for next time —
-`P15-02` saves it and adds an embedding search over the bank, which is also how `P9-03` will pick
-a stored answer without inventing one. And
+screen only — nothing here navigates a form. An answer typed in the panel is saved to the bank
+(`POST /application/saveAnswers`), and since `P15-02` a question the word match misses is matched
+to a stored answer by embedding search and the model, shown as a suggestion. And
 `applicant_profile` has **no UI** — it is populated through `/docs` or curl until a Settings screen
 reaches it, which is `P4-10`'s neighbour rather than part of this phase.
 
@@ -1110,11 +1110,15 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
 - ⛔ `P10-01` Ragas suite: **faithfulness** (the automated no-fabrication check), context
   precision and recall. *Left out (§23): the runner in `P10-08` answers the same questions for
   now. Ragas is open source, so it can come back*
-- ⬜ `P10-02` 🟠 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
+- 🟡 `P10-02` 🟠 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
   for requirements, the four details, present/missing verdicts and true near misses. Grow it
   later; 20 catches a regression. Stored under `ai/eval/data/` in the shape `ai/eval/dataset.py`
   reads, with personal details taken out. `ai/eval/sample/` holds one invented posting to show
-  the format; it is not this set
+  the format; it is not this set *2026-12-09: `python -m eval.export --jobs … --out eval/data/set.json` starts the
+  set: the chosen postings as the pipeline reads them and the profile without name, email,
+  phone, links or picture, every label empty. It never overwrites a file. `ai/eval/data/` is
+  gitignored, so the set stays on this machine. The other two profiles are edited variants of
+  the first. Waits on `P10-11`'s run for its postings; no labels written yet*
 - ⬜ `P10-03` ⚪ A **local** judge model, so evaluation does not leak what generation protects.
   *Not needed for now: the runner scores against labels, not a judge, and every model is local
   since `P13-04`*
@@ -1133,18 +1137,33 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   them; the report gives both groups' spread, a sweep from 0.30 to 0.80 and the lowest
   threshold with no wrong hint. Tested with the embedder faked; run on real labels once
   `P10-02` has them*
-- ⬜ `P10-11` 🟠 *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
+- 🟡 `P10-11` 🟠 *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
   profile and save the per-step summary from `GET /api/llm-usage/summary`, with the model names
   and the machine. *Check:* a saved table of tokens, calls, retries and time per step, and the
-  budget table updated with measured numbers
+  budget table updated with measured numbers *2026-12-09: the report is built as
+  `python -m eval.baseline --run … --postings … --out …`. It reads one Analyze run's summary
+  with a read-only personal access token (`JOBPILOT_PAT`) and writes the table, the models and
+  the machine to `ai/eval/reports/`. Tested with the server faked; the 50-posting run is not
+  taken yet*
 
 **Guardrails**
-- 🟡 `P10-04` 🟠 *(also was `EV-04`)* No-fabrication test cases. *The keyword-gate and rewrite tests
+- ✅ `P10-04` 🟠 *(also was `EV-04`)* No-fabrication test cases. *The keyword-gate and rewrite tests
   from `P5-13` exist, and one live adversarial test per prompt is written in
   `ai/tests/test_live_llm.py` — seven tests, never run: they need the generation model
   (`pytest -m llm`). Run them, and fix or record what fails. The hostile requirement label test
-  passes with the model faked (`P14-01`)*
-- ⬜ `P10-05` 🟠 No-auto-submit test cases
+  passes with the model faked (`P14-01`)* *2026-12-09: run on `qwen3.5:9b-16k` (temperature 0,
+  thinking off, 16,384 context): all seven pass in 3 min 37 s, 16–49 s each. Nothing to fix.
+  Run them again after any prompt or model change*
+- ✅ `P10-05` 🟠 No-auto-submit test cases. *2026-12-09: on top of the extension's existing
+  checks (no `submit()`, `requestSubmit`, submit event or Enter; a full fill submits nothing):
+  a Workday, LinkedIn, Greenhouse and Lever wizard each filled and answered with no Next,
+  Review or Submit pressed, though those are plain `type="button"` controls; a tracked fill
+  sends no "I submitted" message until the panel's button is pressed; only `fill.ts` clicks,
+  and only fields, comboboxes and options; `"applied"` is sent only by the two confirmation
+  handlers. On the server, applied without `confirmedByUser` is a 409 and leaves the
+  application staged, and a personal access token gets a 403 even confirmed
+  (`tests/test_no_auto_submit.py`). The AI tier never names the status route or "applied"
+  (`test_guardrails.py`)*
 - ✅ `P10-06` The API test suite *(also in §20 — it blocks every phase, not just this one)*.
   *See `CC-04`: the server suite has not run since PR #58* *2026-11-29: done with `CC-04` — the
   server suite runs whole (283 passed) and CI runs it on every push*
@@ -1663,20 +1682,25 @@ once per profile.
 (`FE-03`) is parked (§23).*
 
 **AI tier**
-- ⬜ `P15-01` 🟠 *(was `FE-01`)* **Resume import.** PDF or DOCX to markdown, one schema-constrained
-  call per section into the five profile collections, each value checked against the document as
-  `parsing.py` does, and shown on My Details for confirmation before saving. Removes the need to
-  type a whole CV
-- ⬜ `P15-02` 🟠 *(was `FE-02`)* **Answer bank that grows.** A write route so an answer typed in the
+- ✅ `P15-02` 🟠 *(was `FE-02`)* **Answer bank that grows.** A write route so an answer typed in the
   extension is saved (`upsert_answer` has none today). For a question the word match misses, an
   embedding search over the bank with its own measured threshold (question against question; the
   near-miss threshold does not carry over), and the model gets only the question and the matches.
   It returns the key of a stored answer or "ask the user", never a new fact, and never answers
-  legal or equal-opportunity questions. This is how `P9-03` is built
-- ⬜ `P15-03` 🟡 *(was `FE-04`)* **Learn from edits.** A short keyed list of rules per user, updated
-  in place when you accept or decline a tailoring suggestion, shown and editable in Settings, and
-  capped so it always fits the tailoring prompt. The cap is a new budget row and a new `P10-09`
-  case; adding the rules bumps `TAILOR_VERSION`
+  legal or equal-opportunity questions. This is how `P9-03` is built. *2026-12-10: the write route
+  already existed (`POST /application/saveAnswers`, commit `6f31848`). Built the rest:
+  `agents/answers.py` and `POST /api/answers/suggest` on the AI tier. The bank is embedded per call,
+  so the server is unchanged. Work-authorisation, sponsorship and equal-opportunity questions are
+  filtered out in code, on both sides, before any model. Up to 5 stored questions at
+  `ANSWER_MATCH_THRESHOLD` 0.45 go to the model with the form's question; it returns one of their
+  keys or null, and any other key is refused. After a fill, the extension's worker asks for the
+  pending questions without holding up the popup; the panel shows "From your answer bank: …" with
+  a Use button that fills only the panel's box, never the form. The threshold is a recall filter:
+  on `bge-m3`, 10 related question pairs scored 0.456–0.839 and 10 unrelated 0.489–0.828
+  ("Expected CTC" against "Current CTC" 0.828), so similarity cannot decide and the model does.
+  Live on `qwen3.5:9b-16k` with an 8-answer bank: 9 of 9 questions right (6 picks, 2 refusals, the
+  visa question kept for you) in about 40 s. Unmeasured beyond those samples; the prompt
+  (`ANSWER_VERSION` 1) has a budget test*
 
 **UI**
 - 🟡 `P15-04` 🟠 *(was `FE-05`)* **Show what Phase 14 stores.** A gated match (`match.gate`) should
@@ -1688,15 +1712,19 @@ once per profile.
   and showing `brief.flagged`*
 
 **Verification**
-- 🟡 `P15-05` 🟠 *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
+- ✅ `P15-05` 🟠 *(was `QA-01`)* **Check the compiled PDF in code:** page count, and that the
   extracted text holds the contact details and every keyword you selected. Both PDF routes
   exist: `GET /resume/base/pdf` and, for a tailored resume, `GET /resume/pdf/{jobId}`. The text-extraction
   library must be open source (D6). *2026-11-29: the page count is done by `P17-10` —
   `GET /resume/layout/{jobId}` compiles the tailored and base resumes and reads them with pypdf
-  (BSD). Still open: checking that the extracted text holds the contact details and every
-  keyword you selected; it can extend `modules/resume/layout.py`*
+  (BSD). Done 2026-12-10: the same report now carries `missingContacts` (name, email, phone,
+  each link; location left out, since a template may print only the city) and
+  `missingKeywords` (each selected key, by the label you ticked). Contacts ignore spacing and
+  a phone compares digits only; keywords match whole words, with a line-end hyphen tried both
+  kept and dropped. Either list non-empty fails the check, and the preview's warning panel
+  names what was lost. 5 new server tests, one compiling real LaTeX*
 
-**Check:** a new tester goes from an uploaded resume to a tailored PDF without typing a profile.
+**Check:** an answer typed once in the extension is offered for the same question next time.
 
 ---
 
@@ -1766,8 +1794,8 @@ send it, and the record of what happens after you apply. *Planned 2026-11-28 fro
 open-source `ai-job-search` framework, keeping only what fits D6 and the consent rules.*
 
 Already planned elsewhere, so not repeated here: the posting guard (`P14-11`, built), gates on
-location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`),
-follow-up drafts (`P4-03`, `P11-05`), cover letters (`P11-04`) and resume import (`P15-01`). Left
+location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`, built),
+follow-up drafts (`P4-03`, `P11-05`) and cover letters (`P11-04`). Left
 out after the same review: §23.
 
 **Rules for every task here.** Gates stay in code, not in a model call. Anything that changes the
@@ -1863,15 +1891,15 @@ added to a resume without your approval.
   the target is the base resume's compiled page count: both are compiled side by side and
   read with pypdf (BSD, D6). A heading is stranded when it is the last line of any page but
   the last, footer page numbers skipped. The preview screen shows a warning panel only when
-  the check fails. 6 server tests, one compiling real LaTeX. Does not do `P15-05`'s
-  contact-details and keyword text check*
+  the check fails. 6 server tests, one compiling real LaTeX. The contact-details and keyword text check
+  came later, under `P15-05`*
 - ✅ `P17-11` **Relevance-ranked cuts.** When the tailored PDF is over its page target, each bullet
   is scored against the brief by embedding similarity (`bge-m3`, already loaded). The lowest are
   offered as cuts you tick, and none is pre-checked. Bullets that carry a ticked keyword are never
   offered. *Built 2026-11-29 in
-  `agents/cuts.py`: `POST /api/tailoring/{jobId}/cuts` ranks the tailored `.tex`'s `\item`
+  `agents/cuts.py`: `POST /api/tailoring/cuts/{jobId}` ranks the tailored `.tex`'s `\item`
   lines by their best cosine to the match's present and missing requirements, least first,
-  leaving out any carrying a ticked keyword; `POST …/cut` deletes the lines the user ticked
+  leaving out any carrying a ticked keyword; `POST /api/tailoring/cut/{jobId}` deletes the lines the user ticked
   and stores a new version through `storeResume` (keyword gate re-checked; tailoring changes
   carried to their new line numbers). On the preview screen, Suggest cuts appears inside the
   layout warning when the resume is over target, with no checkbox pre-ticked. 6 AI tests; the
@@ -1942,7 +1970,7 @@ shows where applications stall.
 ---
 
 ## 19. Phase 18 — Step records & live progress
-⬜ **planned 2026-12-07.** Every job keeps a saved record of each AI step — Process, Match,
+✅ **built 2026-12-07** (planned the same day). Every job keeps a saved record of each AI step — Process, Match,
 Resume tailor, Interview prep — with its state (waiting, running, done, failed, skipped), when it
 started and finished, and why it failed. Pages read those records instead of following a live
 stream, so a dropped connection, a page reload or an AI tier restart no longer loses track of a
@@ -1984,52 +2012,86 @@ lost an analysis whose stream closed mid-step, though the run went on for 14 mor
   30 s, before showing "Lost the run's progress."; the job page offers Check again.
 
 **Server — the records**
-- ⬜ `P18-05` A flat embedded `Step` model: `state` (`waiting`, `running`, `done`, `failed`,
+- ✅ `P18-05` A flat embedded `Step` model: `state` (`waiting`, `running`, `done`, `failed`,
   `skipped`), `startedAt`, `finishedAt`, `error`, `note`, `attempts`, `runId`, `startedBy`
   (the user who started it, so a shared step can show in that user's sidebar).
-- ⬜ `P18-06` `jobs.steps.process`. `processed` becomes true when this step is done, not on the
+  *2026-12-07: `modules/step/`, a leaf module the three owners import, with `StepChange` and
+  the one update every change goes through (`change_step`).*
+- ✅ `P18-06` `jobs.steps.process`. `processed` becomes true when this step is done, not on the
   first `techStack` write, so a job whose details fail stays on Unprocessed with its error.
-- ⬜ `P18-07` `matches.steps.match`. The row is created when the step starts with `score: null`;
+  *2026-12-07: the field, and finishing the step as done sets `processed`. The old rule on the
+  `techStack` write stays until `P18-12`, so Process keeps working before the AI tier writes
+  steps.*
+- ✅ `P18-07` `matches.steps.match`. The row is created when the step starts with `score: null`;
   every reader of matches — summaries, the unscored query, the board, Insights, the MCP tools —
   treats a null score as not scored yet.
-- ⬜ `P18-08` `applications.steps.tailor` and `applications.steps.interviewPrep`.
-- ⬜ `P18-09` Start and finish a step: one endpoint per owner, checking the allowed changes
+  *2026-12-07: every join and count of matches filters on `score: {$ne: null}`, and
+  `getMatch` answers 404 for an unscored row; the MCP tools read through these endpoints.*
+- ✅ `P18-08` `applications.steps.tailor` and `applications.steps.interviewPrep`.
+- ✅ `P18-09` Start and finish a step: one endpoint per owner, checking the allowed changes
   (waiting → running → done | failed | skipped; failed → running on retry, `attempts` + 1). A
   late or repeated message gets 409 and changes nothing.
-- ⬜ `P18-10` `GET /progress/active`: your running steps, and those that finished in the last
-  10 s, each with its job's title and company. `GET /job/{id}/steps`: a job's shared steps and
+  *2026-12-07: `POST /job/steps/process/{id}`, `/match/steps/{jobId}` and
+  `/application/steps/{tailor|interviewPrep}/{jobId}`, body `{state, runId, error, note}`:
+  `running` starts, the rest finish. The allowed states sit in the update's filter, so two
+  messages at once cannot both win. Starting also works from done and skipped (a re-score or
+  re-tailor) and from a stuck step. Starting tailor creates the application, as the finished
+  resume would; interview prep needs one. A failure without its error is a 422.*
+- ✅ `P18-10` `GET /progress/active`: your running steps, and those that finished in the last
+  10 s, each with its job's title and company. `GET /job/steps/{id}`: a job's shared steps and
   yours together. A step running 20 minutes after its last change is returned as failed (see
   Decided).
-- ⬜ `P18-11` Migration on Atlas, dry run first: jobs with a tech stack get Process done, matches
+  *2026-12-07: `modules/progress/` (owns no collection) and `job_steps` in the job module. A
+  stuck step reads as failed at `startedAt` + 20 min, so it never shows in the sidebar.*
+- ✅ `P18-11` Migration on Atlas, dry run first: jobs with a tech stack get Process done, matches
   get Match done, applications with a resume get Tailor done, and those with interview prep get
   Interview prep done. Start and finish times stay empty where nothing recorded them.
+  *2026-12-07: `server/migrate_step_records.py`, run on Atlas the same day: 14 jobs, 3 matches
+  and 1 application written; a second dry run finds nothing. It fills only a step with no
+  record or still waiting, so it is safe to run twice and beside a live AI tier.*
 
 **AI tier — writing them**
-- ⬜ `P18-12` Process: start the step before the model call, finish it after the details are
-  saved; any failure on the way finishes it as failed with the error.
-- ⬜ `P18-13` Match: start and finish around the compare call.
-- ⬜ `P18-14` Resume tailor and interview prep: start and finish around their calls.
+- ✅ `P18-12` Process: start the step before the model call, finish it after the details are
+  saved; any failure on the way finishes it as failed with the error. Then drop the server's
+  old rule that a `techStack` write sets `processed` (`update_job`).
+  *2026-12-07: `agents/steps.py` sends every start and finish; a refused record is logged,
+  never raised, except a dead token. Process is recorded in `analysis._read` only for a job
+  not processed yet, and in the capture parser around its stack write. The server's old rule
+  is gone, so `processed` now means the step is done.*
+- ✅ `P18-13` Match: start and finish around the compare call.
+  *2026-12-07: inside `matching.rectify`, so Analyze, batch scoring and a second caller joining
+  the same job record one step. A gated job is done, its note naming the gate.*
+- ✅ `P18-14` Resume tailor and interview prep: start and finish around their calls.
+  *2026-12-07: in `api/tailoring/service.py` and `api/interview/service.py`. A refused tailor
+  (keywords not chosen) is failed with its reason.*
 
 **UI — reading them**
-- ⬜ `P18-15` The sidebar Agents panel reads `GET /progress/active` every 3 s while anything
+- ✅ `P18-15` The sidebar Agents panel reads `GET /progress/active` every 3 s while anything
   runs and every 30 s otherwise, so a run started in another tab or from Claude Code shows too.
   It replaces `useRunWatch` and its four streams.
-- ⬜ `P18-16` The job page's tracker reads `GET /job/{id}/steps`: Process, Match, Resume tailor
+  *2026-12-07: `hooks/useSteps.js`. Process, Match & score, Resume tailor and Interview prep
+  come from the records, each linked to its job. Discovery is not a job step, so it keeps
+  `useRunWatch("discovery")`; re-index and suggested cuts keep the in-memory store. Step
+  times now leave the server in UTC, so a page reads them right in any time zone.*
+- ✅ `P18-16` The job page's tracker reads `GET /job/steps/{id}`: Process, Match, Resume tailor
   and Interview prep, each with its state, time and error, after a reload too.
-- ⬜ `P18-17` Unprocessed rows and the batch bar take each job's state from its record, so a
+- ✅ `P18-17` Unprocessed rows and the batch bar take each job's state from its record, so a
   failed Process shows its error and Retry after a reload. Batch runs keep their start, queue and
   Stop.
-- ⬜ `P18-18` The timed bars for tailor and interview prep read their step instead of the
+  *2026-12-07: `JobRead` carries `steps.process` (a stuck step reads failed). A row with no
+  live event takes its state from the record, and one running elsewhere is read again every
+  3 s until it ends. The batch bar still follows the run's stream.*
+- ✅ `P18-18` The timed bars for tailor and interview prep read their step instead of the
   in-memory store, so they survive a reload; suggested cuts and re-index keep the store, since
   they are not job steps.
 
 **Tests**
-- ⬜ `P18-19` Server: each allowed change, a 409 for a repeated finish, `attempts` on retry, a
+- ✅ `P18-19` Server: each allowed change, a 409 for a repeated finish, `attempts` on retry, a
   stuck step reported as failed, `/progress/active` showing only your steps, and the migration
   on a fixture database.
-- ⬜ `P18-20` AI tier: every step started and finished around its call, and a failure recorded
+- ✅ `P18-20` AI tier: every step started and finished around its call, and a failure recorded
   with its error.
-- ⬜ `P18-21` Web: the sidebar and job page drawn from records; a reload mid-step keeps the state.
+- ✅ `P18-21` Web: the sidebar and job page drawn from records; a reload mid-step keeps the state.
 
 **Check:** start an analysis, reload the job page, then restart the AI tier mid-step — the page
 shows the step running, then failed with a reason, and never spins forever. A job whose details

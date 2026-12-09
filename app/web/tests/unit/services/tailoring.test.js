@@ -14,14 +14,14 @@ describe("tailoring service", () => {
 
     it("suggests cuts with a 60s timeout", async () => {
         await suggestCuts("j1");
-        expect(onlyRequest(mocks.ai)).toMatchObject({ method: "POST", url: "/tailoring/j1/cuts", timeout: 60000 });
+        expect(onlyRequest(mocks.ai)).toMatchObject({ method: "POST", url: "/tailoring/cuts/j1", timeout: 60000 });
     });
 
     it("applies the chosen cuts", async () => {
         await applyCuts("j1", [12, 14]);
         expect(onlyRequest(mocks.ai)).toMatchObject({
             method: "POST",
-            url: "/tailoring/j1/cut",
+            url: "/tailoring/cut/j1",
             body: { lines: [12, 14] },
         });
     });

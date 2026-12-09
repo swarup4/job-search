@@ -1,6 +1,6 @@
 import { PANEL_CSS, PANEL_WIDTH } from "@/features/panel/style";
 import { findBySelector } from "@/features/fieldFill/selector";
-import type { FrameResult, PendingQuestion, UserAnswer } from "@/shared/messages";
+import type { AnswerSuggestion, FrameResult, PendingQuestion, UserAnswer } from "@/shared/messages";
 
 /**
  * The review panel, docked into the application page itself rather than the
@@ -39,6 +39,11 @@ export interface PanelHandlers {
     onClearHighlights: () => void;
     /** Null when the tab matches nothing staged, so there is no application to move. */
     onSubmitted: (() => Promise<void>) | null;
+    /** Stored answers matched to pending questions (P15-02). Use puts one into the
+     * panel's own box; only Fill answers reaches the form. */
+    suggestions?: AnswerSuggestion[];
+    /** Why there are no suggestions, when the AI tier could not be asked. */
+    suggestionError?: string | null;
 }
 
 function host(doc: Document): { element: HTMLElement; root: ShadowRoot } {
@@ -95,6 +100,35 @@ function control(doc: Document, question: PendingQuestion): HTMLElement {
     return input;
 }
 
+/** A select can only take one of its own options. */
+function fits(field: HTMLInputElement | HTMLSelectElement, answer: string): boolean {
+    if (!(field instanceof HTMLSelectElement)) return true;
+    return Array.from(field.options).some((option) => option.value !== "" && option.value === answer);
+}
+
+/** "From your answer bank: …" and a Use button that copies it into the panel's box.
+ * The form is untouched until the user presses Fill answers. */
+function offer(
+    doc: Document,
+    field: HTMLInputElement | HTMLSelectElement,
+    suggestion: AnswerSuggestion,
+): HTMLElement {
+    const row = doc.createElement("div");
+    row.className = "suggestion";
+    const text = doc.createElement("span");
+    const preview = suggestion.answer.length > 120 ? `${suggestion.answer.slice(0, 117)}…` : suggestion.answer;
+    text.textContent = `From your answer bank: ${preview}`;
+    text.title = suggestion.answer;
+    const use = doc.createElement("button");
+    use.type = "button";
+    use.textContent = "Use";
+    use.addEventListener("click", () => {
+        field.value = suggestion.answer;
+    });
+    row.append(text, use);
+    return row;
+}
+
 export function renderPanel(result: FrameResult, handlers: PanelHandlers): void {
     const doc = document;
     const { root } = host(doc);
@@ -136,6 +170,10 @@ export function renderPanel(result: FrameResult, handlers: PanelHandlers): void 
     // In the panel, `blocked` is the reason answers filled here were not saved.
     if (result.blocked) body.append(hint(doc, result.blocked));
 
+    if (handlers.suggestionError && result.pending.length > 0) {
+        body.append(hint(doc, `Answer bank suggestions are unavailable: ${handlers.suggestionError}`));
+    }
+
     if (result.filled.length === 0 && result.pending.length > 0) {
         body.append(
             hint(doc, "Nothing could be answered from what is stored. Fill these in — they go straight into the form."),
@@ -152,6 +190,7 @@ export function renderPanel(result: FrameResult, handlers: PanelHandlers): void 
 
         const list = doc.createElement("ol");
         list.className = "questions";
+        const suggested = new Map((handlers.suggestions ?? []).map((s) => [s.selector, s]));
 
         for (const question of result.pending) {
             const item = doc.createElement("li");
@@ -166,6 +205,8 @@ export function renderPanel(result: FrameResult, handlers: PanelHandlers): void 
             inputs.set(question.selector, field);
 
             item.append(label, field);
+            const suggestion = suggested.get(question.selector);
+            if (suggestion && fits(field, suggestion.answer)) item.append(offer(doc, field, suggestion));
             list.append(item);
         }
 
