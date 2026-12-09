@@ -36,7 +36,7 @@ alongside.
    `P13-05`: run `python -m eval.near_misses` and set `NEAR_MISS_THRESHOLD`.
 3. **Lock it in** (Phase 10). ~~`P10-04` run the live adversarial tests~~ *(done 2026-12-09)*, `P10-10` near misses in
    the runner, then `P14-10`. (`CC-05`, CI green once, is done.)
-4. **Features** (Phase 15). `P15-01`…`P15-03`, and what is left of `P15-04` and `P15-05` after
+4. **Features** (Phase 15). `P15-02` and `P15-03`, and what is left of `P15-04` and `P15-05` after
    Phase 17. About a week and a half.
 5. **Graph** (Phase 8) — *optional (D8)*. `P8-05` pipeline graph, `P8-09` checkpoints,
    `P8-06` approval interrupts with `P8-08` on screen. About 1.5 weeks, only if Phase 16 goes
@@ -105,7 +105,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; ten more stages planned |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
-| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | Resume import, a growing answer bank, learning from edits | 🚧 `P15-04` and `P15-05` partly done by Phase 17; the rest not started |
+| [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank, learning from edits | 🚧 `P15-04` and `P15-05` partly done by Phase 17; the rest not started |
 | [16](#17-phase-16--server-for-invited-users) | Server for invited users | A server for a small invited group | ⬜ not started |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
@@ -1682,10 +1682,6 @@ once per profile.
 (`FE-03`) is parked (§23).*
 
 **AI tier**
-- ⬜ `P15-01` 🟠 *(was `FE-01`)* **Resume import.** PDF or DOCX to markdown, one schema-constrained
-  call per section into the five profile collections, each value checked against the document as
-  `parsing.py` does, and shown on My Details for confirmation before saving. Removes the need to
-  type a whole CV
 - ⬜ `P15-02` 🟠 *(was `FE-02`)* **Answer bank that grows.** A write route so an answer typed in the
   extension is saved (`upsert_answer` has none today). For a question the word match misses, an
   embedding search over the bank with its own measured threshold (question against question; the
@@ -1715,7 +1711,8 @@ once per profile.
   (BSD). Still open: checking that the extracted text holds the contact details and every
   keyword you selected; it can extend `modules/resume/layout.py`*
 
-**Check:** a new tester goes from an uploaded resume to a tailored PDF without typing a profile.
+**Check:** an answer typed once in the extension is offered for the same question next time, and
+a declined tailoring suggestion is not made again.
 
 ---
 
@@ -1786,7 +1783,7 @@ open-source `ai-job-search` framework, keeping only what fits D6 and the consent
 
 Already planned elsewhere, so not repeated here: the posting guard (`P14-11`, built), gates on
 location, work mode and experience (`P14-12`, built), the compiled-PDF text check (`P15-05`),
-follow-up drafts (`P4-03`, `P11-05`), cover letters (`P11-04`) and resume import (`P15-01`). Left
+follow-up drafts (`P4-03`, `P11-05`) and cover letters (`P11-04`). Left
 out after the same review: §23.
 
 **Rules for every task here.** Gates stay in code, not in a model call. Anything that changes the
