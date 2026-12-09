@@ -108,7 +108,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
-| [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | 🟡 `P16-01` done |
+| [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | 🟡 `P16-01`, `P16-02` done |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
@@ -1732,7 +1732,7 @@ Resume import and learn-from-edits were dropped.
 ---
 
 ## 17. Phase 16 — A few local users
-🟡 **`P16-01` done 2026-12-10.** Make the app ready for up to five people, each running it on their
+🟡 **`P16-01` and `P16-02` done 2026-12-10.** Make the app ready for up to five people, each running it on their
 own machine (D1, D3). No server, so no rate limits, HTTPS or deployment. *Was Stage B of the launch plan (doc 10),
 which moved to a server; replanned 2026-12-10. Each machine needs enough memory for the local
 model, ideally a GPU — size it from the times `P10-11` records.*
@@ -1744,9 +1744,11 @@ model, ideally a GPU — size it from the times `P10-11` records.*
   templates are `resume.tex` now, take the PDF author and title from `{{FULL_NAME}}`, and their
   previews are rendered from a fictional profile. The Requestly login and signup bodies use
   placeholders. Git history still holds the old files*
-- ⬜ `P16-02` 🟡 *(was `SV-14`)* A backup command each person can run for their own database.
+- ✅ `P16-02` *(was `SV-14`)* A backup command each person can run for their own database.
   *Error tracking and the per-user cost page dropped 2026-12-10: each person reads the error log
-  in Settings*
+  in Settings. Done 2026-12-10: `server/backup.py` writes every collection to
+  `backup/<db>-<time>.zip` (mongodump's `.bson` format) with pymongo alone, so no extra tools;
+  `--restore FILE` is a dry run until `--apply`. Usage in the README*
 - ⬜ `P16-03` ⚪ *(was `SV-10`)* A compose file that starts `server`, `ai`, `app/web`, MongoDB and
   Ollama with one command, TeX Live in the server image — only if setting the app up by hand
   proves hard for the others. No HTTPS: everything is on localhost

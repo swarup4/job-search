@@ -218,6 +218,20 @@ cd server
 Open the dashboard, sign up (signup signs you in), and fill in **My Details** — that profile is
 what every score and every tailored resume is built from.
 
+### Back up and restore
+
+Your data lives only in your own MongoDB, so take a backup now and then:
+
+```bash
+cd server
+.venv/bin/python backup.py                                   # writes backup/jobpilot-<time>.zip
+.venv/bin/python backup.py --restore ../backup/FILE.zip      # dry run: lists what it would replace
+.venv/bin/python backup.py --restore ../backup/FILE.zip --apply
+```
+
+A restore replaces each collection in the file and leaves the rest alone. `backup/` is
+git-ignored. Template previews are files, not data: re-run `import_templates.py` to put them back.
+
 ---
 
 ## Configuration
