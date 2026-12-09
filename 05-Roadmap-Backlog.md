@@ -108,7 +108,7 @@ Steps 1–4 are about 3 to 4 weeks for one or two developers; step 5 adds 1.5 if
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; server suite and live-model tests pass; `P13-05` measurement waits on labels |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
-| [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | ⬜ not started |
+| [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | 🟡 `P16-01` done |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | ✅ done; gates, expiry, outcomes, Insights, interview prep and resume layout checks |
 
 **How to read a phase.** Each is split into **API**, **UI** and, where relevant, infrastructure and
@@ -256,7 +256,7 @@ this phase — it is templating, not intelligence.
   it, submit it as the default resume. The preview parses the rendered `.tex` in the browser
   (`util/texResume.js`), so the page and the stored document are the same string
 - ✅ `P2-15` **`Template2_BoldHeaderBand` had two contact links hardcoded in its `.tex`**
-  (`linkedin.com/in/swarup-saha-d7`, `github.com/swarup4`), printed after `{{CONTACT}}`. Every
+  (your own LinkedIn and GitHub), printed after `{{CONTACT}}`. Every
   user rendering that template got them. *2026-11-16: removed from the file in `templates/`.
   2026-12-02: removed from the stored copy ("Bold Header Band") too — re-running
   `import_templates.py` would not have done it, since it skips a name already imported. The
@@ -1732,15 +1732,18 @@ Resume import and learn-from-edits were dropped.
 ---
 
 ## 17. Phase 16 — A few local users
-⬜ **not started.** Make the app ready for up to five people, each running it on their
+🟡 **`P16-01` done 2026-12-10.** Make the app ready for up to five people, each running it on their
 own machine (D1, D3). No server, so no rate limits, HTTPS or deployment. *Was Stage B of the launch plan (doc 10),
 which moved to a server; replanned 2026-12-10. Each machine needs enough memory for the local
 model, ideally a GPU — size it from the times `P10-11` records.*
 
-- ⬜ `P16-01` 🔴 *(was `SV-12`)* **Personal data out of the repository:** `server/seed_profile.json`,
+- ✅ `P16-01` *(was `SV-12`)* **Personal data out of the repository:** `server/seed_profile.json`,
   `templates/base_resume.tex`, two files under `templates/GPT Template/`, and six template files
-  named after a real person. *The Atlas hostname went with `P13-01` and the README's "generation
-  is local" wording is true again since `P13-04`. The repository is public, and the others clone it*
+  named after a real person. *Done 2026-12-10: the seed profile and `base_resume.tex` are
+  untracked and ignored, kept on this machine; the `GPT Template/` files were already gone. The six
+  templates are `resume.tex` now, take the PDF author and title from `{{FULL_NAME}}`, and their
+  previews are rendered from a fictional profile. The Requestly login and signup bodies use
+  placeholders. Git history still holds the old files*
 - ⬜ `P16-02` 🟡 *(was `SV-14`)* A backup command each person can run for their own database.
   *Error tracking and the per-user cost page dropped 2026-12-10: each person reads the error log
   in Settings*
@@ -2161,8 +2164,7 @@ and gating in code. The Chrome extension is built (Phase 9).
 2. **Templating went to `{{TOKEN}}` replacement, not Jinja2.** The `template` module renders
    uploaded `.tex` files by substituting `{{FULL_NAME}}`, `{{CONTACT}}` and the rest — see
    `modules/template/service.render`. There is no `jinja2` dependency, and `templates/base_resume.tex`
-   now carries only *comments* describing `\VAR{}`/`\BLOCK{}`, with no such markers in it and nothing
-   reading the file. The six `templates/Template*/` designs use `{{TOKEN}}` and are what the module
+   is no longer in the repository (`P16-01`); nothing read it. The six `templates/Template*/` designs use `{{TOKEN}}` and are what the module
    expects. Rendered output **is** now compiled by a TeX engine — see `P2-12` and
    `docs/07-PDF-Setup-macOS.md`. The six designs were imported into the `templates` collection on
    2026-09-14 via `import_templates.py`, and the Resume screen renders and stores them.
