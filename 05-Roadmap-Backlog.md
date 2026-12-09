@@ -1110,11 +1110,15 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
 - ⛔ `P10-01` Ragas suite: **faithfulness** (the automated no-fabrication check), context
   precision and recall. *Left out (§23): the runner in `P10-08` answers the same questions for
   now. Ragas is open source, so it can come back*
-- ⬜ `P10-02` 🟠 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
+- 🟡 `P10-02` 🟠 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
   for requirements, the four details, present/missing verdicts and true near misses. Grow it
   later; 20 catches a regression. Stored under `ai/eval/data/` in the shape `ai/eval/dataset.py`
   reads, with personal details taken out. `ai/eval/sample/` holds one invented posting to show
-  the format; it is not this set
+  the format; it is not this set *2026-12-09: `python -m eval.export --jobs … --out eval/data/set.json` starts the
+  set: the chosen postings as the pipeline reads them and the profile without name, email,
+  phone, links or picture, every label empty. It never overwrites a file. `ai/eval/data/` is
+  gitignored, so the set stays on this machine. The other two profiles are edited variants of
+  the first. Waits on `P10-11`'s run for its postings; no labels written yet*
 - ⬜ `P10-03` ⚪ A **local** judge model, so evaluation does not leak what generation protects.
   *Not needed for now: the runner scores against labels, not a judge, and every model is local
   since `P13-04`*
