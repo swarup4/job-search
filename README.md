@@ -44,7 +44,7 @@ function called from an API endpoint.
 | **AI tier** (`ai`) | **Built, without agents.** Its own FastAPI server on `:8001` runs discovery, capture parsing, analysis, scoring and tailoring as background runs that stream progress over server-sent events |
 | **Job discovery** | **Workday only.** 41 companies registered (33 enabled), scraped from their public Workday feeds with no LLM. Every other platform is planned — roadmap Phase 12 |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
-| **RAG** | **Built.** Profile chunks embedded by an open-weights model on Ollama (`bge-m3`) and searched by exact cosine in the server, used for near-miss hints |
+| **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
 | **Resume** | **Built.** Six LaTeX templates rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
 | **Chrome extension** (`app/extension`) | **Built.** Fills Workday, Greenhouse, Lever and LinkedIn Easy Apply forms, highlights every field it touched, captures any career page into a job. No LLM fallback for unclear fields yet |
 | **Agents, MCP servers, scheduler, Ragas** | **Not started** — roadmap Phases 7, 8 and 10 |
@@ -134,15 +134,14 @@ capture (extension)  ─────┴─▶ job + description ─▶ analyze: 
 | | Where it goes |
 |---|---|
 | Every LLM call — parsing, extraction, scoring, tailoring | **local Ollama** by default (`LLM_BASE_URL`) |
-| Profile chunk text and keyword labels, when embedded | **local Ollama** by default (`EMBED_BASE_URL`) |
+| Text sent to be embedded: profile chunks, requirement labels, screening questions (never answers), resume bullets | **Voyage's API** (`api.voyageai.com`) |
 | Your data at rest | the MongoDB that `MONGODB_URI` names — this machine by default |
 | Career-page requests | the companies' own public job feeds |
 
-With the defaults, nothing but scraping requests leaves the machine. Pointing `LLM_BASE_URL` or
-`EMBED_BASE_URL` at another host is possible and sends the text in each request there; the
-Settings screen then marks that model "not local". The guardrail suite
-(`ai/tests/test_guardrails.py`) fails if a hosted model endpoint or a hosted embedding service
-appears in code or an env template.
+Generation never leaves the machine: `LLM_BASE_URL` is refused at startup unless it is local.
+Embedding text does — it goes to Voyage, from `ai/rag/embeddings.py` only. The guardrail suite
+(`ai/tests/test_guardrails.py`) fails if a hosted model endpoint appears anywhere, or Voyage is
+named outside that file and the AI tier's config.
 
 ---
 
@@ -151,7 +150,7 @@ appears in code or an env template.
 | Layer | Choice |
 |---|---|
 | Generation | [Ollama](https://ollama.com/) over its OpenAI-compatible API; default `qwen3.5:9b`. Every call is schema-constrained (`strict` JSON Schema) and validated with Pydantic |
-| Embeddings | [`bge-m3`](https://ollama.com/library/bge-m3) on Ollama, 1024 dimensions, over the same OpenAI-compatible API |
+| Embeddings | Voyage's hosted API through the `voyageai` SDK, `voyage-4-lite`, 1024 dimensions |
 | Database | [MongoDB](https://www.mongodb.com/) via [Beanie](https://beanie-odm.dev/) 2 / pymongo async; any MongoDB, Community Server included |
 | Backend | [FastAPI](https://fastapi.tiangolo.com/) ×2 (`server`, `ai`), Python 3.12, [uv](https://docs.astral.sh/uv/) |
 | Auth | argon2 password hashes, JWT access + refresh tokens |
@@ -172,11 +171,11 @@ appears in code or an env template.
 - Node.js 18+ and npm
 - MongoDB — [Community Server](https://www.mongodb.com/try/download/community) on this machine
   is enough
-- [Ollama](https://ollama.com/download) with the chat model and the embedding model pulled:
+- [Ollama](https://ollama.com/download) with the chat model pulled:
   ```bash
   ollama pull qwen3.5:9b
-  ollama pull bge-m3
   ```
+- A [Voyage](https://www.voyageai.com/) API key, as `VOYAGE_API_KEY` in `ai/.env`, for embeddings
   Set the model's context window (`num_ctx` in its Modelfile) to match `LLM_NUM_CTX`, default
   16384 — Ollama ignores a per-request size on its OpenAI endpoint
 - Google Chrome, for the extension
@@ -262,9 +261,11 @@ Values below are the defaults in code; an absent `.env` boots against them.
 | `LLM_DISABLE_THINKING` | off | turn on for Qwen3-family models |
 | `LLM_TIMEOUT` / `LLM_ATTEMPTS` | `240` / `3` | one try plus two schema-repair retries |
 | `MATCH_LLM_*`, `BRIEF_LLM_*`, `INVENTORY_LLM_*` | fall back to `LLM_*` | give scoring, posting briefs or the skill inventory their own model |
-| `EMBED_BASE_URL` | `http://localhost:11434/v1` | Ollama's OpenAI-compatible endpoint |
-| `EMBED_MODEL` / `EMBED_DIMS` | `bge-m3` / `1024` | a reply of another size is refused |
-| `NEAR_MISS_THRESHOLD` | `0.53` | provisional for `bge-m3`; `python -m rag.embeddings` prints a reading. Re-measure if the model changes |
+| `VOYAGE_API_KEY` | — | required for analysis, scoring, answer suggestions and cuts |
+| `VOYAGE_EMBED_MODEL` / `VOYAGE_EMBED_DIMS` | `voyage-4-lite` / `1024` | a reply of another size is refused. Changing the model re-embeds the profile on the next run |
+| `EMBED_TIMEOUT` / `EMBED_ATTEMPTS` | `120` / `3` | total tries; only rate limits, a busy service and timeouts are retried |
+| `NEAR_MISS_THRESHOLD` | `0.45` | read on `voyage-4-lite`; `python -m rag.embeddings` prints a reading. Re-measure if the model changes |
+| `ANSWER_MATCH_THRESHOLD` | `0.35` | read on `voyage-4-lite`; a recall filter, the model makes the pick |
 | `SCORING_MAX_JOBS` | `50` | how many jobs one scoring run takes |
 | `SCRAPE_*` | | User-Agent, per-host concurrency, page caps, fallback filters |
 | `TAILORED_DIR` | | where tailored `.tex` files are written |

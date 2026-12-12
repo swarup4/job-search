@@ -1,13 +1,11 @@
-"""Embeddings for the near-miss check — an open-weights model, served by Ollama.
+"""Embeddings for the near-miss check — Voyage's hosted API, through its SDK.
 
-One OpenAI-compatible endpoint and one model, set by three environment values, the
-same way `config/llm.py` reaches the generation model. The default is `bge-m3` on the
-Ollama already running for generation, so no profile text and no posting text leaves
-the machine to be embedded, and no key is needed.
+The one place in this repo where text leaves the machine (invariant 3): profile chunks,
+requirement labels, screening questions and resume bullets are sent to Voyage to be
+embedded. Generation stays local. No other file imports `voyageai`.
 
-`bge-m3` embeds every text the same way: a requirement label and a profile span go up
-through one call, with no query or document side to get wrong. A model that does treat
-the two differently needs that added back here before it is used.
+Every text is embedded the same way (no `input_type`): a requirement label and a
+profile span go up through one call, with no query or document side to get wrong.
 """
 
 from __future__ import annotations
@@ -17,46 +15,44 @@ import math
 import os
 from collections.abc import Sequence
 
-import httpx
+import voyageai
+import voyageai.error
 
 import config  # noqa: F401 — imported for its .env load
-from config.llm import require_local
 
-EMBED_BASE_URL = require_local(
-    os.environ.get("EMBED_BASE_URL", "http://localhost:11434/v1"), "EMBED_BASE_URL"
-)
-EMBED_API_KEY = os.environ.get("EMBED_API_KEY", "")
-EMBED_MODEL = os.environ.get("EMBED_MODEL", "bge-m3")
-# What the model is expected to return, checked on every reply. A model swapped for
-# one of another size would otherwise store vectors the search silently leaves out.
-EMBED_DIMS = int(os.environ.get("EMBED_DIMS", "1024"))
+VOYAGE_API_KEY = os.environ.get("VOYAGE_API_KEY", "")
+# Shown on the Settings screen: where the embedded text goes.
+EMBED_HOST = "api.voyageai.com"
+EMBED_MODEL = os.environ.get("VOYAGE_EMBED_MODEL", "voyage-4-lite")
+# Asked for on every call and checked on every reply. Vectors of another size would be
+# stored and then silently left out of every search.
+EMBED_DIMS = int(os.environ.get("VOYAGE_EMBED_DIMS", "1024"))
 EMBED_TIMEOUT = float(os.environ.get("EMBED_TIMEOUT", "120"))
-# A local model server drops a request while it loads the model; one more try is the
-# difference between a scoring run that finishes and one that loses a job to a cold start.
+# Total tries, the first included. The SDK retries only rate limits, a busy service and
+# timeouts; a refused request is not tried again.
 EMBED_ATTEMPTS = int(os.environ.get("EMBED_ATTEMPTS", "3"))
 
 # The cosine at or above which a profile span is offered as a near miss for a Missing
 # requirement. It belongs to one embedding model: a cosine from one model says nothing
 # about the scale of another.
 #
-# PROVISIONAL. Read on 2026-11-18 with `python -m rag.embeddings` on `bge-m3`: the
-# 8 related labels scored 0.448–0.604 and the 6 unrelated ones 0.376–0.522, so the two
-# groups OVERLAP and no value separates them on that sample. 0.35, the value measured
-# for the hosted model this replaced, would flag every one. This sits just above the
-# highest unrelated score instead: a missed hint costs nothing, and a wrong one invites
-# a claim the user cannot back. It keeps 3 of the 8 real near misses. Whether `bge-m3`
-# is good enough at this, and where the line belongs, is settled on the labelled set
-# (docs/12, OS-05 and EV-07).
-NEAR_MISS_THRESHOLD = float(os.environ.get("NEAR_MISS_THRESHOLD", "0.53"))
+# PROVISIONAL. Read on 2026-12-12 with `python -m rag.embeddings` on `voyage-4-lite`:
+# the 8 related labels scored 0.470–0.591 and the 6 unrelated ones 0.221–0.428, so the
+# groups separate (on `bge-m3` they overlapped). This sits mid-gap, ~0.02 clear of each
+# side: a missed hint costs nothing, and a wrong one invites a claim the user cannot
+# back. 14 invented labels is a first reading; the labelled set decides (P10-10).
+NEAR_MISS_THRESHOLD = float(os.environ.get("NEAR_MISS_THRESHOLD", "0.45"))
 
 # How close a form's question must be to a stored one to be shown to the model as a
-# candidate (P15-01). A recall filter, not the decision: read on 2026-12-10 on `bge-m3`
-# over 10 related and 10 unrelated question pairs, related scored 0.515–0.839 and
-# unrelated 0.489–0.828 ("Expected CTC" against "Current CTC" is 0.828), and "What is
-# your current annual compensation?" scored only 0.456 against "Current CTC (in LPA)".
-# No line separates them, so this sits under the lowest related score seen and the
-# model picks among the few that pass, or says to ask. Unmeasured beyond that sample.
-ANSWER_MATCH_THRESHOLD = float(os.environ.get("ANSWER_MATCH_THRESHOLD", "0.45"))
+# candidate (P15-01). A recall filter, not the decision: the top CANDIDATES that pass
+# go to the model, which picks one or says to ask. Read on 2026-12-12 on `voyage-4-lite`
+# over 10 related and 10 unrelated question pairs: related scored 0.359–0.887 and
+# unrelated 0.444–0.894. HR shorthand scores lowest ("Current CTC (in LPA)" against
+# "What is your current annual compensation?" is 0.359; "Notice period" against "How
+# soon can you join?" 0.394), while "Current employer" against "Previous employer" is
+# 0.894. No line separates them, so this sits under the lowest related score seen and
+# nearly every question reaches the model. Unmeasured beyond that sample.
+ANSWER_MATCH_THRESHOLD = float(os.environ.get("ANSWER_MATCH_THRESHOLD", "0.35"))
 
 type Vector = list[float]
 
@@ -71,29 +67,30 @@ class Embeddings:
     def __init__(
         self,
         model: str = EMBED_MODEL,
-        base_url: str = EMBED_BASE_URL,
-        api_key: str = EMBED_API_KEY,
+        api_key: str = VOYAGE_API_KEY,
         dimensions: int = EMBED_DIMS,
         attempts: int = EMBED_ATTEMPTS,
         timeout: float = EMBED_TIMEOUT,
     ) -> None:
         self.model = model
         self.dimensions = dimensions
-        self._url = f"{base_url.rstrip('/')}/embeddings"
-        self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        self._attempts = max(1, attempts)
-        self._timeout = timeout
+        # The SDK's `max_retries` counts every try, the first included.
+        self._client = voyageai.AsyncClient(
+            api_key=api_key or None, max_retries=max(1, attempts), timeout=timeout
+        )
 
     async def embed(self, texts: Sequence[str]) -> list[Vector]:
         if not texts:
             return []
-        body = await self._post({"model": self.model, "input": list(texts)})
         try:
-            # Sorted by the index the server reports: the protocol allows any order.
-            rows = sorted(body["data"], key=lambda row: row["index"])
-            vectors = [[float(value) for value in row["embedding"]] for row in rows]
-        except (KeyError, TypeError, ValueError) as error:
-            raise EmbeddingError(f"unreadable reply from {self.model}: {error}") from error
+            reply = await self._client.embed(
+                list(texts), model=self.model, output_dimension=self.dimensions
+            )
+        except voyageai.error.VoyageError as error:
+            raise EmbeddingError(
+                f"embedding with {self.model} failed — {type(error).__name__}: {error}"
+            ) from error
+        vectors = [[float(value) for value in vector] for vector in reply.embeddings]
 
         if len(vectors) != len(texts):
             raise EmbeddingError(
@@ -103,28 +100,9 @@ class Embeddings:
         if wrong:
             raise EmbeddingError(
                 f"{self.model} returned {min(wrong)}-dimension vectors; "
-                f"EMBED_DIMS says {self.dimensions}"
+                f"VOYAGE_EMBED_DIMS says {self.dimensions}"
             )
         return vectors
-
-    async def _post(self, payload: dict[str, object]) -> dict:
-        failure = ""
-        for attempt in range(1, self._attempts + 1):
-            try:
-                async with httpx.AsyncClient(timeout=self._timeout) as client:
-                    response = await client.post(self._url, json=payload, headers=self._headers)
-            except httpx.HTTPError as error:
-                failure = f"{type(error).__name__}: {error}"
-            else:
-                if response.status_code < 400:
-                    return response.json()
-                failure = f"{response.status_code}: {response.text[:200]}"
-                # A refused request will be refused again; only a server fault is retried.
-                if response.status_code < 500:
-                    break
-            if attempt < self._attempts:
-                await asyncio.sleep(attempt)
-        raise EmbeddingError(f"embedding with {self.model} failed — {failure}")
 
 
 def cosine(a: Vector, b: Vector) -> float:
