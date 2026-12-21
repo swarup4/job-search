@@ -12,8 +12,6 @@ import { toast } from "@/component/ui/toast";
 import { Badge } from "@/component/ui/badge";
 import { ApiError, addSkill, updateSkill } from "@/services";
 import {
-    selectSkillCount,
-    selectSkillGroups,
     skillGroupAdded,
     skillGroupUpdated,
 } from "@/store/profile/profileSlice";
@@ -21,8 +19,8 @@ import { skillGroupInitialValues, skillGroupSchema } from "@/util/schema";
 import { cn } from "@/util/helper";
 
 export function SkillsSection() {
-    const groups = useSelector(selectSkillGroups);
-    const total = useSelector(selectSkillCount);
+    const groups = useSelector((state) => state.profile.skillGroups);
+    const total = groups.reduce((n, g) => n + g.items.length, 0);
     const dispatch = useDispatch();
     const [addingGroup, setAddingGroup] = useState(false);
 

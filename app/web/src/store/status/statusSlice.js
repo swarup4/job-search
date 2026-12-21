@@ -1,7 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-import { signedOut } from "@/store/auth/authSlice";
-
 /**
  * `GET /api/status`, kept for every screen. Loaded when the shell mounts (so on every
  * page refresh), on the header's Refresh, and after an action that changes a number —
@@ -28,13 +26,10 @@ const statusSlice = createSlice({
             Object.assign(state, { badges, pipeline, jobs, discovery, profile, serverTime });
             state.syncedAt = Date.now();
         },
+        statusReset: () => initialState,
     },
-    // The next account to sign in on this tab must not see the last one's numbers.
-    extraReducers: (builder) => builder.addCase(signedOut, () => initialState),
 });
 
-export const { statusLoaded } = statusSlice.actions;
-
-export const selectStatus = (state) => state.status;
+export const { statusLoaded, statusReset } = statusSlice.actions;
 
 export default statusSlice.reducer;

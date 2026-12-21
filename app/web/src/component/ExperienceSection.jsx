@@ -12,12 +12,12 @@ import { Button } from "@/component/ui/button";
 import { toast } from "@/component/ui/toast";
 import { Badge } from "@/component/ui/badge";
 import { ApiError, addExperience, updateExperience } from "@/services";
-import { roleAdded, roleUpdated, selectExperience } from "@/store/profile/profileSlice";
+import { roleAdded, roleUpdated } from "@/store/profile/profileSlice";
 import { experienceInitialValues, experienceSchema } from "@/util/schema";
 import { MONTHS, PRESENT, cn, joinMonthYear } from "@/util/helper";
 
 export function ExperienceSection() {
-    const roles = useSelector(selectExperience);
+    const roles = useSelector((state) => state.profile.experience);
     const dispatch = useDispatch();
     // null = closed. { entry: null } = adding; { entry } = editing that one.
     const [editing, setEditing] = useState(null);

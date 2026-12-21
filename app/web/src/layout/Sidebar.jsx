@@ -11,7 +11,6 @@ import {
 import { SidebarIdentity } from "@/component/SidebarIdentity";
 import { NAV, ROUTES, sectionFor } from "@/routes";
 import { getTierSettings } from "@/services";
-import { selectStatus } from "@/store/status/statusSlice";
 import { ago, cn } from "@/util/helper";
 import { ThinBar } from "@/component/Progress";
 import { useRunWatch } from "@/hooks/useRunWatch";
@@ -73,7 +72,7 @@ const STEP_KIND = {
  * so this panel is where work stays visible while you are elsewhere.
  */
 function AgentPanel() {
-    const { syncedAt, discovery, jobs, badges } = useSelector(selectStatus);
+    const { syncedAt, discovery, jobs, badges } = useSelector((state) => state.status);
     const model = useGenerationModel();
     const loaded = Boolean(syncedAt);
     const discoveryRun = useRunWatch("discovery");
@@ -280,7 +279,7 @@ function activeHref(pathname, from) {
 }
 
 function Nav({ active }) {
-    const { badges } = useSelector(selectStatus);
+    const { badges } = useSelector((state) => state.status);
     return (
         <nav className="p-2">
             {NAV.map((item) => {
@@ -339,7 +338,7 @@ function RoutedMobileNav() {
 }
 
 function MobileLinks({ active }) {
-    const { badges } = useSelector(selectStatus);
+    const { badges } = useSelector((state) => state.status);
     return (
         <nav
             aria-label="Sections"

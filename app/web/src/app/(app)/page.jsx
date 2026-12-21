@@ -14,7 +14,6 @@ import { buttonVariants } from "@/component/ui/button";
 import { COLUMNS, usePipeline } from "@/hooks/usePipeline";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { ROUTES } from "@/routes";
-import { selectStatus } from "@/store/status/statusSlice";
 import { cn } from "@/util/helper";
 
 /**
@@ -37,7 +36,7 @@ export default function Page() {
     const ready = board.status === "ready";
     // Totals and the unscored count come from the status store, like every number
     // outside a list; "—" until the first read lands.
-    const status = useSelector(selectStatus);
+    const status = useSelector((state) => state.status);
     const counts = status.syncedAt ? status.pipeline : null;
     const names = useMemo(
         () => Object.fromEntries(Object.values(board.columns ?? {}).flatMap((column) => column.cards.map((card) => [card.id, card]))),
@@ -140,7 +139,7 @@ function SetAsideJobs({ data, onMore }) {
 /** The approval gate — the one coloured surface on the page. Hidden when nothing waits. */
 function ReviewGate() {
     // The same numbers the header and sidebar show, loaded once by the shell.
-    const { badges: pending } = useSelector(selectStatus);
+    const { badges: pending } = useSelector((state) => state.status);
     const total = pending.keywordSelections + pending.staged;
     if (!total) return null;
 

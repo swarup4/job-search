@@ -17,8 +17,6 @@ import {
     profileLoaded,
     profileLoading,
     profileReload,
-    selectLoadError,
-    selectStatus,
 } from "@/store/profile/profileSlice";
 
 /**
@@ -33,8 +31,8 @@ import {
  * from the store, and Formik reads its initial values exactly once.
  */
 export function ProfileEditor() {
-    const status = useSelector(selectStatus);
-    const error = useSelector(selectLoadError);
+    const status = useSelector((state) => state.profile.status);
+    const error = useSelector((state) => state.profile.error);
     const dispatch = useDispatch();
 
     // A ref, not `status`: the store updates a render too late to stop React's

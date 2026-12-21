@@ -9,7 +9,6 @@ import { ApiError, reportError } from "@/services";
 import { MobileNav, Sidebar } from "@/layout/Sidebar";
 import { Topbar } from "@/layout/Topbar";
 import { ROUTES } from "@/routes";
-import { selectAuthStatus } from "@/store/auth/authSlice";
 
 /**
  * The header and sidebar, rendered once by `app/(app)/layout.jsx` and kept mounted
@@ -17,7 +16,7 @@ import { selectAuthStatus } from "@/store/auth/authSlice";
  */
 export function AppShell({ children }) {
     const router = useRouter();
-    const status = useSelector(selectAuthStatus);
+    const status = useSelector((state) => state.auth.status);
     const refreshStatus = useRefreshStatus();
 
     useEffect(() => {

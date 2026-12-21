@@ -11,10 +11,9 @@ import { SignOutButton } from "@/component/SignOutButton";
 import { useScoringRun } from "@/hooks/useScoringRun";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { ROUTES } from "@/routes";
-import { selectStatus } from "@/store/status/statusSlice";
 
 export function Topbar() {
-    const { syncedAt } = useSelector(selectStatus);
+    const { syncedAt } = useSelector((state) => state.status);
     const refreshStatus = useRefreshStatus();
     const router = useRouter();
     const [term, setTerm] = useState("");

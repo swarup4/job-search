@@ -11,13 +11,13 @@ import { Button } from "@/component/ui/button";
 import { toast } from "@/component/ui/toast";
 import { Badge } from "@/component/ui/badge";
 import { ApiError, addEducation, updateEducation } from "@/services";
-import { educationAdded, educationUpdated, selectEducation } from "@/store/profile/profileSlice";
+import { educationAdded, educationUpdated } from "@/store/profile/profileSlice";
 import { educationInitialValues, educationSchema } from "@/util/schema";
 import { MONTHS, joinMonthYear } from "@/util/helper";
 import { cn } from "@/util/helper";
 
 export function EducationSection() {
-    const entries = useSelector(selectEducation);
+    const entries = useSelector((state) => state.profile.education);
     const dispatch = useDispatch();
     // null = closed. { entry: null } = adding; { entry } = editing that one.
     const [editing, setEditing] = useState(null);

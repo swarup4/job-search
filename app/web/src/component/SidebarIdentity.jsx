@@ -2,13 +2,12 @@
 
 import { useSelector } from "react-redux";
 
-import { selectUser } from "@/store/auth/authSlice";
 import { initials } from "@/util/helper";
 
 /** Who is signed in, at the top of the sidebar. Read from the store, so a refresh
  * and a navigation both show the same thing without touching storage here. */
 export function SidebarIdentity() {
-    const user = useSelector(selectUser);
+    const user = useSelector((state) => state.auth.user);
 
     return (
         <div className="flex items-center gap-3 border-b border-border px-5 py-4">
