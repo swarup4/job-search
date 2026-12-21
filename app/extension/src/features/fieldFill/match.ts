@@ -137,13 +137,13 @@ export function fromProfile(key: AnswerKey, profile: UserProfile): string | null
         case "email":
             return profile.email || null;
         case "phone":
-            return details?.phone ?? null;
+            return details?.phone || null;
         case "location":
-            return details?.location ?? null;
+            return details?.location || null;
         case "headline":
-            return details?.headline ?? profile.role ?? null;
+            return details?.headline || profile.role || null;
         case "summary":
-            return details?.summary ?? null;
+            return details?.summary || null;
         case "linkedin":
             return linkMatching(profile, /linked ?in/i);
         case "github":

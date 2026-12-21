@@ -3,7 +3,7 @@ from typing import Literal
 
 import pymongo
 from beanie import Document, PydanticObjectId
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class Link(BaseModel):
@@ -75,13 +75,19 @@ class Profile(Document):
 class ProfileRead(BaseModel):
     id: PydanticObjectId
     userId: PydanticObjectId
-    headline: str | None = None
-    phone: str | None = None
-    location: str | None = None
-    summary: str | None = None
+    headline: str = ""
+    phone: str = ""
+    location: str = ""
+    summary: str = ""
     links: list[Link] = Field(default_factory=list)
     # Read by the language gate (P17-02): a required language missing here fails it.
     languages: list[Language] = Field(default_factory=list, max_length=MAX_LANGUAGES)
+
+    # Older rows store null for an empty field; every reader gets "" either way.
+    @field_validator("headline", "phone", "location", "summary", mode="before")
+    @classmethod
+    def _empty_for_null(cls, value: str | None) -> str:
+        return value or ""
 
 
 # --- work experience ---------------------------------------------------------

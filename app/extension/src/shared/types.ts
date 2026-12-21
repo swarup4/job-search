@@ -22,10 +22,10 @@ export interface LoginResult {
 export interface ProfileRead {
     id: string;
     userId: string;
-    headline: string | null;
-    phone: string | null;
-    location: string | null;
-    summary: string | null;
+    headline: string;
+    phone: string;
+    location: string;
+    summary: string;
     links: Link[];
 }
 
