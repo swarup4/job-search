@@ -289,6 +289,11 @@ body {
 // readable over a busy background.
 :root[data-theme="glass"] body { text-shadow: 0 1px 2px oklch(0.06 0.02 260 / 0.9), 0 0 10px oklch(0.06 0.02 260 / 0.55); }
 :root[data-theme="glass"] .btn-gloss { text-shadow: none; }
+// Dark text sits on a light fill in this theme (tooltips, count badges, the active nav item),
+// where the halo only smudges it.
+:root[data-theme="glass"] :is(.text-background, .text-primary-foreground, .text-nav-active-foreground) {
+  text-shadow: none;
+}
 
 h1, h2, h3, h4, h5 {
   font-weight: 500;
