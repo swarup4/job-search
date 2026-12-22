@@ -7,6 +7,7 @@ export const SIDEBAR_KEY = "jobpilot_sidebar";
 export const BACKGROUNDS = [
     { key: "night-sky", label: "Milky Way", credit: "Venti Views" },
     { key: "blue-eclipse", label: "Blue eclipse", credit: "SVG, sharp at any size" },
+    { key: "aurora", label: "Aurora night", credit: "SVG, sharp at any size" },
 ];
 
 const KEYS = JSON.stringify(BACKGROUNDS.map((b) => b.key));

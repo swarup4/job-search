@@ -253,6 +253,7 @@ $elevation-glass: (
 $backgrounds: (
   "night-sky": (0.38, "night-sky.webp"),   // galaxy core
   "blue-eclipse": (0.3, "blue-eclipse.svg"), // lower planet's lit limb
+  "aurora": (0.12, "aurora.svg"),           // green aurora, lower left; already a dark sky
 );
 
 @each $key, $bg in $backgrounds {
