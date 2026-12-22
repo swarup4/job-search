@@ -113,6 +113,8 @@ $elevation-glass: (
   --shade: transparent;
   --btn-glass-top: var(--card);
   --btn-glass-bottom: var(--card);
+  --btn-tint-top: var(--primary-wash);
+  --btn-tint-bottom: var(--primary-tint);
   --field-top: var(--card);
   --field-bottom: var(--card);
   --field-focus: var(--card);
@@ -185,24 +187,26 @@ $elevation-glass: (
   --added-gutter: oklch(0.7 0.15 128);
 
   // Dark liquid glass (the user's pick; clear liquid read as distorted, light liquid as washed
-  // out): a navy tint over a medium frost and the thick lit edge ($glass-depth). An SVG
+  // out): a navy tint over a medium frost and a hairline edge ($glass-depth). An SVG
   // refraction lens was tried and removed: it kinked the background at every card edge.
   // Text over the brightest spots of an image may still fall below 4.5:1; the user accepted
   // that, and the text halo below carries it.
   --glass: oklch(0.16 0.02 260 / 0.28);
   --glass-strong: oklch(0.16 0.02 260 / 0.38);
-  --glass-rule: oklch(1 0 0 / 0.1);
+  // Frosted, not glossy (the user's call): a crisp hairline all round and one faint top line.
+  // No corner glints or bottom edge; the bevel tokens below stay so the shape is easy to bring back.
+  --glass-rule: oklch(1 0 0 / 0.16);
   --glass-rim: none;
-  --glass-depth: oklch(1 0 0 / 0.14);
-  --glass-hi: oklch(1 0 0 / 0.7);
-  --glass-lo: oklch(1 0 0 / 0.28);
-  --glass-glint: oklch(1 0 0 / 0.55);
+  --glass-depth: oklch(1 0 0 / 0.05);
+  --glass-hi: oklch(1 0 0 / 0.28);
+  --glass-lo: transparent;
+  --glass-glint: transparent;
   // A dialog scrolls its own content, so a ring would scroll away: its rim is inset shadows,
   // which stay on the edge and follow the corners.
   --glass-rim-inset: inset 1px 1px 0 oklch(1 0 0 / 0.42), inset -1px -1px 0 oklch(1 0 0 / 0.2);
   // The specular glint sits top-left.
   --glass-blur: blur(10px) saturate(170%);
-  --frost: radial-gradient(120% 70% at 15% 0%, oklch(1 0 0 / 0.16), transparent 45%);
+  --frost: radial-gradient(120% 70% at 15% 0%, oklch(1 0 0 / 0.07), transparent 45%);
   // The photo is picked in the topbar (data-bg; list in util/theme.js). A navy veil keeps
   // text at 4.6:1+ over each photo's brightest *blurred* region; --veil is solved per photo
   // below, and deepens by 0.15 at the top where page titles sit on the bare photo.
@@ -216,8 +220,12 @@ $elevation-glass: (
       oklch(0.12 0.04 260 / var(--veil)) 45%
     ),
     var(--scene-image) center / cover no-repeat;
-  --btn-glass-top: oklch(1 0 0 / 0.14);
-  --btn-glass-bottom: oklch(1 0 0 / 0.05);
+  // Outline buttons: frosted white tiles; soft buttons (and the active nav item): frosted
+  // royal blue. Both flat, no sheen, so only the solid button has any shine.
+  --btn-glass-top: oklch(1 0 0 / 0.1);
+  --btn-glass-bottom: oklch(1 0 0 / 0.07);
+  --btn-tint-top: oklch(0.55 0.2 262 / 0.36);
+  --btn-tint-bottom: oklch(0.55 0.2 262 / 0.28);
   --field-top: oklch(0.1 0.01 260 / 0.5);
   --field-bottom: oklch(0.1 0.01 260 / 0.35);
   --field-focus: oklch(0.1 0.01 260 / 0.6);
@@ -490,10 +498,8 @@ $ring-sizes: (
   .btn-gloss {
     --gloss: var(--button);
     --rim: var(--button-rim);
-    // A soft top highlight fading out by the middle, not a hard-stopped band (that is the
-    // dated 2000s gloss).
+    // Only a gentle vertical gradient and a faint top line: frosted UI, not glossy.
     background:
-      linear-gradient(180deg, oklch(1 0 0 / 0.24) 0%, transparent 55%),
       linear-gradient(
         180deg,
         color-mix(in oklch, var(--gloss) 82%, var(--rim)) 0%,
@@ -502,18 +508,16 @@ $ring-sizes: (
       );
     border: 1px solid color-mix(in oklch, var(--rim) 35%, var(--gloss));
     box-shadow:
-      inset 0 1px 0 color-mix(in oklch, var(--rim) 40%, white),
-      inset 0 -1px 2px oklch(0 0 0 / 0.22),
+      inset 0 1px 0 color-mix(in oklch, var(--rim) 50%, transparent),
       0 1px 2px oklch(0 0 0 / 0.1),
-      0 8px 22px -8px color-mix(in oklch, var(--gloss) 70%, transparent);
+      0 6px 18px -8px color-mix(in oklch, var(--gloss) 55%, transparent);
 
     &:hover {
       filter: brightness(1.08);
       box-shadow:
-        inset 0 1px 0 color-mix(in oklch, var(--rim) 40%, white),
-        inset 0 -1px 2px oklch(0 0 0 / 0.22),
+        inset 0 1px 0 color-mix(in oklch, var(--rim) 50%, transparent),
         0 1px 2px oklch(0 0 0 / 0.1),
-        0 12px 28px -10px color-mix(in oklch, var(--gloss) 80%, transparent);
+        0 10px 24px -10px color-mix(in oklch, var(--gloss) 65%, transparent);
     }
 
     &:active {
@@ -527,22 +531,16 @@ $ring-sizes: (
     }
   }
 
+  // Frosted, translucent tiles: a hairline border and one faint top line, no sheen or glow.
   .btn-glass {
     background: linear-gradient(180deg, var(--btn-glass-top), var(--btn-glass-bottom));
-    border: 1px solid color-mix(in oklch, var(--primary) 25%, var(--glass-rule));
-    box-shadow:
-      inset 0 1px 0 var(--sheen),
-      0 2px 10px color-mix(in oklch, var(--primary) 14%, transparent);
+    border: 1px solid var(--glass-rule);
+    box-shadow: inset 0 1px 0 var(--sheen);
 
-    &:hover {
-      box-shadow:
-        inset 0 1px 0 var(--sheen),
-        0 4px 16px color-mix(in oklch, var(--primary) 24%, transparent);
-    }
+    &:hover { filter: brightness(1.2); }
+    &:active { filter: brightness(0.9); }
 
-    &:active { box-shadow: inset 0 2px 4px color-mix(in oklch, var(--primary) 18%, transparent); }
-
-    &--tint { background: linear-gradient(180deg, var(--primary-wash), var(--primary-tint)); }
+    &--tint { background: linear-gradient(180deg, var(--btn-tint-top), var(--btn-tint-bottom)); }
   }
 
   // Inset, not raised like .btn-glass: a field reads as a well in the glass, darker at the top.
@@ -784,7 +782,7 @@ $ring-sizes: (
       border-color: var(--border);
       box-shadow: none;
 
-      &:hover, &:active { box-shadow: none; }
+      &:hover, &:active { box-shadow: none; filter: none; }
       &--tint { background: var(--primary-tint); border-color: transparent; }
     }
 
