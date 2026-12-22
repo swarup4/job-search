@@ -59,7 +59,8 @@ async def connect(db_name: str | None = None) -> AsyncDatabase:
     # `modules/resume_chunk`, so nothing here needs a search index or a hosted cluster.
     uri = os.environ.get("MONGODB_URI", "mongodb://127.0.0.1:27017")
 
-    _client = AsyncMongoClient(uri)
+    # tz_aware: stored datetimes are UTC; naive ones serialize without an offset and browsers read them as local time.
+    _client = AsyncMongoClient(uri, tz_aware=True)
     database = _client[db_name or os.environ.get("MONGODB_DB_NAME", "jobpilot")]
     await init_beanie(database=database, document_models=document_models())
 

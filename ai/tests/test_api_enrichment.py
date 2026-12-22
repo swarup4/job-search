@@ -127,6 +127,29 @@ async def test_a_failing_job_is_tried_once_and_the_rest_still_read(
     assert run.total == 3
 
 
+async def test_a_page_of_failures_does_not_end_the_run(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Failed jobs stay unread at the head of the listing; the next page asks past them."""
+    fake.unread = [f"j{n}" for n in range(1, 6)]
+    monkeypatch.setattr(enrichment_api, "BATCH", 2)
+
+    async def enrich(
+        job_id: str, on_event: Any = None, run_id: str | None = None
+    ) -> AnalysisOutcome:
+        if job_id in {"j1", "j2"}:
+            return AnalysisOutcome(jobId=job_id, error="no job description is stored for this job")
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", enrich)
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    run = enrichment_api._slot.run
+    assert (run.status, run.enriched, run.failed, run.remaining) == ("done", 3, 2, 2)
+
+
 async def test_an_exception_in_one_job_does_not_end_the_run(
     api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -147,13 +170,16 @@ async def test_an_exception_in_one_job_does_not_end_the_run(
     assert "nonsense" in (run.results[0].error or "")
 
 
-async def test_stop_ends_the_run_after_the_job_in_hand(
+async def test_stop_ends_the_run_after_the_jobs_in_hand(
     api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    in_hand: list[str] = []
     started, release = asyncio.Event(), asyncio.Event()
 
     async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
-        started.set()
+        in_hand.append(job_id)
+        if len(in_hand) == enrichment_api.AT_ONCE:
+            started.set()
         await release.wait()
         fake.unread.remove(job_id)
         return read(job_id)
@@ -166,8 +192,9 @@ async def test_stop_ends_the_run_after_the_job_in_hand(
     await finish()
 
     assert stopped.status_code == 200
+    assert in_hand == ["j1", "j2"]
     run = enrichment_api._slot.run
-    assert (run.status, run.enriched, run.remaining) == ("stopped", 1, 2)
+    assert (run.status, run.enriched, run.remaining) == ("stopped", 2, 1)
 
 
 async def test_stop_with_no_run_is_refused(api: AsyncClient) -> None:

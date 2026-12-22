@@ -100,6 +100,8 @@ export function BatchBar({
     finishedAt,
     status,
     durations = [],
+    // Jobs the run works on side by side: the time left shrinks by that much.
+    atOnce = 1,
     note,
     onStop,
     stopping,
@@ -114,7 +116,7 @@ export function BatchBar({
     const done = states.filter((s) => s !== "waiting" && s !== "running").length;
     const failed = states.filter((s) => s === "failed").length;
     const elapsed = startedAt ? (finishedAt ?? tick) - startedAt : null;
-    const left = running ? timeLeft(durations, total - done) : null;
+    const left = running ? timeLeft(durations, Math.ceil((total - done) / atOnce)) : null;
 
     let heading = `${title} · ${done} of ${total || "…"}`;
     if (status === "done") heading = `Done · ${done - failed} ${noun} processed${elapsed != null ? ` in ${clock(elapsed)}` : ""}`;

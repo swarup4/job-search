@@ -4,18 +4,17 @@ Search:
     curl -X POST http://127.0.0.1:8001/api/runs/enrichment/start -H "Authorization: Bearer <token>"
 
 With no body the run takes every unread job, until none is left or you stop it. With
-`{"jobIds": [...]}` it takes only those, in order. Either way, one job at a time: each is
-one BRIEF call, and its tech stack, experience, salary, work mode, job type and deadline
-are written to the job so Search can filter on them. No match is made; Analyze later
-finds the brief stored and only runs the compare.
+`{"jobIds": [...]}` it takes only those, in order. Either way, `AT_ONCE` jobs side by
+side: each is one BRIEF call, and its tech stack, experience, salary, work mode, job
+type and deadline are written to the job so Search can filter on them. No match is
+made; Analyze later finds the brief stored and only runs the compare.
 
-Clicking Process on another row while your run is going queues that job in the same run,
-ahead of the rest, rather than being refused — one at a time is the point, and a second
-run would only queue at Ollama. A plain start while a chosen-jobs run is going widens it
-to every unread job.
+Clicking Process on another row while your run is going queues that job in the same
+run, ahead of the rest, rather than being refused — a second run would only queue at
+Ollama. A plain start while a chosen-jobs run is going widens it to every unread job.
 
 Jobs are shared, so a posting read here is read for every account. `stop` ends the run
-after the job in hand; what is left stays unread. Progress streams from
+after the jobs in hand; what is left stays unread. Progress streams from
 `GET /api/runs/enrichment/events`, from `run_started`, which carries the run.
 """
 
@@ -42,9 +41,10 @@ from mcp_servers.jobpilot_api.client import JobPilotApiError
 
 logger = logging.getLogger(__name__)
 
-# The server's largest page. A job that failed stays unread and is skipped by id, so a
-# page this size holds that many failures before the run stops finding new work.
-BATCH = 100
+# Jobs fetched per page; the next page is fetched once these are taken.
+BATCH = 10
+# Jobs read side by side. Match OLLAMA_NUM_PARALLEL: past it, calls only queue at Ollama.
+AT_ONCE = 2
 
 EXPIRED = "Your session expired mid-run. Process again — jobs already read keep their fields."
 
@@ -120,6 +120,8 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
     client.set_token(token)
     log.emit({"type": "run_started", "run": run.model_dump(mode="json")})
     listing: deque[dict[str, Any]] = deque()
+    # A page with nothing new means the listing is done, for every worker.
+    dry = False
 
     def finished(outcome: AnalysisOutcome) -> None:
         if outcome.error or any(not step.ok for step in outcome.steps.values()):
@@ -133,6 +135,7 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
         )  # fmt: skip
 
     async def next_job() -> dict[str, Any] | None:
+        nonlocal dry
         while _slot.queue:
             job_id = _slot.queue.popleft()
             if job_id not in _slot.attempted:
@@ -143,27 +146,48 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
             job = listing.popleft()
             if job["id"] not in _slot.attempted:
                 return job
-        page = await client.unenriched_jobs(limit=BATCH)
+        if dry:
+            return None
+        # A failed job stays unread and heads the listing again, so ask past those (server caps at 100).
+        page = await client.unenriched_jobs(limit=min(BATCH + run.failed, 100))
         fresh = [job for job in page["jobs"] if job["id"] not in _slot.attempted]
         # A failed job is still unread, so it is still in the server's count.
         run.total = len(run.results) + max(page["total"] - run.failed, 0)
         log.emit({"type": "progress", "total": run.total})
         listing.extend(fresh)
+        dry = not fresh
         return listing.popleft() if listing else None
+
+    taking = asyncio.Lock()
+
+    async def worker() -> None:
+        while not _slot.stopping:
+            # One taker at a time, so two workers never fetch the same page twice.
+            async with taking:
+                job = await next_job()
+                if job is None:
+                    return
+                _slot.attempted.add(job["id"])
+            finished(await _enrich_one(job, log, run.id))
+
+    async def drain() -> None:
+        try:
+            async with asyncio.TaskGroup() as workers:
+                for _ in range(AT_ONCE):
+                    workers.create_task(worker())
+        except ExceptionGroup as group:
+            raise group.exceptions[0] from None
 
     with track_usage() as usage:
         try:
             await client.use_run_token()
             while True:
-                job = None if _slot.stopping else await next_job()
-                if job is None:
-                    run.remaining = (await client.unenriched_jobs(limit=0))["total"]
-                    # A click that queued a job during that await still gets its turn.
-                    if (_slot.queue or run.mode == "all" and listing) and not _slot.stopping:
-                        continue
-                    break
-                _slot.attempted.add(job["id"])
-                finished(await _enrich_one(job, log, run.id))
+                await drain()
+                run.remaining = (await client.unenriched_jobs(limit=0))["total"]
+                # A click that queued a job during that await still gets its turn.
+                if (_slot.queue or run.mode == "all" and listing) and not _slot.stopping:
+                    continue
+                break
             run.status = "stopped" if _slot.stopping else "done"
         except JobPilotApiError as error:
             run.status = "failed"
