@@ -31,7 +31,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
                     {children}
                 </Panel>
 
-                <p className="mt-5 text-center text-[13px] text-muted-foreground">{footer}</p>
+                <p className="mt-5 text-center text-13 text-muted-foreground">{footer}</p>
             </div>
         </main>
     );

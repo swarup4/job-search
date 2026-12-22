@@ -102,14 +102,14 @@ export function ErrorLogButton() {
 
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     {loadError ? (
-                        <p className="px-5 py-6 text-[13px] text-risk-ink">{loadError}</p>
+                        <p className="px-5 py-6 text-13 text-risk-ink">{loadError}</p>
                     ) : entries === null ? (
-                        <p className="flex items-center gap-2 px-5 py-6 text-[13px] text-muted-foreground">
+                        <p className="flex items-center gap-2 px-5 py-6 text-13 text-muted-foreground">
                             <Loader2 className="size-4 animate-spin" />
                             Reading the log…
                         </p>
                     ) : count === 0 ? (
-                        <p className="px-5 py-6 text-[13px] text-muted-foreground">No errors logged.</p>
+                        <p className="px-5 py-6 text-13 text-muted-foreground">No errors logged.</p>
                     ) : (
                         <ul className="divide-y divide-border">
                             {entries.map((entry) => (
@@ -139,7 +139,7 @@ function Entry({ entry }) {
                     {new Date(entry.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" })}
                 </time>
             </div>
-            <p className="mt-1.5 break-words text-[13px] text-foreground">{entry.message}</p>
+            <p className="mt-1.5 break-words text-13 text-foreground">{entry.message}</p>
             {context && (
                 <p className="mt-1 break-all font-mono text-[12px] text-muted-foreground">{context}</p>
             )}

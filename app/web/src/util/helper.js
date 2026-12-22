@@ -5,7 +5,10 @@
  */
 
 import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// `text-13` is a theme font size (globals.scss); unregistered, twMerge reads it as a colour and drops it.
+const twMerge = extendTailwindMerge({ extend: { theme: { text: ["13"] } } });
 
 /** Merge Tailwind classes so a later class wins over an earlier one it conflicts with. */
 export function cn(...inputs) {

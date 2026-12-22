@@ -306,6 +306,10 @@ h1, h2, h3, h4, h5 {
 }
 
 @theme inline {
+  // 13px text with an even line box, so it sits centred in chips. A `leading-*` on the element still wins.
+  --text-13: 13px;
+  --text-13--line-height: 21px;
+
   --radius-sm: 3px;
   --radius-md: var(--radius);
   --radius-lg: 8px;

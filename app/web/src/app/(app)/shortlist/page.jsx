@@ -83,11 +83,11 @@ export default function Page() {
       </PageHeader>
 
       {data.status === "loading" ? (
-        <p className="text-[13px] text-muted-foreground">Loading your shortlist…</p>
+        <p className="text-13 text-muted-foreground">Loading your shortlist…</p>
       ) : null}
 
       {data.status === "error" ? (
-        <Panel className="flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+        <Panel className="flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
           <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
           {data.error}
         </Panel>

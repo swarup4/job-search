@@ -117,7 +117,7 @@ export function HistoryList({ history }) {
                     {entry.round ? (
                         <span className="text-[12.5px] text-muted-foreground">round {entry.round}</span>
                     ) : null}
-                    {entry.note ? <span className="min-w-0 grow text-[13px]">{entry.note}</span> : null}
+                    {entry.note ? <span className="min-w-0 grow text-13">{entry.note}</span> : null}
                 </li>
             ))}
         </ol>
@@ -168,8 +168,8 @@ export function SubmittedDialog({ row, open, onClose }) {
                             onClick={() => setTab(option.key)}
                             className={
                                 tab === option.key
-                                    ? "rounded-sm bg-primary px-3 py-1.5 text-[13px] text-primary-foreground"
-                                    : "rounded-sm bg-secondary px-3 py-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+                                    ? "rounded-sm bg-primary px-3 py-1.5 text-13 text-primary-foreground"
+                                    : "rounded-sm bg-secondary px-3 py-1.5 text-13 text-muted-foreground hover:text-foreground"
                             }
                         >
                             {option.label}

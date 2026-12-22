@@ -73,7 +73,7 @@ export function Topbar() {
                     <div className="grow" />
 
                     {syncedAt ? (
-                        <span className="hidden text-[13px] text-muted-foreground lg:inline">
+                        <span className="hidden text-13 text-muted-foreground lg:inline">
                             Synced {ago(syncedAt)}
                         </span>
                     ) : null}

@@ -61,14 +61,14 @@ export default function Page() {
             <ReviewGate />
 
             {board.status === "error" ? (
-                <Panel className="mt-6 flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+                <Panel className="mt-6 flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
                     <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                     {board.error}
                 </Panel>
             ) : null}
 
             {board.status === "loading" ? (
-                <p className="mt-6 text-[13px] text-muted-foreground">Loading the pipeline…</p>
+                <p className="mt-6 text-13 text-muted-foreground">Loading the pipeline…</p>
             ) : null}
 
             {ready ? (
@@ -159,7 +159,7 @@ function ReviewGate() {
                 </div>
                 <div className="min-w-0">
                     <p className="text-[16px] font-semibold text-attention-ink">Pending your review</p>
-                    <p className="mt-0.5 text-[13px] text-attention-muted">
+                    <p className="mt-0.5 text-13 text-attention-muted">
                         {parts.join(" · ")}. Nothing moves forward without you.
                     </p>
                 </div>

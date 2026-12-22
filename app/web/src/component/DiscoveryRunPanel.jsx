@@ -142,8 +142,8 @@ function Progress({ run, found }) {
 }
 
 function Recorded({ discovery, loaded }) {
-    if (!loaded) return <p className="text-[13px] text-muted-foreground">reading…</p>;
-    if (!discovery.companies) return <p className="text-[13px] text-muted-foreground">No run yet.</p>;
+    if (!loaded) return <p className="text-13 text-muted-foreground">reading…</p>;
+    if (!discovery.companies) return <p className="text-13 text-muted-foreground">No run yet.</p>;
 
     const problems = [
         discovery.blocked ? `${discovery.blocked} blocked by robots.txt` : null,

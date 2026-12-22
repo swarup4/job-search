@@ -62,17 +62,17 @@ export default function Page() {
         <>
             <PageHeader title="Process jobs" subtitle={data.status === "ready" ? `${total} job${total === 1 ? "" : "s"}` : null} />
 
-            {data.status === "loading" ? <p className="text-[13px] text-muted-foreground">Loading jobs…</p> : null}
+            {data.status === "loading" ? <p className="text-13 text-muted-foreground">Loading jobs…</p> : null}
 
             {data.status === "error" ? (
-                <Panel className="mb-4 flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+                <Panel className="mb-4 flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
                     <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                     {data.error}
                 </Panel>
             ) : null}
 
             {data.status === "ready" && !items.length ? (
-                <p className="text-[13px] text-muted-foreground">No processed jobs yet.</p>
+                <p className="text-13 text-muted-foreground">No processed jobs yet.</p>
             ) : null}
 
             <JobList jobs={items} from="process" onShortlist={toggleShortlist} />

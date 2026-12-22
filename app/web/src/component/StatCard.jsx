@@ -15,7 +15,7 @@ export function StatCard({ icon: Icon, value, label, tone = "primary", note }) {
             </span>
             <div className="min-w-0">
                 <div className="text-[26px] font-bold leading-none">{value}</div>
-                <div className="mt-1.5 truncate text-[13px] text-muted-foreground">{label}</div>
+                <div className="mt-1.5 truncate text-13 text-muted-foreground">{label}</div>
             </div>
             {note ? (
                 <>

@@ -11,7 +11,7 @@ export function SidebarIdentity() {
 
     return (
         <div className="flex items-center gap-3 border-b border-border px-3 py-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-tint text-[13px] font-semibold text-primary">
+            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-tint text-13 font-semibold text-primary">
                 {initials(user?.name)}
             </span>
             <div className="sidebar-text min-w-0">

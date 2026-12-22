@@ -260,7 +260,7 @@ function SearchJobs() {
           <button
             type="button"
             onClick={() => setAdvanced(!advanced)}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1.5 text-13 font-medium text-primary hover:underline"
           >
             <SlidersHorizontal className="size-[14px]" />
             {advanced ? "Fewer fields" : "More fields"}
@@ -326,7 +326,7 @@ function SearchJobs() {
       )}
 
       {data.status === "error" ? (
-        <Panel className="mb-4 flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+        <Panel className="mb-4 flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
           <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
           {data.error}
         </Panel>

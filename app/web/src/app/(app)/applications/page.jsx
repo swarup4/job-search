@@ -95,14 +95,14 @@ export default function Page() {
             </div>
 
             {data.status === "error" ? (
-                <Panel className="mt-5 flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+                <Panel className="mt-5 flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
                     <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                     {data.error}
                 </Panel>
             ) : null}
 
             {data.status === "loading" ? (
-                <p className="mt-5 text-[13px] text-muted-foreground">Loading your applications…</p>
+                <p className="mt-5 text-13 text-muted-foreground">Loading your applications…</p>
             ) : null}
 
             {ready ? (
@@ -111,7 +111,7 @@ export default function Page() {
                     <Panel className="mt-5 overflow-hidden">
                         <PanelHeader>
                             <PanelTitle>Shortlisted — being prepared</PanelTitle>
-                            <span className="text-[13px] text-muted-foreground">{shortlisted.length}</span>
+                            <span className="text-13 text-muted-foreground">{shortlisted.length}</span>
                             <span className="grow" />
                             <span className="text-[12.5px] text-muted-foreground">
                                 Choose keywords on a job to tailor its resume and stage it.
@@ -186,7 +186,7 @@ export default function Page() {
                                         >
                                             {row.title}
                                         </Link>
-                                        <p className="mt-1 text-[13px] text-muted-foreground">
+                                        <p className="mt-1 text-13 text-muted-foreground">
                                             {[row.company, row.location, ATS[row.ats]].filter(Boolean).join(" · ")}
                                         </p>
                                     </div>
@@ -218,7 +218,7 @@ export default function Page() {
                     <Panel className="mt-5 overflow-hidden">
                         <PanelHeader>
                             <PanelTitle>Submitted</PanelTitle>
-                            <span className="text-[13px] text-muted-foreground">{submitted.length}</span>
+                            <span className="text-13 text-muted-foreground">{submitted.length}</span>
                         </PanelHeader>
 
                         {submitted.length ? (
@@ -265,10 +265,10 @@ export default function Page() {
                                                         <span className="ml-1.5 font-sans">v{row.submittedResumeVersion}</span>
                                                     ) : null}
                                                 </td>
-                                                <td className="px-5 py-4 text-[13px] text-muted-foreground">
+                                                <td className="px-5 py-4 text-13 text-muted-foreground">
                                                     {row.lastActivityNote || `Submitted ${ago(row.submittedAt)}`}
                                                 </td>
-                                                <td className="px-5 py-4 text-[13px]">
+                                                <td className="px-5 py-4 text-13">
                                                     <FollowUp row={row} />
                                                 </td>
                                                 <td className="px-5 py-4">

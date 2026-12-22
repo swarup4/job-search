@@ -92,7 +92,7 @@ export default function Page() {
 
     return (
         <>
-            {data.status === "loading" ? <p className="text-[13px] text-muted-foreground">Loading the job…</p> : null}
+            {data.status === "loading" ? <p className="text-13 text-muted-foreground">Loading the job…</p> : null}
             {data.status === "error" ? <Problem>{data.error}</Problem> : null}
             {data.status === "missing" ? <Problem>This job no longer exists.</Problem> : null}
             {data.status === "ready" ? (
@@ -111,7 +111,7 @@ function FlaggedLines({ lines }) {
     const count = lines.length === 1 ? "a line" : `${lines.length} lines`;
 
     return (
-        <Panel className="px-5 py-4 text-[13px]">
+        <Panel className="px-5 py-4 text-13">
             <details>
                 <summary className="flex cursor-pointer list-none items-start gap-2 text-muted-foreground">
                     <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
@@ -211,7 +211,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                     />
                     <span className="grow" />
                     {job.deadlineAt ? (
-                        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5 text-13 text-muted-foreground">
                             <CalendarClock className="size-[14px]" />
                             Closes {new Date(job.deadlineAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
                         </span>
@@ -289,7 +289,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             {match && !gated ? (
                                 <Link
                                     href={ROUTES.keywords(jobId, from)}
-                                    className="text-[13px] font-medium text-primary hover:underline"
+                                    className="text-13 font-medium text-primary hover:underline"
                                 >
                                     Review &amp; select
                                 </Link>
@@ -390,7 +390,7 @@ function MatchFindings({ match }) {
     return (
         <>
             <div>
-                <p className="mb-2.5 text-[13px] font-medium">
+                <p className="mb-2.5 text-13 font-medium">
                     In your resume
                     <span className="ml-2 text-muted-foreground">{match.present.length}</span>
                 </p>
@@ -403,7 +403,7 @@ function MatchFindings({ match }) {
                 </div>
             </div>
             <div>
-                <p className="mb-2.5 text-[13px] font-medium">
+                <p className="mb-2.5 text-13 font-medium">
                     Missing
                     <span className="ml-2 text-muted-foreground">{match.missing.length}</span>
                     <span className="ml-2 text-[12px] font-normal text-attention-muted">
@@ -452,7 +452,7 @@ function AnalyzeButton({ jobId, analysis, analyzing, wide = false }) {
 
 function Problem({ children }) {
     return (
-        <Panel className="flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+        <Panel className="flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
             <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
             {children}
         </Panel>
@@ -472,9 +472,9 @@ function Row({ icon: Icon, label, children }) {
     return (
         <div className="flex items-center gap-3 py-2.5">
             <Icon className="size-[14px] shrink-0 text-muted-foreground" />
-            <dt className="text-[13px] text-muted-foreground">{label}</dt>
+            <dt className="text-13 text-muted-foreground">{label}</dt>
             <span className="grow" />
-            <dd className="text-[13px] font-medium">{children}</dd>
+            <dd className="text-13 font-medium">{children}</dd>
         </div>
     );
 }

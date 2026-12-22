@@ -60,10 +60,10 @@ export default function Page() {
 
             {state.status === "loading" ? (
                 <Panel>
-                    <PanelBody className="py-8 text-[13px] text-muted-foreground">Counting…</PanelBody>
+                    <PanelBody className="py-8 text-13 text-muted-foreground">Counting…</PanelBody>
                 </Panel>
             ) : state.status === "error" ? (
-                <Panel className="flex items-center gap-3 px-5 py-4 text-[13px] text-risk-ink">
+                <Panel className="flex items-center gap-3 px-5 py-4 text-13 text-risk-ink">
                     <AlertTriangle className="size-[14px] shrink-0" />
                     <span className="grow">{state.error}</span>
                     <Button variant="outline" size="sm" onClick={load}>
@@ -158,7 +158,7 @@ function Report({ insights, gaps }) {
                             <div key={stage}>
                                 <div className="text-[22px] font-semibold leading-none">
                                     {days == null ? "—" : days}
-                                    {days == null ? null : <span className="ml-1 text-[13px] font-normal text-muted-foreground">d</span>}
+                                    {days == null ? null : <span className="ml-1 text-13 font-normal text-muted-foreground">d</span>}
                                 </div>
                                 <div className="mt-1.5 text-[12.5px] text-muted-foreground">{label}</div>
                             </div>
@@ -192,7 +192,7 @@ function Report({ insights, gaps }) {
                                         <td className="px-5 py-3">
                                             <OutcomeChip status={row.status} />
                                         </td>
-                                        <td className="px-5 py-3 text-right text-[13px] text-muted-foreground">
+                                        <td className="px-5 py-3 text-right text-13 text-muted-foreground">
                                             {row.daysQuiet} days
                                         </td>
                                     </tr>
@@ -284,7 +284,7 @@ function Bars({ rows, max }) {
                 <li key={row.key}>
                     <Tooltip content={row.tip} focusable className="block w-full">
                         <div className="grid grid-cols-[minmax(0,120px)_minmax(0,1fr)_84px] items-center gap-3 rounded-sm px-1 py-1 hover:bg-secondary/60">
-                            <span className="truncate text-[13px]">{row.label}</span>
+                            <span className="truncate text-13">{row.label}</span>
                             <span className="h-2.5 rounded-sm bg-secondary">
                                 <span
                                     className="block h-full rounded-sm bg-primary"
@@ -293,7 +293,7 @@ function Bars({ rows, max }) {
                             </span>
                             <span
                                 className={cn(
-                                    "text-right text-[13px] tabular-nums",
+                                    "text-right text-13 tabular-nums",
                                     row.emphasis ? "font-medium text-attention-ink" : "text-muted-foreground"
                                 )}
                             >
@@ -308,5 +308,5 @@ function Bars({ rows, max }) {
 }
 
 function Empty({ children }) {
-    return <p className="text-[13px] text-muted-foreground">{children}</p>;
+    return <p className="text-13 text-muted-foreground">{children}</p>;
 }

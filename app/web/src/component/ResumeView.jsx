@@ -54,7 +54,7 @@ export function ResumeView({
                             type="button"
                             onClick={() => setTab(key)}
                             className={cn(
-                                "inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-[13px] transition-colors",
+                                "inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-13 transition-colors",
                                 tab === key
                                     ? "bg-card text-primary shadow-soft"
                                     : "text-muted-foreground hover:text-foreground"
@@ -109,13 +109,13 @@ export function ResumeView({
 
             {error ? (
                 <PanelBody className="py-8">
-                    <p className="flex items-start gap-2 text-[13px] text-risk-ink">
+                    <p className="flex items-start gap-2 text-13 text-risk-ink">
                         <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                         {error}
                     </p>
                 </PanelBody>
             ) : busy || !tex ? (
-                <PanelBody className="flex items-center gap-2.5 py-16 text-[13px] text-muted-foreground">
+                <PanelBody className="flex items-center gap-2.5 py-16 text-13 text-muted-foreground">
                     <Loader2 className="size-[14px] animate-spin" />
                     {busyLabel}
                 </PanelBody>

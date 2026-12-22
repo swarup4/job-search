@@ -46,7 +46,7 @@ export function ResumePreview({ doc, onDownloadPdf }) {
                             type="button"
                             onClick={() => setTab(key)}
                             className={cn(
-                                "inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-[13px] transition-colors",
+                                "inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-13 transition-colors",
                                 tab === key
                                     ? "bg-card text-primary shadow-soft"
                                     : "text-muted-foreground hover:text-foreground"

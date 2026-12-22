@@ -218,14 +218,14 @@ export function ProfileIdentity() {
                     </div>
 
                     <div>
-                        <p className="mb-2.5 text-[13px] font-medium">Links</p>
+                        <p className="mb-2.5 text-13 font-medium">Links</p>
                         <div className="flex flex-col gap-3">
                             {values.links.map((link, i) => (
                                 <div
                                     key={link.label}
                                     className="flex flex-wrap items-center gap-3"
                                 >
-                                    <span className="w-20 shrink-0 text-[13px] text-muted-foreground">
+                                    <span className="w-20 shrink-0 text-13 text-muted-foreground">
                                         {link.label}
                                     </span>
                                     <Field className="min-w-[240px] grow">
@@ -320,7 +320,7 @@ function ProfileLanguages() {
                         <span className="min-w-[120px] grow text-[14px]">{language.name}</span>
                         <Select
                             aria-label={`${language.name} level`}
-                            className="h-9 w-[170px] text-[13px]"
+                            className="h-9 w-[170px] text-13"
                             value={language.level}
                             onChange={(e) =>
                                 dispatch(languageLevelChanged({ index: i, level: e.target.value }))
@@ -345,7 +345,7 @@ function ProfileLanguages() {
 
                 <div className="flex flex-wrap items-center gap-3">
                     <Input
-                        className="h-9 min-w-[160px] grow text-[13px]"
+                        className="h-9 min-w-[160px] grow text-13"
                         placeholder="Add a language, e.g. German"
                         maxLength={40}
                         value={name}
@@ -360,7 +360,7 @@ function ProfileLanguages() {
                     />
                     <Select
                         aria-label="Level"
-                        className="h-9 w-[170px] text-[13px]"
+                        className="h-9 w-[170px] text-13"
                         value={level}
                         onChange={(e) => setLevel(e.target.value)}
                     >
@@ -396,7 +396,7 @@ function AddLink({ taken, onAdd }) {
             <button
                 type="button"
                 onClick={() => setLabel("")}
-                className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+                className="inline-flex w-fit items-center gap-1.5 text-13 font-medium text-primary hover:underline"
             >
                 <Plus className="size-[14px]" />
                 Add link

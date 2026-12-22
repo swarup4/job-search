@@ -15,7 +15,7 @@ export function SetAside({ size = "md" }) {
         <span
             className={cn(
                 "inline-flex shrink-0 items-center gap-1 rounded-sm bg-secondary font-medium text-muted-foreground",
-                size === "lg" ? "px-2.5 py-1.5 text-[13px]" : "px-2 py-1 text-[12px]"
+                size === "lg" ? "px-2.5 py-1.5 text-13" : "px-2 py-1 text-[12px]"
             )}
         >
             <Ban className={size === "lg" ? "size-[14px]" : "size-[12px]"} />

@@ -131,13 +131,13 @@ export function BatchBar({
                 ) : null}
                 <div className="min-w-0 grow">
                     <div className="text-[15px] font-semibold">{heading}</div>
-                    {running && now ? <div className="truncate text-[13px] text-muted-foreground">Now: {now}</div> : null}
+                    {running && now ? <div className="truncate text-13 text-muted-foreground">Now: {now}</div> : null}
                     {failed && !running ? (
-                        <div className="text-[13px] text-risk-ink">{failed} could not be read</div>
+                        <div className="text-13 text-risk-ink">{failed} could not be read</div>
                     ) : null}
                 </div>
                 {elapsed != null ? (
-                    <div className="text-right text-[13px] text-muted-foreground">
+                    <div className="text-right text-13 text-muted-foreground">
                         <div>
                             <span className="font-mono text-foreground">{clock(elapsed)}</span> {running ? "elapsed" : "total"}
                         </div>
@@ -244,7 +244,7 @@ export function StepTracker({ title, steps, startedAt, finishedAt, running, foot
         <Panel className={cn("flex flex-col gap-4 border-primary/40 px-5 py-4", className)}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="text-[15px] font-semibold">{title}</div>
-                <div className="text-[13px] text-muted-foreground">
+                <div className="text-13 text-muted-foreground">
                     {running && at >= 0 ? `Step ${at + 1} of ${steps.length} · ` : ""}
                     {elapsed != null ? (
                         <>

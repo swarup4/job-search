@@ -57,7 +57,7 @@ export function DiscoverySources() {
                     invalid={!limitOk}
                     disabled={running}
                     aria-label="Most new jobs to store"
-                    className="h-8 w-[76px] shrink-0 px-2 text-[13px]"
+                    className="h-8 w-[76px] shrink-0 px-2 text-13"
                 />
                 <span className="whitespace-nowrap">new jobs</span>
                 {limitOk ? null : (

@@ -166,7 +166,7 @@ function AgentPanel() {
     return (
         <div className="panel overflow-hidden">
             <div className="sidebar-extra border-b border-border px-5 py-3.5">
-                <h2 className="text-[13px] font-medium whitespace-nowrap">Agents</h2>
+                <h2 className="text-13 font-medium whitespace-nowrap">Agents</h2>
             </div>
             {/* Padding in the class, not a utility: it moves when the sidebar collapses. */}
             <ul className="sidebar-agents py-2">
@@ -194,7 +194,7 @@ function AgentRow({ agent, loaded }) {
                         agent.tone === "risk" ? "bg-risk-solid" : loaded && agent.ok ? "bg-primary" : "bg-muted-foreground"
                     )}
                 />
-                <span className="sidebar-text text-[13px] font-medium whitespace-nowrap">{agent.name}</span>
+                <span className="sidebar-text text-13 font-medium whitespace-nowrap">{agent.name}</span>
                 <span className="grow" />
                 <span className={cn("sidebar-text text-[12px] whitespace-nowrap", agent.pct != null ? "font-medium text-primary" : "text-muted-foreground")}>
                     {loaded || agent.pct != null ? agent.note : "—"}
@@ -457,7 +457,7 @@ function MobileLinks({ active }) {
                             key={item.href}
                             href={item.href}
                             className={cn(
-                                "flex shrink-0 items-center gap-2 rounded-pill border px-3 py-2 text-[13px] whitespace-nowrap transition",
+                                "flex shrink-0 items-center gap-2 rounded-pill border px-3 py-2 text-13 whitespace-nowrap transition",
                                 // No room for a heading in one scrolling row: a hairline divider instead.
                                 startsGroup &&
                                     "relative ml-3 before:absolute before:inset-y-1.5 before:-left-2.5 before:w-px before:bg-border",

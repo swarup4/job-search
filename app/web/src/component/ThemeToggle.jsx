@@ -53,7 +53,7 @@ export function ThemeToggle() {
                         aria-checked={theme === key}
                         onClick={() => chooseTheme(key)}
                         className={cn(
-                            "flex h-8 items-center gap-1.5 rounded-pill px-3 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
+                            "flex h-8 items-center gap-1.5 rounded-pill px-3 text-13 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
                             theme === key ? "bg-card text-primary shadow-soft" : "text-muted-foreground hover:text-foreground"
                         )}
                     >
@@ -80,7 +80,7 @@ export function ThemeToggle() {
                         popover="auto"
                         className="fixed inset-auto top-[76px] right-6 m-0 w-[296px] rounded-lg border border-border bg-card p-3 text-foreground shadow-raise"
                     >
-                        <p className="mb-2.5 text-[13px] font-medium">Background</p>
+                        <p className="mb-2.5 text-13 font-medium">Background</p>
                         <div role="radiogroup" aria-label="Background" className="grid grid-cols-2 gap-2.5">
                             {BACKGROUNDS.map(({ key, label, credit }) => (
                                 <button

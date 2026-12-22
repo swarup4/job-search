@@ -71,7 +71,7 @@ export function ProfileEditor() {
         return (
             <Panel>
                 <PanelBody className="flex flex-col items-start gap-3 py-8">
-                    <p className="flex items-start gap-2 text-[13px] text-risk-ink">
+                    <p className="flex items-start gap-2 text-13 text-risk-ink">
                         <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                         {error}
                     </p>
@@ -87,7 +87,7 @@ export function ProfileEditor() {
     if (status !== "ready") {
         return (
             <Panel>
-                <PanelBody className="flex items-center gap-2.5 py-8 text-[13px] text-muted-foreground">
+                <PanelBody className="flex items-center gap-2.5 py-8 text-13 text-muted-foreground">
                     <Loader2 className="size-[14px] animate-spin" />
                     Loading your details…
                 </PanelBody>
