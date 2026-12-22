@@ -80,6 +80,13 @@ $elevation-glass: (
   --button-rim: var(--primary-rim);
   --button-foreground: var(--primary-foreground);
   --button-radius: var(--radius-pill);
+  // The highlighted nav item (the sidebar's gliding mark, the narrow-screen row).
+  --nav-active: var(--primary-tint);
+  --nav-active-foreground: var(--accent-foreground);
+  --nav-active-icon: var(--primary);
+  --nav-active-shadow: none;
+  --nav-hover: var(--secondary);
+  --nav-hover-rule: transparent;
 
   --risk: oklch(0.966 0.017 20);
   --risk-rule: oklch(0.875 0.06 22);
@@ -173,6 +180,14 @@ $elevation-glass: (
   --button-rim: oklch(0.8 0.12 255);
   --button-foreground: oklch(1 0 0);
   --button-radius: 12px;
+  // A solid white pill with dark text, after the user's reference.
+  --nav-active: oklch(0.98 0.003 260);
+  --nav-active-foreground: oklch(0.2 0.03 260);
+  --nav-active-icon: oklch(0.2 0.03 260);
+  --nav-active-shadow: 0 4px 14px -6px oklch(0 0 0 / 0.5);
+  // Hover is frosted glass, not grey: a faint white wash, the glass hairline and a top sheen.
+  --nav-hover: oklch(1 0 0 / 0.08);
+  --nav-hover-rule: var(--glass-rule);
 
   --risk: oklch(0.3 0.07 22);
   --risk-rule: oklch(0.48 0.12 22);
@@ -307,6 +322,11 @@ h1, h2, h3, h4, h5 {
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-button-foreground: var(--button-foreground);
+  --color-nav-active: var(--nav-active);
+  --color-nav-active-foreground: var(--nav-active-foreground);
+  --color-nav-active-icon: var(--nav-active-icon);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-hover-rule: var(--nav-hover-rule);
   --color-primary-hover: var(--primary-hover);
   --color-primary-tint: var(--primary-tint);
   --color-primary-wash: var(--primary-wash);
@@ -493,8 +513,45 @@ $ring-sizes: (
     height: 60px;
   }
 
+  // The sidebar's two states (layout/Sidebar.jsx). Collapsed it is a 64px rail: labels fade
+  // (they stay in the DOM for screen readers), multi-line extras go, badges become dots.
+  // Everything left in the rail is centred on 32px.
+  .app-sidebar {
+    --sidebar-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    width: 248px;
+    transition: width 0.45s var(--sidebar-ease);
+  }
+
+  .sidebar-text { transition: opacity 0.25s; }
+  .sidebar-dot { display: none; }
+  .sidebar-agents {
+    padding-inline: 20px;
+    transition: padding 0.45s var(--sidebar-ease);
+  }
+  .sidebar-mark {
+    background: var(--nav-active);
+    box-shadow: var(--nav-active-shadow);
+    transition:
+      transform 0.35s var(--sidebar-ease),
+      height 0.35s var(--sidebar-ease),
+      opacity 0.2s;
+  }
+
+  :root[data-sidebar="collapsed"] .app-sidebar {
+    width: 64px;
+
+    .sidebar-text { opacity: 0; }
+    .sidebar-extra { display: none; }
+    .sidebar-dot { display: block; }
+    .sidebar-agents { padding-inline: 28px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-sidebar, .sidebar-agents, .sidebar-mark, .sidebar-text { transition: none; }
+  }
+
   // Text and border colours stay in the Button variants: utilities beat this layer, so a
-  // colour set here would lose to them. These classes own only gradient, sheen and glow.
+  // colour set here would lose to them. These classes own only fill, edge and glow.
   .btn-gloss {
     --gloss: var(--button);
     --rim: var(--button-rim);
