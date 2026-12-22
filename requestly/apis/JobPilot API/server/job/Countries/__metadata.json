@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "a2f8331f-026c-44db-9646-051b0417b25a",
+  "rank": "a1",
+  "url": "{{base_url}}/api/job/countries",
+  "method": "GET",
+  "contentType": "none"
+}

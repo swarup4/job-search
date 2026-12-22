@@ -12,7 +12,7 @@ import { cn } from "@/util/helper";
  * `suggestions` are offered under the text as you type: names starting with it first,
  * then ones containing it. ↑/↓ move, Enter picks, Escape closes.
  */
-function TokenInput({ items, onChange, placeholder, tone = "soft", disabled = false, onEnterEmpty, suggestions }) {
+function TokenInput({ items, onChange, placeholder, disabled = false, onEnterEmpty, suggestions }) {
     const [draft, setDraft] = useState("");
     const [active, setActive] = useState(-1);
     const [closed, setClosed] = useState(false);
@@ -60,12 +60,7 @@ function TokenInput({ items, onChange, placeholder, tone = "soft", disabled = fa
             {items.map((item) => (
                 <span
                     key={item}
-                    className={cn(
-                        "inline-flex items-center gap-1 rounded-sm py-1 pr-1.5 pl-2.5 text-[13px]",
-                        tone === "soft"
-                            ? "bg-primary-tint text-accent-foreground"
-                            : "bg-secondary text-muted-foreground"
-                    )}
+                    className="inline-flex items-center gap-1 rounded-sm bg-primary-tint py-1 pr-1.5 pl-2.5 text-13 text-accent-foreground"
                 >
                     {item}
                     <button

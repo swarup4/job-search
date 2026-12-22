@@ -95,7 +95,11 @@ def check_gates(
     the cleaned text, so a deal-breaker hidden from the reader cannot trigger."""
     preferences = preferences or {}
     return (
-        _location(job, preferences.get("locations") or [])
+        _location(
+            job,
+            preferences.get("locationTerms") or preferences.get("locations") or [],
+            preferences.get("locations") or [],
+        )
         or _eligibility(brief.authorization, job.get("country"), preferences)
         or _deal_breaker(posting, preferences.get("dealBreakers") or [])
         or _language(brief.languages, languages)
@@ -104,7 +108,7 @@ def check_gates(
     )
 
 
-def _location(job: dict[str, Any], wanted: list[str]) -> Gate | None:
+def _location(job: dict[str, Any], wanted: list[str], shown: list[str]) -> Gate | None:
     place = ", ".join(
         part
         for part in [job.get("location") or "", job.get("country") or "", *job.get("cities", [])]
@@ -122,7 +126,7 @@ def _location(job: dict[str, Any], wanted: list[str]) -> Gate | None:
         title="Outside your locations",
         detail=(
             f"The posting is in {(job.get('location') or place)[:80]}; your search targets "
-            f"are {', '.join(wanted)[:120]}. It was not compared with your profile."
+            f"are {', '.join(shown)[:120]}. It was not compared with your profile."
         ),
     )
 

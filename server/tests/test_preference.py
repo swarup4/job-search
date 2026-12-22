@@ -31,7 +31,7 @@ async def test_a_save_is_read_back(signed_in: AsyncClient) -> None:
 
     body = (await signed_in.get("/preference")).json()
     assert body["roles"] == TARGETS["roles"]
-    assert body["locations"] == TARGETS["locations"]
+    assert body["locations"] == ["Bengaluru, IN", "Remote (India)", "Pune, IN", "Hyderabad, IN"]
     assert body["workMode"] == "hybrid"
     assert body["minExperience"] == 6
 

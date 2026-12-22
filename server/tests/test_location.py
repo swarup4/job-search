@@ -175,3 +175,71 @@ async def test_location_suggestions_put_your_cities_first(signed_in: AsyncClient
     assert names[:2] == ["Pune", "Bengaluru"]
     assert "India" in names and "Denmark" in names
     assert len(names) == len(set(names))
+
+
+async def test_countries_carry_your_cities_first_then_known_ones(signed_in: AsyncClient) -> None:
+    await signed_in.post("/job/createJob", json=job(location="Pune, India", refId="R1"))
+    await signed_in.post("/job/createJob", json=job(location="Boston, United States", refId="R2"))
+
+    found = {row["country"]: row for row in (await signed_in.get("/job/countries")).json()}
+
+    india = found["India"]
+    assert india["code"] == "IN"
+    assert india["cities"][0] == "Pune"
+    assert "Bengaluru" in india["cities"] and "Boston" not in india["cities"]
+    assert len(india["cities"]) == len(set(india["cities"]))
+    assert found["United States"]["cities"] == ["Boston"]
+    assert (india["jobCount"], india["cityJobCounts"]) == (1, {"Pune": 1})
+    assert found["Thailand"]["jobCount"] == 0
+    assert found["Thailand"]["cities"] == []
+    assert "Bengaluru" not in found
+
+
+async def test_a_city_is_saved_with_its_country(signed_in: AsyncClient) -> None:
+    saved = await signed_in.put(
+        "/preference",
+        json={"roles": ["AI"], "locations": ["Bangalore", "pune, in", "thailand", "Remote"]},
+    )
+
+    body = saved.json()
+    assert body["locations"] == ["Bengaluru, IN", "Pune, IN", "Thailand", "Remote"]
+    assert body["locationCountries"] == ["India", "Thailand", "Remote"]
+    assert {"Bengaluru", "bangalore", "Pune", "Thailand", "Remote"} <= set(body["locationTerms"])
+    assert "India" not in body["locationTerms"]
+
+
+async def test_a_whole_country_covers_its_cities(signed_in: AsyncClient) -> None:
+    saved = await signed_in.put(
+        "/preference", json={"roles": ["AI"], "locations": ["Bengaluru, IN", "India"]}
+    )
+
+    assert saved.json()["locations"] == ["India"]
+
+
+async def test_a_city_narrows_its_country(signed_in: AsyncClient) -> None:
+    await signed_in.put("/preference", json={"roles": ["AI"], "locations": ["Bengaluru, IN"]})
+    for ref, location in [("R1", "Bangalore, Karnataka, India"), ("R2", "Pune, India")]:
+        created = await signed_in.post(
+            "/job/createJob", json=job(title="AI Engineer", location=location, refId=ref)
+        )
+        assert created.status_code == 201, created.text
+
+    relevant = (
+        await signed_in.get("/match/unscored", params={"limit": 50, "relevant": "true"})
+    ).json()
+
+    assert [found["location"] for found in relevant["jobs"]] == ["Bangalore, Karnataka, India"]
+
+
+async def test_a_job_in_two_cities_counts_once_for_its_country(signed_in: AsyncClient) -> None:
+    await signed_in.post("/job/createJob", json=job(location="Pune; Bengaluru, India", refId="R1"))
+    await signed_in.post("/job/createJob", json=job(location="Pune, India", refId="R2"))
+
+    india = next(
+        row for row in (await signed_in.get("/job/countries")).json() if row["country"] == "India"
+    )
+
+    assert india["jobCount"] == 2
+    assert india["cityJobCounts"] == {"Pune": 2, "Bengaluru": 1}
+    assert india["cities"][:2] == ["Pune", "Bengaluru"]
+

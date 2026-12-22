@@ -50,6 +50,14 @@ def test_a_city_target_matches_as_a_whole_word() -> None:
     assert check_gates(brief(), INDIA, targets).key == "gate-location"
 
 
+def test_a_picked_city_fails_the_rest_of_its_country() -> None:
+    targets = {"locations": ["Pune, IN"], "locationTerms": ["Pune"]}
+    pune = {"location": "Pune, Maharashtra", "country": "India", "cities": ["Pune"]}
+    assert check_gates(brief(), pune, targets) is None
+    gate = check_gates(brief(), INDIA, targets)
+    assert gate.key == "gate-location" and "Pune, IN" in gate.detail
+
+
 def test_a_different_work_mode_fails_only_when_the_posting_states_one() -> None:
     assert check_gates(brief(workMode="remote"), INDIA, TARGETS).key == "gate-work-mode"
     assert check_gates(brief(), INDIA | {"workMode": "on_site"}, TARGETS).key == "gate-work-mode"

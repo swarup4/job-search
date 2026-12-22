@@ -1,9 +1,14 @@
+"use client";
+
 import { cn } from "@/util/helper";
 
 function Field({ label, hint, error, children, className }) {
     return (
-        <label className={cn("flex flex-col gap-2", className)}>
-            {label ? <span className="text-[13px] font-medium">{label}</span> : null}
+        // Not stock shadcn. A label passes a click on its text to its first control; when
+        // that is a button (a token's ×, in TokenInput) the click would delete it, so
+        // it focuses the text box instead.
+        <label className={cn("flex flex-col gap-2", className)} onClick={focusInsteadOfPress}>
+            {label ? <span className="text-13 font-medium">{label}</span> : null}
             {children}
             {error ? (
                 // role="alert" announces the error when it appears; the label already reads it on focus.
@@ -15,6 +20,13 @@ function Field({ label, hint, error, children, className }) {
             ) : null}
         </label>
     );
+}
+
+function focusInsteadOfPress(event) {
+    const label = event.currentTarget;
+    if (label.control?.tagName !== "BUTTON" || event.target.closest("button, input, textarea, select")) return;
+    event.preventDefault();
+    label.querySelector("input, textarea")?.focus();
 }
 
 // Fields use .field-glass from globals.scss (inset frosted well in the glass theme, plain in

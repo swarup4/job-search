@@ -9,7 +9,7 @@ export {
     countUnenriched,
     getJob,
     getJobDetails,
-    listLocations,
+    listCountries,
     listTechnologies,
     listUnenriched,
     searchJobs,

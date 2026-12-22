@@ -151,7 +151,7 @@ def _country_facet(facets: list[dict[str, Any]], filters: Filters) -> dict[str, 
         ids = [
             v["id"]
             for v in facet.get("values", [])
-            if filters.location_wanted(v.get("descriptor", ""))
+            if filters.country_wanted(v.get("descriptor", ""))
         ]
         if ids:
             return {facet["facetParameter"]: ids}

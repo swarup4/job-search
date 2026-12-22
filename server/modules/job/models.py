@@ -310,3 +310,15 @@ class JobSearchResult(BaseModel):
     indexed: int
     total: int
     jobs: list[JobSearchHit]
+
+
+class CountryCities(BaseModel):
+    """A country's cities for the Locations box; `code` is how a picked city is written,
+    as "Bengaluru, IN"."""
+
+    country: str
+    code: str
+    cities: list[str]
+    # Live stored jobs in the country, and per city; a city with none is left out.
+    jobCount: int = 0
+    cityJobCounts: dict[str, int] = Field(default_factory=dict)

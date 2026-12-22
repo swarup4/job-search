@@ -32,6 +32,33 @@
         ]
       }
     },
+    "/api/job/countries": {
+      "get": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Countries",
+        "operationId": "countries_api_job_countries_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/api/job/technologies": {
       "get": {
         "tags": [

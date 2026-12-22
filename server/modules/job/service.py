@@ -8,8 +8,16 @@ from beanie import PydanticObjectId
 
 from config.errors import NotFound
 from modules.job.experience import parse_experience
-from modules.job.location import COUNTRY_NAMES, canonical_country, parse_location
+from modules.job.location import (
+    ALPHA_2,
+    CITIES,
+    COUNTRY_NAMES,
+    canonical_country,
+    location_targets,
+    parse_location,
+)
 from modules.job.models import (
+    CountryCities,
     Job,
     JobCreate,
     JobCreated,
@@ -106,7 +114,7 @@ def _targets_query(targets: SearchTargets) -> list[dict[str, object]]:
         wanted.append({"techStack": skills})
     if wanted:
         clauses.append({"$or": wanted})
-    places = _whole_words(targets.locations)
+    places = _whole_words(location_targets(targets.locations)[1])
     if places:
         clauses.append(
             {
@@ -425,6 +433,40 @@ async def locations() -> list[str]:
     ).to_list()
     cities = [row["_id"] for row in rows]
     return cities + sorted(set(COUNTRY_NAMES.values()) - set(cities))
+
+
+async def countries() -> list[CountryCities]:
+    """Every country the location parser recognises, with the cities to offer for it:
+    those in the live stored jobs there, most jobs first, then the ones the parser knows."""
+    live = {"expiredAt": None, "country": {"$ne": None}}
+    rows = await Job.aggregate(
+        [
+            {"$match": live},
+            {"$unwind": "$cities"},
+            {"$group": {"_id": {"country": "$country", "city": "$cities"}, "n": {"$sum": 1}}},
+            {"$sort": {"n": -1}},
+        ]
+    ).to_list()
+    # Counted apart: a posting listing two cities is one job in its country.
+    totals = await Job.aggregate(
+        [{"$match": live}, {"$group": {"_id": "$country", "n": {"$sum": 1}}}]
+    ).to_list()
+    per_city: dict[str, dict[str, int]] = {}
+    for row in rows:
+        per_city.setdefault(row["_id"]["country"], {})[row["_id"]["city"]] = row["n"]
+    jobs = {row["_id"]: row["n"] for row in totals}
+    # The parser's city table is Indian only; elsewhere the stored jobs are the source.
+    known = {"India": list(CITIES)}
+    return [
+        CountryCities(
+            country=name,
+            code=ALPHA_2[name],
+            cities=list(dict.fromkeys([*per_city.get(name, {}), *known.get(name, [])])),
+            jobCount=jobs.get(name, 0),
+            cityJobCounts=per_city.get(name, {}),
+        )
+        for name in sorted(set(COUNTRY_NAMES.values()))
+    ]
 
 
 async def change_process_step(

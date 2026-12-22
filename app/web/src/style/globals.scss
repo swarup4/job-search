@@ -74,6 +74,9 @@ $elevation-glass: (
   // Darker than --attention-solid: white button text on it is 5.47:1, not 2.73:1.
   --attention-gloss: oklch(0.53 0.13 62);
   --attention-rim: oklch(0.86 0.12 82);
+  // A done state: white button text on it is about 5:1.
+  --success-gloss: oklch(0.52 0.13 150);
+  --success-rim: oklch(0.8 0.1 150);
   --primary-rim: oklch(0.82 0.1 185);
   // Filled buttons. Flat keeps them primary pills.
   --button: var(--primary);
@@ -173,6 +176,8 @@ $elevation-glass: (
   --attention-solid: oklch(0.8 0.15 78);
   --attention-gloss: oklch(0.78 0.14 75);
   --attention-rim: oklch(0.9 0.11 85);
+  --success-gloss: oklch(0.55 0.14 152);
+  --success-rim: oklch(0.84 0.12 150);
   --primary-rim: oklch(0.93 0.06 225);
   // Filled buttons, after a reference the user chose: vivid royal blue with white text
   // (≈5:1 at the gradient's middle), 12px corners rather than a pill.
@@ -409,6 +414,13 @@ $ring-sizes: (
   }
 }
 
+@keyframes location-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
 @keyframes progress-stripe {
   from { background-position: 0 0; }
   to { background-position: 28px 0; }
@@ -457,6 +469,20 @@ $ring-sizes: (
     @media (prefers-reduced-motion: reduce) {
       animation: none;
     }
+  }
+
+  // Only on mount: a new pick grows in, a removed one just goes, so nothing waits on an animation.
+  .location-chip {
+    animation: location-in 160ms ease-out;
+  }
+
+  .location-menu {
+    animation: location-in 120ms ease-out;
+    transform-origin: top;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .location-chip, .location-menu { animation: none; }
   }
 
   // The only blurred surfaces are .panel, .dialog and the topbar. Anything inside a panel
@@ -595,6 +621,11 @@ $ring-sizes: (
     &--attention {
       --gloss: var(--attention-gloss);
       --rim: var(--attention-rim);
+    }
+
+    &--success {
+      --gloss: var(--success-gloss);
+      --rim: var(--success-rim);
     }
   }
 
