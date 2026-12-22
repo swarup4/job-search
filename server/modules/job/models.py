@@ -269,6 +269,8 @@ class JobSearch(BaseModel):
     skip: int = Field(default=0, ge=0)
     # Expired postings are left out unless asked for.
     includeExpired: bool = False
+    # True: only jobs the model has read. False: only those it has not. None: both.
+    processed: bool | None = None
 
 
 class JobSearchHit(JobRead):

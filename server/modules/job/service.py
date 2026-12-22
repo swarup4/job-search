@@ -285,6 +285,9 @@ async def search_jobs(user_id: PydanticObjectId, filters: JobSearch) -> JobSearc
         conditions.append({"title": like(filters.title)})
     if not filters.includeExpired:
         conditions.append({"expiredAt": None})
+    if filters.processed is not None:
+        # `$ne: True`, as on Unprocessed, so a job stored before the field existed counts as not processed.
+        conditions.append({"processed": True if filters.processed else {"$ne": True}})
     if filters.postedWithin:
         since = datetime.now(UTC) - timedelta(days=filters.postedWithin)
         # A board that gave no posting date is judged by when discovery found the job.
