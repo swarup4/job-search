@@ -105,6 +105,7 @@ export function AnalysisProgress({ analysis, names }) {
             startedAt={run?.startedAt ? Date.parse(run.startedAt) : null}
             finishedAt={run?.finishedAt ? Date.parse(run.finishedAt) : null}
             durations={durations}
+            atOnce={2}
             note={running ? "Two model calls per job: tech stack, then match." : null}
             error={error ?? (run?.status === "failed" ? run.error : null)}
             onCheckAgain={running && !watching ? checkAgain : null}

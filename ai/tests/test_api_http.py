@@ -355,7 +355,8 @@ async def test_a_page_following_a_live_run_hears_each_event_as_new(
 
     events = parse_stream((await following).text)
 
-    assert [kind for _, kind, _ in events] == RUNS[name][1]
+    # The log, not RUNS: held together, enrichment's two jobs interleave with its listing.
+    assert [kind for _, kind, _ in events] == [e["type"] for e in SERVICES[name]._slot.log.events]
     assert [data["replay"] for _, _, data in events] == [
         index < before for index in range(len(events))
     ]
@@ -451,7 +452,7 @@ async def test_stop_answers_the_run_and_the_stream_ends_stopped(
 ) -> None:
     gate.clear()
     started = (await start(api, "enrichment")).json()
-    # Let the run take its first job, so stop lands while it is in hand.
+    # Let the run take both jobs, so stop lands while they are in hand.
     await asyncio.sleep(0.01)
     stopped = await api.post("/api/runs/enrichment/stop", headers=AUTH)
     gate.set()
@@ -461,8 +462,8 @@ async def test_stop_answers_the_run_and_the_stream_ends_stopped(
     assert stopped.json()["id"] == started["id"]
     events = parse_stream((await api.get("/api/runs/enrichment/events", headers=AUTH)).text)
     done = events[-1][2]
-    assert (done["type"], done["status"], done["enriched"]) == ("run_done", "stopped", 1)
-    assert done["remaining"] == 1
+    assert (done["type"], done["status"], done["enriched"]) == ("run_done", "stopped", 2)
+    assert done["remaining"] == 0
 
 
 async def test_stop_after_the_run_has_ended_is_refused(api: AsyncClient) -> None:
