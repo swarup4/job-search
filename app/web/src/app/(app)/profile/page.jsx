@@ -43,7 +43,7 @@ export default async function Page() {
 
                     <Panel>
                         <PanelBody className="flex flex-col gap-3 py-4">
-                            <p className="text-[13px] font-medium">Looking for something else?</p>
+                            <p className="text-13 font-medium">Looking for something else?</p>
                             <Row icon={MapPin}>Target roles and locations are in Settings</Row>
                             <Row icon={Building2}>Company preference is in Settings</Row>
                             <Row icon={Mail}>Screening-question answers live with the extension</Row>

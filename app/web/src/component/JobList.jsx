@@ -57,7 +57,7 @@ function ListRow({ job, from, onShortlist }) {
             <p className="text-[13.5px] text-muted-foreground">{job.company}</p>
             <Badge variant="source">{job.source}</Badge>
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-13 text-muted-foreground">
             <Meta icon={MapPin}>{job.location}</Meta>
             <Meta icon={Clock}>{job.posted}</Meta>
             {job.salary ? <Meta icon={Wallet}>{job.salary}</Meta> : null}
@@ -134,7 +134,7 @@ function GridCard({ job, from, onShortlist }) {
       </div>
 
       {job.salary ? (
-        <p className="mt-3 text-[13px] text-muted-foreground">{job.salary}</p>
+        <p className="mt-3 text-13 text-muted-foreground">{job.salary}</p>
       ) : null}
 
       {job.gate ? (

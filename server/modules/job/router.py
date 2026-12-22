@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, status
 from modules.account import CurrentUser
 from modules.job import service
 from modules.job.models import (
+    CountryCities,
     ExpiryCandidate,
     Job,
     JobCreate,
@@ -26,6 +27,11 @@ router = APIRouter(tags=["job"])
 @router.get("/locations", response_model=list[str])
 async def locations(_: CurrentUser) -> list[str]:
     return await service.locations()
+
+
+@router.get("/countries", response_model=list[CountryCities])
+async def countries(_: CurrentUser) -> list[CountryCities]:
+    return await service.countries()
 
 
 @router.get("/technologies", response_model=list[str])

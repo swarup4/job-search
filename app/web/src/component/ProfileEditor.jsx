@@ -17,8 +17,6 @@ import {
     profileLoaded,
     profileLoading,
     profileReload,
-    selectLoadError,
-    selectStatus,
 } from "@/store/profile/profileSlice";
 
 /**
@@ -33,8 +31,8 @@ import {
  * from the store, and Formik reads its initial values exactly once.
  */
 export function ProfileEditor() {
-    const status = useSelector(selectStatus);
-    const error = useSelector(selectLoadError);
+    const status = useSelector((state) => state.profile.status);
+    const error = useSelector((state) => state.profile.error);
     const dispatch = useDispatch();
 
     // A ref, not `status`: the store updates a render too late to stop React's
@@ -73,7 +71,7 @@ export function ProfileEditor() {
         return (
             <Panel>
                 <PanelBody className="flex flex-col items-start gap-3 py-8">
-                    <p className="flex items-start gap-2 text-[13px] text-risk-ink">
+                    <p className="flex items-start gap-2 text-13 text-risk-ink">
                         <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                         {error}
                     </p>
@@ -89,7 +87,7 @@ export function ProfileEditor() {
     if (status !== "ready") {
         return (
             <Panel>
-                <PanelBody className="flex items-center gap-2.5 py-8 text-[13px] text-muted-foreground">
+                <PanelBody className="flex items-center gap-2.5 py-8 text-13 text-muted-foreground">
                     <Loader2 className="size-[14px] animate-spin" />
                     Loading your details…
                 </PanelBody>

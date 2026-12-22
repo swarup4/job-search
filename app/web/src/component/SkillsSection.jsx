@@ -12,8 +12,6 @@ import { toast } from "@/component/ui/toast";
 import { Badge } from "@/component/ui/badge";
 import { ApiError, addSkill, updateSkill } from "@/services";
 import {
-    selectSkillCount,
-    selectSkillGroups,
     skillGroupAdded,
     skillGroupUpdated,
 } from "@/store/profile/profileSlice";
@@ -21,8 +19,8 @@ import { skillGroupInitialValues, skillGroupSchema } from "@/util/schema";
 import { cn } from "@/util/helper";
 
 export function SkillsSection() {
-    const groups = useSelector(selectSkillGroups);
-    const total = useSelector(selectSkillCount);
+    const groups = useSelector((state) => state.profile.skillGroups);
+    const total = groups.reduce((n, g) => n + g.items.length, 0);
     const dispatch = useDispatch();
     const [addingGroup, setAddingGroup] = useState(false);
 
@@ -59,7 +57,7 @@ export function SkillsSection() {
                 <button
                     type="button"
                     onClick={() => setAddingGroup(true)}
-                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-13 font-medium text-primary hover:underline"
                 >
                     <Plus className="size-[14px]" />
                     Group
@@ -80,12 +78,12 @@ export function SkillsSection() {
                                 i < groups.length - 1 && "border-b border-border"
                             )}
                         >
-                            <p className="w-[118px] shrink-0 pt-1 text-[13px] font-medium">{g.name}</p>
+                            <p className="w-[118px] shrink-0 pt-1 text-13 font-medium">{g.name}</p>
                             <div className="flex flex-wrap gap-2">
                                 {g.items.map((s) => (
                                     <span
                                         key={s}
-                                        className="inline-flex items-center gap-2 rounded-sm bg-primary-tint px-2.5 py-1.5 text-[13px] text-accent-foreground"
+                                        className="inline-flex items-center gap-2 rounded-sm bg-primary-tint px-2.5 py-1.5 text-13 text-accent-foreground"
                                     >
                                         {s}
                                         <button
@@ -146,7 +144,7 @@ function SkillInput({ onAdd }) {
             <button
                 type="button"
                 onClick={() => setValue("")}
-                className="inline-flex cursor-pointer items-center rounded-sm border border-dashed border-border px-2.5 py-1.5 text-[13px] text-muted-foreground hover:border-primary hover:text-primary"
+                className="inline-flex cursor-pointer items-center rounded-sm border border-dashed border-border px-2.5 py-1.5 text-13 text-muted-foreground hover:border-primary hover:text-primary"
             >
                 + add
             </button>
@@ -168,7 +166,7 @@ function SkillInput({ onAdd }) {
                 }
             }}
             placeholder="Skill"
-            className="h-[31px] w-[128px] rounded-sm border border-input bg-card px-2.5 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+            className="h-[31px] w-[128px] rounded-sm border border-input bg-card px-2.5 text-13 outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
         />
     );
 }

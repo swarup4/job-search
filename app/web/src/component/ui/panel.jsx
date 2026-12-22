@@ -1,6 +1,6 @@
 import { cn } from "@/util/helper";
 
-/** White, 4px, ambient shadow, no border — the reference template's card. */
+/** Frosted glass: translucent white, blurred backdrop, hairline white rule, 12px. */
 function Panel({ className, hover = false, ...props }) {
     return (
         <div

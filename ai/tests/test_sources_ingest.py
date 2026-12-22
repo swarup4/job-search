@@ -141,6 +141,21 @@ def test_locations_are_matched_on_word_boundaries() -> None:
     assert not filters.location_wanted("Indianapolis, IN")
 
 
+def test_a_picked_city_keeps_its_country_but_only_its_postings() -> None:
+    """What the server sends for "Bengaluru, IN": India for the board's country facet,
+    and the city under each spelling for the posting itself."""
+    filters = Filters.from_preferences(
+        {
+            "locations": ["Bengaluru, IN"],
+            "locationCountries": ["India"],
+            "locationTerms": ["Bengaluru", "bengaluru", "bangalore"],
+        }
+    )
+    assert filters.country_wanted("India")
+    assert filters.location_wanted("India", "Bangalore, Karnataka")
+    assert not filters.location_wanted("India", "Pune, Maharashtra")
+
+
 def adapter_returning(harvest: Harvest):
     async def fetch(
         source: dict[str, Any], http: Any, is_stored: Any, filters: Any, limit: Any = None

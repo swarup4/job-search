@@ -142,7 +142,7 @@ export function ResumeBuilder() {
     if (!templates) {
         return (
             <Panel>
-                <PanelBody className="flex items-center gap-2.5 py-8 text-[13px] text-muted-foreground">
+                <PanelBody className="flex items-center gap-2.5 py-8 text-13 text-muted-foreground">
                     <Loader2 className="size-[14px] animate-spin" />
                     Loading templates…
                 </PanelBody>
@@ -153,7 +153,7 @@ export function ResumeBuilder() {
     if (!templates.length) {
         return (
             <Panel>
-                <PanelBody className="py-8 text-[13px] text-muted-foreground">
+                <PanelBody className="py-8 text-13 text-muted-foreground">
                     No templates have been uploaded yet. Add one with{" "}
                     <span className="font-mono text-[12px]">POST /api/template/upload</span> and it
                     will appear here.
@@ -204,7 +204,7 @@ export function ResumeBuilder() {
                         here — it is what the button submits. */}
                     {renderError ? <Problem>{renderError}</Problem> : null}
                     {rendering && !renderError ? (
-                        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5 text-13 text-muted-foreground">
                             <Loader2 className="size-4 animate-spin" />
                             Preparing this template…
                         </span>
@@ -212,7 +212,7 @@ export function ResumeBuilder() {
 
                     {unchanged ? (
                         <>
-                            <span className="inline-flex items-center gap-1.5 text-[13px] text-primary">
+                            <span className="inline-flex items-center gap-1.5 text-13 text-primary">
                                 <Check className="size-4" />
                                 Saved
                             </span>
@@ -238,7 +238,7 @@ export function ResumeBuilder() {
 
 function Problem({ children }) {
     return (
-        <p className="flex items-start gap-2 text-[13px] text-risk-ink">
+        <p className="flex items-start gap-2 text-13 text-risk-ink">
             <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
             {children}
         </p>

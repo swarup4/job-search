@@ -4,7 +4,7 @@ import {
     countUnenriched,
     getJob,
     getJobDetails,
-    listLocations,
+    listCountries,
     listTechnologies,
     listUnenriched,
     searchJobs,
@@ -66,9 +66,9 @@ describe("job service", () => {
         });
     });
 
-    it("listLocations and listTechnologies are plain reads", async () => {
-        await listLocations();
-        expect(onlyRequest(mocks.api)).toMatchObject({ method: "GET", url: "/job/locations" });
+    it("listCountries and listTechnologies are plain reads", async () => {
+        await listCountries();
+        expect(onlyRequest(mocks.api)).toMatchObject({ method: "GET", url: "/job/countries" });
         mocks.api.resetHistory();
         await listTechnologies();
         expect(onlyRequest(mocks.api)).toMatchObject({ method: "GET", url: "/job/technologies" });

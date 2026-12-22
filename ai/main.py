@@ -82,4 +82,5 @@ if __name__ == "__main__":
         # NFR-4 — bind loopback, never 0.0.0.0.
         host=os.environ.get("AI_HOST", "127.0.0.1"),
         port=int(os.environ.get("AI_PORT", "8001")),
+        reload=True,
     )

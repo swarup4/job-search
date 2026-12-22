@@ -2,6 +2,7 @@ export const ROUTES = {
   board: "/",
   search: "/search",
   unprocessed: "/unprocessed",
+  process: "/process",
   shortlist: "/shortlist",
   applications: "/applications",
   insights: "/insights",
@@ -31,6 +32,7 @@ function withFrom(path, from) {
 export const SECTION = {
   search: ROUTES.search,
   unprocessed: ROUTES.unprocessed,
+  process: ROUTES.process,
   shortlist: ROUTES.shortlist,
   board: ROUTES.board,
   applications: ROUTES.applications,
@@ -44,10 +46,14 @@ export const NAV = [
   { label: "Pipeline", href: ROUTES.board, icon: "board" },
   { label: "Search jobs", href: ROUTES.search, icon: "search" },
   { label: "Unprocessed", href: ROUTES.unprocessed, icon: "unprocessed" },
+  { label: "Process jobs", href: ROUTES.process, icon: "process" },
   { label: "Shortlist", href: ROUTES.shortlist, icon: "shortlist", badgeKey: "shortlisted" },
   { label: "Applications", href: ROUTES.applications, icon: "applications", badgeKey: "pending" },
   { label: "Insights", href: ROUTES.insights, icon: "insights" },
-  { label: "My details", href: ROUTES.profile, icon: "profile" },
-  { label: "Resume", href: ROUTES.resume, icon: "resume" },
-  { label: "Settings", href: ROUTES.settings, icon: "settings" },
+  { label: "My details", href: ROUTES.profile, icon: "profile", group: "account" },
+  { label: "Resume", href: ROUTES.resume, icon: "resume", group: "account" },
+  { label: "Settings", href: ROUTES.settings, icon: "settings", group: "account" },
 ];
+
+// Headings for NAV groups; an item without `group` belongs to the untitled workflow group.
+export const NAV_GROUP_LABEL = { account: "Profile & settings" };

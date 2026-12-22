@@ -10,7 +10,7 @@ const badgeVariants = cva(
                 soft: "bg-primary-tint text-accent-foreground font-medium",
                 outline: "border border-border bg-card text-muted-foreground",
                 muted: "bg-secondary text-muted-foreground",
-                source: "bg-secondary font-mono text-[11px] text-muted-foreground",
+                source: "bg-secondary font-mono text-[12px] text-muted-foreground",
                 risk: "bg-risk text-risk-ink font-medium",
                 attention: "bg-attention text-attention-ink font-medium",
             },

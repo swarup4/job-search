@@ -223,7 +223,7 @@ export default function Page() {
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         {doc.incorporated.length > 0 && (
                             <>
-                                <span className="text-[13px] text-muted-foreground">incorporated</span>
+                                <span className="text-13 text-muted-foreground">incorporated</span>
                                 {doc.incorporated.map((kw) => (
                                     <Badge key={kw} variant="soft">{kw}</Badge>
                                 ))}
@@ -231,7 +231,7 @@ export default function Page() {
                         )}
                         {doc.declined.length > 0 && (
                             <>
-                                <span className="text-[13px] text-muted-foreground">declined</span>
+                                <span className="text-13 text-muted-foreground">declined</span>
                                 {doc.declined.map((kw) => (
                                     <Badge key={kw} variant="muted" className="line-through">{kw}</Badge>
                                 ))}

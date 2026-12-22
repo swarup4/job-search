@@ -32,7 +32,18 @@ function defaultRoutes() {
         ["GET", "server", "/match/skillGaps", () => json(insights.skillGaps)],
         ["POST", "server", "/job/search", () => json(fixture("search"))],
         ["GET", "server", "/job/technologies", () => json(["Python", "FastAPI", "Kubernetes"])],
-        ["GET", "server", "/job/locations", () => json(["Springfield", "Shelbyville"])],
+        [
+            "GET",
+            "server",
+            "/job/countries",
+            () =>
+                json([
+                    { country: "India", code: "IN", cities: ["Bengaluru", "Hyderabad", "Pune"] },
+                    { country: "Springfield", code: "SF", cities: [] },
+                    { country: "Thailand", code: "TH", cities: [] },
+                ]),
+        ],
+        ["GET", "server", "/progress/active", () => json([])],
         ["GET", "server", "/job/unenriched", () => json({ total: 0, jobs: [] })],
         ["GET", "server", "/job/getJobDetails/:id", ({ params }) => json({ ...fixture("jobDetails"), id: params.id })],
         ["GET", "server", "/job/getJob/:id", ({ params }) => {

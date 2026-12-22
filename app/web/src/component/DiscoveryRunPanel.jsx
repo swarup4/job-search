@@ -7,7 +7,6 @@ import { useDiscovery } from "@/component/DiscoveryContext";
 import { KV } from "@/component/TierSettings";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
 import { Badge } from "@/component/ui/badge";
-import { selectStatus } from "@/store/status/statusSlice";
 import { ThinBar } from "@/component/Progress";
 import { useNow } from "@/hooks/useRun";
 import { clock, roughly, stampOf, timeLeft } from "@/lib/progress";
@@ -27,7 +26,7 @@ const STATUS = {
  */
 export function DiscoveryRunPanel() {
     const { run, running } = useDiscovery();
-    const { discovery, syncedAt } = useSelector(selectStatus);
+    const { discovery, syncedAt } = useSelector((state) => state.status);
     const status = run ? STATUS[run.status] : null;
 
     return (
@@ -143,8 +142,8 @@ function Progress({ run, found }) {
 }
 
 function Recorded({ discovery, loaded }) {
-    if (!loaded) return <p className="text-[13px] text-muted-foreground">reading…</p>;
-    if (!discovery.companies) return <p className="text-[13px] text-muted-foreground">No run yet.</p>;
+    if (!loaded) return <p className="text-13 text-muted-foreground">reading…</p>;
+    if (!discovery.companies) return <p className="text-13 text-muted-foreground">No run yet.</p>;
 
     const problems = [
         discovery.blocked ? `${discovery.blocked} blocked by robots.txt` : null,

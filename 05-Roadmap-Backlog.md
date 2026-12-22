@@ -1110,7 +1110,7 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
 - ⛔ `P10-01` Ragas suite: **faithfulness** (the automated no-fabrication check), context
   precision and recall. *Left out (§23): the runner in `P10-08` answers the same questions for
   now. Ragas is open source, so it can come back*
-- 🟡 `P10-02` 🟠 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
+- 🟡 `P10-02` 🔴 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
   for requirements, the four details, present/missing verdicts and true near misses. Grow it
   later; 20 catches a regression. Stored under `ai/eval/data/` in the shape `ai/eval/dataset.py`
   reads, with personal details taken out. `ai/eval/sample/` holds one invented posting to show
@@ -1128,7 +1128,7 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   with the model faked; never run on real data
 - ✅ `P10-09` *(was `EV-06`)* **Budget tests**, `ai/tests/test_budgets.py`: one per prompt builds
   its largest realistic input and fails if any row of the budget table (Phase 14) is exceeded
-- 🟡 `P10-10` 🟠 *(was `EV-07`)* **Near misses in the runner.** A near-miss field in the labelled
+- 🟡 `P10-10` 🔴 *(was `EV-07`)* **Near misses in the runner.** A near-miss field in the labelled
   set; the runner embeds each missing requirement and the profile's chunks and reports how far
   apart related and unrelated scores sit and what each threshold would flag. Needs only the
   embedding model, no server. Decides `P5-06`'s threshold, `P13-05` and `P14-10`. *2026-11-29:
@@ -1137,7 +1137,7 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   them; the report gives both groups' spread, a sweep from 0.30 to 0.80 and the lowest
   threshold with no wrong hint. Tested with the embedder faked; run on real labels once
   `P10-02` has them*
-- 🟡 `P10-11` 🟠 *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
+- 🟡 `P10-11` 🔴 *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
   profile and save the per-step summary from `GET /api/llm-usage/summary`, with the model names
   and the machine. *Check:* a saved table of tokens, calls, retries and time per step, and the
   budget table updated with measured numbers *2026-12-09: the report is built as
@@ -1531,7 +1531,7 @@ measuring half of `P13-05`.
 - ✅ `P13-04` *(was `OS-04`)* **`ai/.env.example` points at Ollama** with `qwen3.5:9b`, the code
   default, and no Voyage settings. The guardrail test forbidding a hosted endpoint passes. If you
   choose another generation model, it is one line
-- 🟡 `P13-05` 🟠 *(was `OS-05`)* **Re-embed and re-measure.** Each chunk records its embedding model;
+- 🟡 `P13-05` 🔴 *(was `OS-05`)* **Re-embed and re-measure.** Each chunk records its embedding model;
   a search names its model and sees only that model's chunks, and the rest are re-embedded on the
   next run, so nothing is cleared by hand. `NEAR_MISS_THRESHOLD` is provisional at 0.53 (see
   `P5-06`). *Open: the measurement on the labelled set, which is `P10-10`* *2026-11-29: the

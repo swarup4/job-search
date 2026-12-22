@@ -96,7 +96,7 @@ export function ResumeReview() {
     if (resume === null && !loadError) {
         return (
             <Panel>
-                <PanelBody className="flex items-center gap-2.5 py-8 text-[13px] text-muted-foreground">
+                <PanelBody className="flex items-center gap-2.5 py-8 text-13 text-muted-foreground">
                     <Loader2 className="size-[14px] animate-spin" />
                     Loading your resume…
                 </PanelBody>
@@ -109,7 +109,7 @@ export function ResumeReview() {
         return (
             <Panel>
                 <PanelBody className="flex flex-col items-start gap-3 py-8">
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-13 text-muted-foreground">
                         You have not set a default resume yet.
                     </p>
                     <Link href={ROUTES.resume} className={buttonVariants({ size: "sm" })}>
@@ -165,7 +165,7 @@ export function ResumeReview() {
 
 function Problem({ children }) {
     return (
-        <p className="flex items-start gap-2 text-[13px] text-risk-ink">
+        <p className="flex items-start gap-2 text-13 text-risk-ink">
             <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
             {children}
         </p>

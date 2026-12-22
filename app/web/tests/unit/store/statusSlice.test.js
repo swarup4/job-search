@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import reducer, { selectStatus, statusLoaded } from "@/store/status/statusSlice";
-import { signedOut } from "@/store/auth/authSlice";
+import reducer, { statusLoaded, statusReset } from "@/store/status/statusSlice";
 
 const payload = {
     badges: { keywordSelections: 2, nextJobId: "j1", shortlisted: 3, staged: 1, pending: 3 },
@@ -29,7 +28,6 @@ describe("statusSlice", () => {
     it("statusLoaded replaces every section and stamps the sync time", () => {
         const state = reducer(undefined, statusLoaded(payload));
         expect(state).toEqual({ ...payload, syncedAt: Date.now() });
-        expect(selectStatus({ status: state })).toBe(state);
     });
 
     it("ignores fields the server adds that the store does not know", () => {
@@ -37,8 +35,8 @@ describe("statusSlice", () => {
         expect(state).not.toHaveProperty("surprise");
     });
 
-    it("resets on sign-out so the next account never sees these numbers", () => {
+    it("statusReset clears it so the next account never sees these numbers", () => {
         const loaded = reducer(undefined, statusLoaded(payload));
-        expect(reducer(loaded, signedOut())).toEqual(reducer(undefined, { type: "@@init" }));
+        expect(reducer(loaded, statusReset())).toEqual(reducer(undefined, { type: "@@init" }));
     });
 });

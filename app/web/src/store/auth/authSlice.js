@@ -46,8 +46,4 @@ const authSlice = createSlice({
 
 export const { sessionRestored, signedIn, signedOut, userChanged } = authSlice.actions;
 
-export const selectUser = (state) => state.auth.user;
-export const selectAuthStatus = (state) => state.auth.status;
-export const selectIsAuthenticated = (state) => state.auth.status === "authenticated";
-
 export default authSlice.reducer;

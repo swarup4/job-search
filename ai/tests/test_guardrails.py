@@ -105,17 +105,24 @@ def test_no_ollama_cloud_model_is_configured() -> None:
     assert hits(r"""LLM_MODEL\s*=\s*\S+[:-]cloud\b|["'][\w.-]+:cloud["']""", "ai") == []
 
 
-def test_no_hosted_embedding_sdk_is_imported() -> None:
-    """Embeddings go to a local model over plain HTTP (rag/embeddings.py). A provider's
-    SDK in the import list is profile text on its way to that provider."""
-    assert hits(r"^\s*(import|from)\s+(voyageai|cohere|pinecone|jina)\b", "ai", "server") == []
+# The one file allowed to send text to Voyage, and the AI tier's files that configure it.
+VOYAGE_ONLY_IN = ("ai/rag/embeddings.py", "ai/pyproject.toml", "ai/.env.example")
 
 
-def test_no_hosted_embedding_service_is_named() -> None:
-    """No setting, key or dependency for one, in any tier or env template."""
-    assert (
-        hits(r"voyage|api\.jina\.ai|api\.cohere", "ai", "server", "app", flags=re.IGNORECASE) == []
-    )
+def test_no_other_hosted_embedding_sdk_is_imported() -> None:
+    """A provider's SDK in the import list is profile text on its way to that provider.
+    Voyage's is the one exception, and only in rag/embeddings.py."""
+    assert hits(r"^\s*(import|from)\s+(cohere|pinecone|jina)\b", "ai", "server") == []
+    voyage = hits(r"^\s*(import|from)\s+voyageai\b", "ai", "server")
+    assert [line for line in voyage if not line.startswith("ai/rag/embeddings.py:")] == []
+
+
+def test_voyage_is_named_only_where_embeddings_are_made() -> None:
+    """No Voyage setting, key or call outside rag/embeddings.py and the AI tier's config:
+    not in an agent, not in `server`, not in the browser."""
+    assert hits(r"api\.jina\.ai|api\.cohere", "ai", "server", "app", flags=re.IGNORECASE) == []
+    voyage = hits(r"voyage", "ai", "server", "app", flags=re.IGNORECASE)
+    assert [line for line in voyage if not line.startswith(VOYAGE_ONLY_IN)] == []
 
 
 def test_no_secret_is_shipped_to_the_browser() -> None:

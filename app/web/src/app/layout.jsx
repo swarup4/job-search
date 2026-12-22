@@ -1,6 +1,7 @@
 import "@/style/globals.scss";
 import { Toaster } from "@/component/ui/toast";
 import { StoreProvider } from "@/store/StoreProvider";
+import { THEME_SCRIPT } from "@/util/theme";
 
 export const metadata = {
     title: "JobPilot",
@@ -9,8 +10,10 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
     return (
-        <html lang="en">
+        // suppressHydrationWarning: THEME_SCRIPT sets data-theme on <html> before React hydrates.
+        <html lang="en" suppressHydrationWarning>
             <head>
+                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
                 <link

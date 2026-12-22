@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Checkbox } from "@/component/ui/checkbox";
-import { Toaster, dismiss, toast } from "@/component/ui/toast";
+import { DURATION_MS, Toaster, dismiss, toast } from "@/component/ui/toast";
 import { Dialog } from "@/component/ui/dialog";
 import { Field, Input } from "@/component/ui/field";
 
@@ -32,28 +32,28 @@ describe("toast", () => {
         vi.useRealTimers();
     });
 
-    it("shows a message in the live region and dismisses it on click", async () => {
+    it("shows a message in the live region with no close button", () => {
         render(<Toaster />);
+        let id;
         act(() => {
-            toast.success("Saved.");
+            id = toast.success("Saved.");
         });
         expect(screen.getByText("Saved.")).toBeInTheDocument();
         expect(screen.getByText("Saved.").closest("[aria-live]")).toHaveAttribute("aria-live", "polite");
-        await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+        expect(screen.queryByRole("button")).toBeNull();
+        act(() => dismiss(id));
         expect(screen.queryByText("Saved.")).toBeNull();
     });
 
     it("stacks several toasts and stringifies messages", () => {
         render(<Toaster />);
+        let ids;
         act(() => {
-            toast.info("One");
-            toast.error(new Error("Two"));
+            ids = [toast.info("One"), toast.error(new Error("Two"))];
         });
         expect(screen.getByText("One")).toBeInTheDocument();
         expect(screen.getByText("Error: Two")).toBeInTheDocument();
-        act(() => {
-            screen.getAllByRole("button", { name: "Dismiss" }).forEach((button) => button.click());
-        });
+        act(() => ids.forEach(dismiss));
     });
 
     it("never opens an empty toast", () => {
@@ -63,14 +63,11 @@ describe("toast", () => {
             id = toast.error(undefined);
         });
         expect(id).toBeNull();
-        expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+        expect(document.querySelector(".toast")).toBeNull();
     });
 
-    it.each([
-        ["success", 4000],
-        ["info", 5000],
-        ["error", 8000],
-    ])("auto-dismisses a %s after %ims", (tone, ms) => {
+    it.each(["success", "info", "error", "warning"])("auto-dismisses a %s after DURATION_MS", (tone) => {
+        const ms = DURATION_MS;
         vi.useFakeTimers();
         render(<Toaster />);
         act(() => {

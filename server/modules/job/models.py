@@ -269,6 +269,8 @@ class JobSearch(BaseModel):
     skip: int = Field(default=0, ge=0)
     # Expired postings are left out unless asked for.
     includeExpired: bool = False
+    # True: only jobs the model has read. False: only those it has not. None: both.
+    processed: bool | None = None
 
 
 class JobSearchHit(JobRead):
@@ -308,3 +310,15 @@ class JobSearchResult(BaseModel):
     indexed: int
     total: int
     jobs: list[JobSearchHit]
+
+
+class CountryCities(BaseModel):
+    """A country's cities for the Locations box; `code` is how a picked city is written,
+    as "Bengaluru, IN"."""
+
+    country: str
+    code: str
+    cities: list[str]
+    # Live stored jobs in the country, and per city; a city with none is left out.
+    jobCount: int = 0
+    cityJobCounts: dict[str, int] = Field(default_factory=dict)

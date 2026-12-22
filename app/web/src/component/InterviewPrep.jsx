@@ -83,7 +83,7 @@ export function InterviewPrep({ jobId }) {
                 {inFlight ? <TimedBar activity={activity} doing="Preparing" done="Prep ready" /> : null}
                 {error ? <p className="text-[12.5px] text-risk-ink">{error}</p> : null}
                 {pack === undefined && !error ? (
-                    <p className="text-[13px] text-muted-foreground">Loading…</p>
+                    <p className="text-13 text-muted-foreground">Loading…</p>
                 ) : null}
                 {pack === null ? (
                     <div className="flex flex-col items-start gap-3">
@@ -109,7 +109,7 @@ function Pack({ pack }) {
         <>
             {pack.questions.length ? (
                 <section>
-                    <h3 className="mb-2.5 text-[13px] font-medium">Likely questions</h3>
+                    <h3 className="mb-2.5 text-13 font-medium">Likely questions</h3>
                     <ol className="list-decimal space-y-1.5 pl-5 text-[13.5px] leading-relaxed">
                         {pack.questions.map((question) => (
                             <li key={question}>{question}</li>
@@ -119,7 +119,7 @@ function Pack({ pack }) {
             ) : null}
 
             <section>
-                <h3 className="mb-2.5 text-[13px] font-medium">
+                <h3 className="mb-2.5 text-13 font-medium">
                     Your stories
                     <span className="ml-2 text-muted-foreground">{pack.stories.length}</span>
                 </h3>
@@ -128,7 +128,7 @@ function Pack({ pack }) {
                         {pack.stories.map((story) => (
                             <div key={story.requirement} className="rounded-sm border border-border p-4">
                                 <p className="text-[13.5px] font-medium">{story.requirement}</p>
-                                <dl className="mt-2 grid grid-cols-[72px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px] leading-relaxed">
+                                <dl className="mt-2 grid grid-cols-[72px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-13 leading-relaxed">
                                     <dt className="text-muted-foreground">Situation</dt>
                                     <dd>{story.situation}</dd>
                                     <dt className="text-muted-foreground">Action</dt>
@@ -151,10 +151,10 @@ function Pack({ pack }) {
 
             {pack.gaps.length ? (
                 <section>
-                    <h3 className="mb-2.5 text-[13px] font-medium">If they ask about a gap</h3>
+                    <h3 className="mb-2.5 text-13 font-medium">If they ask about a gap</h3>
                     <div className="flex flex-col gap-2.5">
                         {pack.gaps.map((gap) => (
-                            <div key={gap.requirement} className="text-[13px] leading-relaxed">
+                            <div key={gap.requirement} className="text-13 leading-relaxed">
                                 <span className="font-medium">{gap.requirement}: </span>
                                 {gap.answer}
                             </div>
@@ -163,7 +163,7 @@ function Pack({ pack }) {
                 </section>
             ) : null}
 
-            <p className="text-[11.5px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
                 Built {new Date(pack.builtAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {pack.modelName}
             </p>
         </>

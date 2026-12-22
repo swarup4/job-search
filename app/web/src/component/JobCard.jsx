@@ -19,7 +19,9 @@ export function JobCard({ card, from = "board" }) {
                         <Tooltip content={card.role} onlyWhenTruncated>
                             <h3 className="truncate text-[14px] font-medium leading-snug">{card.role}</h3>
                         </Tooltip>
-                        <p className="mt-1 truncate text-[12.5px] text-muted-foreground">{card.company}</p>
+                        <Tooltip content={card.company} onlyWhenTruncated>
+                            <p className="mt-1 truncate text-[12.5px] text-muted-foreground">{card.company}</p>
+                        </Tooltip>
                     </div>
                     {card.gate ? (
                         <SetAside />
@@ -57,7 +59,7 @@ export function JobCard({ card, from = "board" }) {
                 ) : null}
     
                 {card.file ? (
-                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-secondary px-2 py-1 font-mono text-[11px] text-muted-foreground">
+                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-secondary px-2 py-1 font-mono text-[12px] text-muted-foreground">
                         <FileText className="size-[11px]" />
                         {card.file}
                     </div>

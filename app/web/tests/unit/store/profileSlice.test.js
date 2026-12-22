@@ -16,28 +16,15 @@ import reducer, {
     profileLoaded,
     profileLoading,
     profileReload,
+    profileReset,
     profileSaved,
     roleAdded,
     roleUpdated,
-    selectAccountChanges,
-    selectCertifications,
-    selectDirty,
-    selectEducation,
-    selectExperience,
-    selectIdentity,
-    selectLoadError,
-    selectProfileChanges,
-    selectProfileExists,
-    selectProfilePayload,
-    selectRole,
-    selectSkillCount,
-    selectSkillGroups,
-    selectStatus,
     skillGroupAdded,
     skillGroupUpdated,
 } from "@/store/profile/profileSlice";
-import { signedOut } from "@/store/auth/authSlice";
 
+// The server sends "" for every blank text field, never null.
 const response = {
     name: "Test User",
     email: "user@example.com",
@@ -45,7 +32,7 @@ const response = {
     profile: {
         headline: "Builds things",
         phone: "555 0100",
-        location: null,
+        location: "",
         summary: "Summary",
         links: [{ label: "GitHub", value: "https://example.com/u" }],
         languages: [{ name: "English", level: "native" }],
@@ -60,7 +47,6 @@ const response = {
 };
 
 const run = (...actions) => actions.reduce((state, action) => reducer(state, action), undefined);
-const wrap = (profile) => ({ profile });
 const loaded = () => run(profileLoaded(response));
 
 describe("profileSlice loading", () => {
@@ -74,10 +60,10 @@ describe("profileSlice loading", () => {
 
     it("moves through loading, error and back to idle", () => {
         let state = run(profileLoading());
-        expect(selectStatus(wrap(state))).toBe("loading");
+        expect(state.status).toBe("loading");
         state = reducer(state, profileFailed("API down"));
-        expect(selectStatus(wrap(state))).toBe("error");
-        expect(selectLoadError(wrap(state))).toBe("API down");
+        expect(state.status).toBe("error");
+        expect(state.error).toBe("API down");
         state = reducer(state, profileReload());
         expect(state.status).toBe("idle");
         expect(state.error).toBeNull();
@@ -86,8 +72,8 @@ describe("profileSlice loading", () => {
     it("spreads the aggregated response into identity and lists", () => {
         const state = loaded();
         expect(state.status).toBe("ready");
-        expect(selectProfileExists(wrap(state))).toBe(true);
-        expect(selectIdentity(wrap(state))).toEqual({
+        expect(state.exists).toBe(true);
+        expect(state.identity).toEqual({
             name: "Test User",
             email: "user@example.com",
             role: "Engineer",
@@ -98,41 +84,27 @@ describe("profileSlice loading", () => {
             links: [{ label: "GitHub", value: "https://example.com/u" }],
             languages: [{ name: "English", level: "native" }],
         });
-        expect(selectExperience(wrap(state))).toEqual(response.work);
-        expect(selectEducation(wrap(state))).toEqual(response.education);
-        expect(selectSkillGroups(wrap(state))).toEqual(response.skill);
-        expect(selectCertifications(wrap(state))).toEqual(response.certification);
-        expect(selectSkillCount(wrap(state))).toBe(3);
-        expect(selectRole(wrap(state))).toBe("Engineer");
-        expect(selectDirty(wrap(state))).toBe(false);
+        expect(state.saved).toEqual(state.identity);
+        expect(state.experience).toEqual(response.work);
+        expect(state.education).toEqual(response.education);
+        expect(state.skillGroups).toEqual(response.skill);
+        expect(state.certifications).toEqual(response.certification);
     });
 
-    it("handles a profile that does not exist yet, with null lists", () => {
-        const state = run(
-            profileLoaded({ name: "Test User", email: "user@example.com", role: null, profile: null })
-        );
+    it("handles a profile that does not exist yet, with missing lists", () => {
+        const state = run(profileLoaded({ name: "Test User", email: "user@example.com", role: "", profile: null }));
         expect(state.exists).toBe(false);
         expect(state.identity).toMatchObject({ role: "", headline: "", links: [], languages: [] });
         expect(state.experience).toEqual([]);
         expect(state.skillGroups).toEqual([]);
-        expect(selectSkillCount(wrap(state))).toBe(0);
     });
 });
 
 describe("profileSlice identity edits", () => {
-    it("identityChanged sets one field and marks dirty", () => {
+    it("identityChanged sets one field and leaves the saved copy alone", () => {
         const state = reducer(loaded(), identityChanged({ field: "headline", value: "New" }));
         expect(state.identity.headline).toBe("New");
-        expect(selectDirty(wrap(state))).toBe(true);
-    });
-
-    it("an edit undone is not dirty", () => {
-        const state = run(
-            profileLoaded(response),
-            identityChanged({ field: "phone", value: "999" }),
-            identityChanged({ field: "phone", value: "555 0100" })
-        );
-        expect(selectDirty(wrap(state))).toBe(false);
+        expect(state.saved.headline).toBe("Builds things");
     });
 
     it("link actions add, edit and remove", () => {
@@ -162,69 +134,17 @@ describe("profileSlice identity edits", () => {
         const state = reducer(loaded(), linkChanged({ index: 0, value: "changed" }));
         expect(state.saved.links[0].value).toBe("https://example.com/u");
     });
-});
-
-describe("profileSlice change selectors", () => {
-    it("are null before anything is loaded", () => {
-        const state = run({ type: "@@init" });
-        expect(selectAccountChanges(wrap(state))).toBeNull();
-        expect(selectProfileChanges(wrap(state))).toBeNull();
-        expect(selectDirty(wrap(state))).toBe(false);
-    });
-
-    it("are null when nothing moved", () => {
-        expect(selectAccountChanges(wrap(loaded()))).toBeNull();
-        expect(selectProfileChanges(wrap(loaded()))).toBeNull();
-    });
-
-    it("send name and role to the account, and only those that moved", () => {
-        const state = reducer(loaded(), identityChanged({ field: "role", value: "Lead" }));
-        expect(selectAccountChanges(wrap(state))).toEqual({ role: "Lead" });
-        expect(selectProfileChanges(wrap(state))).toBeNull();
-    });
-
-    it("send profile fields to the profile, lists whole", () => {
-        let state = reducer(loaded(), identityChanged({ field: "phone", value: "555 0199" }));
-        state = reducer(state, languageAdded({ name: "German", level: "basic" }));
-        expect(selectAccountChanges(wrap(state))).toBeNull();
-        expect(selectProfileChanges(wrap(state))).toEqual({
-            phone: "555 0199",
-            languages: [
-                { name: "English", level: "native" },
-                { name: "German", level: "basic" },
-            ],
-        });
-    });
-
-    it("never include email, which the account owns and this form does not change", () => {
-        const state = reducer(loaded(), identityChanged({ field: "email", value: "other@example.com" }));
-        expect(selectAccountChanges(wrap(state))).toBeNull();
-        expect(selectProfileChanges(wrap(state))).toBeNull();
-        expect(selectDirty(wrap(state))).toBe(false);
-    });
 
     it("profileSaved makes the current values the baseline", () => {
         let state = reducer(loaded(), identityChanged({ field: "headline", value: "New" }));
         state = reducer(state, profileSaved());
-        expect(selectDirty(wrap(state))).toBe(false);
+        expect(state.saved).toEqual(state.identity);
         expect(state.exists).toBe(true);
     });
 
     it("profileSaved creates the row for a first-time profile", () => {
         const state = run(profileLoaded({ ...response, profile: null }), profileSaved());
         expect(state.exists).toBe(true);
-    });
-
-    it("selectProfilePayload builds the create body with nulls for blanks", () => {
-        const state = reducer(loaded(), identityChanged({ field: "summary", value: "" }));
-        expect(selectProfilePayload(wrap(state))).toEqual({
-            headline: "Builds things",
-            phone: "555 0100",
-            location: null,
-            summary: null,
-            links: [{ label: "GitHub", value: "https://example.com/u" }],
-            languages: [{ name: "English", level: "native" }],
-        });
     });
 });
 
@@ -244,14 +164,14 @@ describe("profileSlice list sections", () => {
         expect(JSON.stringify(state[list])).toBe(before);
     });
 
-    it("list edits never make the personal details dirty", () => {
+    it("list edits never touch the personal details", () => {
         const state = reducer(loaded(), roleAdded({ id: "w2", title: "Intern" }));
-        expect(selectDirty(wrap(state))).toBe(false);
+        expect(state.identity).toEqual(state.saved);
     });
 });
 
 describe("profileSlice sign-out", () => {
     it("resets so the next account never sees or saves over these details", () => {
-        expect(reducer(loaded(), signedOut())).toEqual(run({ type: "@@init" }));
+        expect(reducer(loaded(), profileReset())).toEqual(run({ type: "@@init" }));
     });
 });
