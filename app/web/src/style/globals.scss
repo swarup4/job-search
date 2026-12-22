@@ -1,3 +1,4 @@
+@use "sass:list";
 @use "sass:map";
 
 // Do NOT add tw-animate-css: Sass cannot parse its --value() syntax and
@@ -9,82 +10,222 @@ $radius-pill: 30px;
 $font-size-base: 15px;
 $line-height-base: 1.6;
 
-// Each level carries the glass top-edge highlight, so a `hover:shadow-raise` swap keeps it.
-// Tinted, offset shadows: a neutral heavy shadow under light glass reads as a rendering bug.
-$elevation: (
-  card:  (inset 0 1px 0 rgb(255 255 255), 0 1px 3px rgb(14 80 62 / 0.08), 0 22px 50px -22px rgb(14 80 62 / 0.32)),
-  raise: (inset 0 1px 0 rgb(255 255 255), 0 2px 6px rgb(14 80 62 / 0.1), 0 30px 60px -24px rgb(14 80 62 / 0.42)),
-  soft:  (inset 0 1px 0 rgb(255 255 255 / 0.9), 0 6px 20px -8px rgb(14 80 62 / 0.18)),
+// Two themes: Flat (default, :root) is the original design — solid white cards, teal, soft
+// neutral shadows. Glass (:root[data-theme="glass"]) is night sky. The component classes
+// below are written for glass; the "Flat" block near the end turns them solid.
+$elevation-flat: (
+  card:  (0 0 40px rgba(82, 85, 90, 0.1)),
+  raise: (0 10px 40px rgba(82, 85, 90, 0.14)),
+  soft:  (0 0 18px 0 rgba(44, 44, 81, 0.08)),
+);
+
+// Glass levels carry the top-edge highlight and the inner edge glow that reads as thickness,
+// so a `hover:shadow-raise` swap keeps both.
+@function shade($pct) { @return color-mix(in oklch, var(--shade) $pct, transparent); }
+// A thick, rounded glass edge: a bright top line and a fainter bottom one, a broad glint inside
+// the top-left and a softer one inside the bottom-right, and a hairline inner ring.
+$glass-depth: (
+  inset 0 1.5px 0 var(--glass-hi),
+  inset 0 -1px 0 var(--glass-lo),
+  inset 10px 10px 18px -12px var(--glass-glint),
+  inset -10px -10px 18px -12px var(--glass-lo),
+  inset 0 0 0 1px var(--glass-depth)
+);
+$elevation-glass: (
+  card:  list.join($glass-depth, (0 1px 3px shade(8%), 0 22px 50px -22px shade(32%)), comma),
+  raise: list.join($glass-depth, (0 2px 6px shade(10%), 0 30px 60px -24px shade(42%)), comma),
+  soft:  list.join($glass-depth, (0 6px 20px -8px shade(18%)), comma),
 );
 
 :root {
   --radius: #{$radius};
   --radius-pill: #{$radius-pill};
+  --panel-radius: var(--radius);
+  --field-radius: 3px;
 
-  --background: oklch(0.95 0.03 172);
-  --foreground: oklch(0.22 0.02 165);
+  --background: oklch(0.9825 0.0035 250);
+  --foreground: oklch(0.3126 0.0654 281.9);
   --card: oklch(1 0 0);
 
-  --primary: oklch(0.45 0.09 162);
+  // L=0.535 keeps white-on-teal at WCAG AA (4.94:1)
+  --primary: oklch(0.535 0.088 185.5);
   --primary-foreground: oklch(1 0 0);
-  --primary-hover: oklch(0.38 0.08 162);
-  --primary-tint: oklch(0.94 0.045 160);
-  --primary-wash: oklch(0.975 0.02 165);
+  --primary-hover: oklch(0.465 0.079 186.5);
+  --primary-tint: oklch(0.9527 0.0498 180.8);
+  --primary-wash: oklch(0.9836 0.0142 180.7);
 
-  --secondary: oklch(0.96 0.012 170);
-  // L=0.45: 4.90:1 on the clearest glass (45%) over the strongest orb. Lighter fails there.
-  --muted-foreground: oklch(0.45 0.02 170);
-  --accent-foreground: oklch(0.4 0.09 160);
-  // A translucent dark hairline, not a solid light grey: it reads as an edge on any glass.
-  --border: oklch(0.3 0.04 170 / 0.12);
-  --input: oklch(0.92 0.015 170);
+  --secondary: oklch(0.968 0.0055 250);
+  --muted-foreground: oklch(0.555 0.014 255.5);
+  --accent-foreground: oklch(0.42 0.075 186);
+  --border: oklch(0.921 0.004 250);
+  --input: oklch(0.921 0.004 250);
   --ring: var(--primary);
-  --well: oklch(0.968 0.014 172);
+  --well: oklch(0.976 0.005 250);
 
-  @each $name, $shadow in $elevation {
+  @each $name, $shadow in $elevation-flat {
     --elev-#{$name}: #{$shadow};
   }
 
   --attention: oklch(0.968 0.037 88);
   --attention-rule: oklch(0.885 0.088 84);
   --attention-ink: oklch(0.46 0.105 68);
-  // L=0.47, not 0.565: used as text on glass, where 0.565 measured 3.10:1 (now 4.65).
-  --attention-muted: oklch(0.47 0.11 70);
+  --attention-muted: oklch(0.565 0.115 72);
   --attention-solid: oklch(0.7 0.145 76);
   // Darker than --attention-solid: white button text on it is 5.47:1, not 2.73:1.
   --attention-gloss: oklch(0.53 0.13 62);
   --attention-rim: oklch(0.86 0.12 82);
-  // Bright mint edge light on glossy green buttons.
-  --primary-rim: oklch(0.82 0.14 160);
+  --primary-rim: oklch(0.82 0.1 185);
 
   --risk: oklch(0.966 0.017 20);
   --risk-rule: oklch(0.875 0.06 22);
   --risk-ink: oklch(0.435 0.16 25);
-  // L=0.47: field errors sit on glass; 4.97:1 on the clearest glass over the strongest orb.
-  --risk-muted: oklch(0.47 0.17 25);
+  --risk-muted: oklch(0.545 0.17 25);
   --risk-solid: oklch(0.585 0.215 25);
   // Info toasts: a progress note, neither an outcome nor a warning.
   --info-ink: oklch(0.47 0.15 255);
   --info-solid: oklch(0.6 0.17 255);
 
-  // Yellow-green (hue 125), not emerald, so diff additions don't read as brand primary (hue 162).
-  --added: oklch(0.965 0.05 125);
-  --added-ink: oklch(0.4 0.1 128);
-  --added-gutter: oklch(0.52 0.14 128);
+  --added: oklch(0.963 0.035 142);
+  --added-ink: oklch(0.42 0.105 145);
+  --added-gutter: oklch(0.53 0.135 145);
 
-  // Glass only reads as glass when defined colour passes behind it: crisp, saturated orbs,
-  // not soft corner glows (blurring a blur shows nothing). Contrast is measured at the
-  // clearest fill (45%) over each orb's solid core, composited in gamma sRGB.
-  --glass: oklch(1 0 0 / 0.45);
-  --glass-strong: oklch(1 0 0 / 0.7);
-  --glass-rule: oklch(1 0 0 / 0.8);
-  --glass-blur: blur(28px) saturate(180%);
-  --orb-emerald: oklch(0.72 0.17 160 / 0.8);
-  --orb-aqua: oklch(0.78 0.13 205 / 0.75);
-  --orb-lime: oklch(0.88 0.16 125 / 0.7);
+  // Glass tokens collapse to solid surfaces, so glass utilities (bg-glass, border-glass-rule)
+  // render flat without a per-component branch.
+  --glass: var(--card);
+  --glass-strong: var(--card);
+  --glass-rule: var(--border);
+  --glass-rim: none;
+  --glass-rim-inset: 0 0 transparent;
+  --glass-depth: transparent;
+  --glass-hi: transparent;
+  --glass-lo: transparent;
+  --glass-glint: transparent;
+  --glass-blur: none;
+  --scene: none;
+  --frost: none;
+  --sky: var(--background);
+  --sheen: transparent;
+  --shade: transparent;
+  --btn-glass-top: var(--card);
+  --btn-glass-bottom: var(--card);
+  --field-top: var(--card);
+  --field-bottom: var(--card);
+  --field-focus: var(--card);
+  --scrim: oklch(0.31 0.065 282 / 35%);
 
   --font-sans: "Noto Sans JP", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+// Glass — night sky: neutral smoky glass over an image the user picks. The glass is a dark grey
+// tint, not white at low alpha: light text on white-tinted glass over a bright image drops below
+// 4.5:1. Text tokens are measured on both ends of the panel gradient (40% and 52% fill, plus
+// sheen) over each image's brightest blurred region under its veil, gamma-sRGB compositing;
+// every pair is 4.6:1 or better. Filled surfaces turn light, so their text (--primary-foreground)
+// turns dark.
+:root[data-theme="glass"] {
+  color-scheme: dark;
+  --panel-radius: 20px;
+  --field-radius: 10px;
+
+  @each $name, $shadow in $elevation-glass {
+    --elev-#{$name}: #{$shadow};
+  }
+
+  --background: oklch(0.15 0.05 258);
+  --foreground: oklch(0.97 0.01 250);
+  --card: oklch(0.25 0.008 260);
+
+  --primary: oklch(0.85 0.11 230);
+  --primary-foreground: oklch(0.17 0.04 258);
+  --primary-hover: oklch(0.86 0.1 230);
+  --primary-tint: oklch(0.32 0.07 240);
+  --primary-wash: oklch(0.27 0.055 245);
+
+  --secondary: oklch(0.31 0.008 260);
+  --muted-foreground: oklch(0.85 0.03 250);
+  --accent-foreground: oklch(0.86 0.09 230);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.16);
+  --well: oklch(0.2 0.04 258);
+
+  --sheen: oklch(1 0 0 / 0.14);
+  --shade: oklch(0.04 0.03 260);
+
+  --attention: oklch(0.32 0.06 75);
+  --attention-rule: oklch(0.48 0.09 75);
+  --attention-ink: oklch(0.86 0.12 82);
+  --attention-muted: oklch(0.87 0.11 80);
+  --attention-solid: oklch(0.8 0.15 78);
+  --attention-gloss: oklch(0.78 0.14 75);
+  --attention-rim: oklch(0.9 0.11 85);
+  --primary-rim: oklch(0.93 0.06 225);
+
+  --risk: oklch(0.3 0.07 22);
+  --risk-rule: oklch(0.48 0.12 22);
+  --risk-ink: oklch(0.84 0.09 22);
+  --risk-muted: oklch(0.85 0.1 22);
+  --risk-solid: oklch(0.7 0.18 25);
+  --info-ink: oklch(0.82 0.1 255);
+  --info-solid: oklch(0.72 0.14 255);
+
+  --added: oklch(0.31 0.06 128);
+  --added-ink: oklch(0.86 0.13 128);
+  --added-gutter: oklch(0.7 0.15 128);
+
+  // Dark liquid glass (the user's pick; clear liquid read as distorted, light liquid as washed
+  // out): a navy tint over a medium frost and the thick lit edge ($glass-depth). An SVG
+  // refraction lens was tried and removed: it kinked the background at every card edge.
+  // Text over the brightest spots of an image may still fall below 4.5:1; the user accepted
+  // that, and the text halo below carries it.
+  --glass: oklch(0.16 0.02 260 / 0.28);
+  --glass-strong: oklch(0.16 0.02 260 / 0.38);
+  --glass-rule: oklch(1 0 0 / 0.1);
+  --glass-rim: none;
+  --glass-depth: oklch(1 0 0 / 0.14);
+  --glass-hi: oklch(1 0 0 / 0.7);
+  --glass-lo: oklch(1 0 0 / 0.28);
+  --glass-glint: oklch(1 0 0 / 0.55);
+  // A dialog scrolls its own content, so a ring would scroll away: its rim is inset shadows,
+  // which stay on the edge and follow the corners.
+  --glass-rim-inset: inset 1px 1px 0 oklch(1 0 0 / 0.42), inset -1px -1px 0 oklch(1 0 0 / 0.2);
+  // The specular glint sits top-left.
+  --glass-blur: blur(10px) saturate(170%);
+  --frost: radial-gradient(120% 70% at 15% 0%, oklch(1 0 0 / 0.16), transparent 45%);
+  // The photo is picked in the topbar (data-bg; list in util/theme.js). A navy veil keeps
+  // text at 4.6:1+ over each photo's brightest *blurred* region; --veil is solved per photo
+  // below, and deepens by 0.15 at the top where page titles sit on the bare photo.
+  // --sky shows while it loads.
+  --veil: 0.38;
+  --scene-image: url("/backgrounds/night-sky.webp");
+  --scene:
+    linear-gradient(
+      180deg,
+      oklch(0.12 0.04 260 / calc(var(--veil) + 0.15)),
+      oklch(0.12 0.04 260 / var(--veil)) 45%
+    ),
+    var(--scene-image) center / cover no-repeat;
+  --btn-glass-top: oklch(1 0 0 / 0.14);
+  --btn-glass-bottom: oklch(1 0 0 / 0.05);
+  --field-top: oklch(0.1 0.01 260 / 0.5);
+  --field-bottom: oklch(0.1 0.01 260 / 0.35);
+  --field-focus: oklch(0.1 0.01 260 / 0.6);
+  --scrim: oklch(0.05 0.03 260 / 55%);
+}
+
+// Glass backgrounds: key → (veil, file in public/backgrounds). Veils were solved for 4.6:1 under the
+// old 24px smoky fill (72px downscale); the clear fill falls short over bright spots, which the user
+// accepted, and the text halo covers. Strict 4.6:1 would need 0.78–0.88.
+$backgrounds: (
+  "night-sky": (0.38, "night-sky.webp"),   // galaxy core
+  "blue-eclipse": (0.3, "blue-eclipse.svg"), // lower planet's lit limb
+);
+
+@each $key, $bg in $backgrounds {
+  :root[data-theme="glass"][data-bg="#{$key}"] {
+    --veil: #{list.nth($bg, 1)};
+    --scene-image: url("/backgrounds/#{list.nth($bg, 2)}");
+  }
 }
 
 // Tailwind v4's preflight resets buttons to cursor: default; this is its documented restore.
@@ -96,15 +237,7 @@ $elevation: (
 }
 
 body {
-  background:
-    // Solid core to 60%, short fade to 74%: an orb with an edge the blur can soften.
-    // Placed where content sits (sidebar, stat row, main column) so cards pass over them.
-    radial-gradient(15rem circle at 10% 24%, var(--orb-emerald) 60%, transparent 74%),
-    radial-gradient(18rem circle at 62% 28%, var(--orb-aqua) 60%, transparent 74%),
-    radial-gradient(12rem circle at 36% 80%, var(--orb-lime) 60%, transparent 74%),
-    radial-gradient(14rem circle at 90% 84%, var(--orb-emerald) 60%, transparent 74%),
-    radial-gradient(9rem circle at 94% 6%, var(--orb-aqua) 60%, transparent 74%),
-    var(--background);
+  background: var(--scene), var(--sky);
   background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -113,6 +246,14 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+// Glass: page titles, column headings and links sit on the bare photo, where a bright star
+// can land under a letter. A soft dark halo keeps them legible; it inherits everywhere and is
+// invisible on dark glass. Light glossy buttons carry dark text, so they drop it.
+// A dark halo on all glass-theme text: the glass is nearly clear, so this is what keeps text
+// readable over a busy background.
+:root[data-theme="glass"] body { text-shadow: 0 1px 2px oklch(0.06 0.02 260 / 0.9), 0 0 10px oklch(0.06 0.02 260 / 0.55); }
+:root[data-theme="glass"] .btn-gloss { text-shadow: none; }
 
 h1, h2, h3, h4, h5 {
   font-weight: 500;
@@ -272,12 +413,64 @@ $ring-sizes: (
   // must not blur again: a nested backdrop-filter only sees its parent, so it costs paint
   // time and shows nothing.
   .panel {
-    background: linear-gradient(135deg, var(--glass-strong), var(--glass));
+    position: relative;
+    background: var(--frost), linear-gradient(135deg, var(--glass-strong), var(--glass));
     border: 1px solid var(--glass-rule);
-    border-radius: 16px;
+    border-radius: var(--panel-radius);
     box-shadow: var(--elev-card);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
+
+    // The specular rim: a 1px ring over the border, cut out of a full box with a mask.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      padding: 1.5px;
+      border-radius: inherit;
+      background: var(--glass-rim);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      pointer-events: none;
+    }
+  }
+
+  // The topbar: a floating glass pill in a sticky dock, lined up with the page content (the
+  // same 1512px column Flat uses). Flat turns it back into a full-width bar (see the end of
+  // this layer).
+  .glass-dock {
+    padding: 12px 24px 0;
+  }
+
+  .glass-bar {
+    position: relative;
+    max-width: 1512px;
+    margin-inline: auto;
+    background: var(--frost), linear-gradient(135deg, var(--glass-strong), var(--glass));
+    border: 1px solid var(--glass-rule);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--elev-raise);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+
+    // The same specular ring as .panel.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      padding: 1.5px;
+      border-radius: inherit;
+      background: var(--glass-rim);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      pointer-events: none;
+    }
+  }
+
+  .glass-bar__row {
+    height: 60px;
   }
 
   // Text and border colours stay in the Button variants: utilities beat this layer, so a
@@ -323,15 +516,15 @@ $ring-sizes: (
   }
 
   .btn-glass {
-    background: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.6));
+    background: linear-gradient(180deg, var(--btn-glass-top), var(--btn-glass-bottom));
     border: 1px solid color-mix(in oklch, var(--primary) 25%, var(--glass-rule));
     box-shadow:
-      inset 0 1px 0 oklch(1 0 0),
+      inset 0 1px 0 var(--sheen),
       0 2px 10px color-mix(in oklch, var(--primary) 14%, transparent);
 
     &:hover {
       box-shadow:
-        inset 0 1px 0 oklch(1 0 0),
+        inset 0 1px 0 var(--sheen),
         0 4px 16px color-mix(in oklch, var(--primary) 24%, transparent);
     }
 
@@ -340,18 +533,17 @@ $ring-sizes: (
     &--tint { background: linear-gradient(180deg, var(--primary-wash), var(--primary-tint)); }
   }
 
-  // Inset, not raised like .btn-glass: a field reads as a well in the glass. Darker at the
-  // top, and at least 60% white, so typed text keeps its contrast.
+  // Inset, not raised like .btn-glass: a field reads as a well in the glass, darker at the top.
   .field-glass {
     --field-ring: var(--primary);
-    background: linear-gradient(180deg, oklch(1 0 0 / 0.6), oklch(1 0 0 / 0.82));
+    background: linear-gradient(180deg, var(--field-top), var(--field-bottom));
     box-shadow:
       inset 0 1px 3px color-mix(in oklch, var(--primary) 12%, transparent),
-      0 1px 0 oklch(1 0 0 / 0.8);
+      0 1px 0 var(--sheen);
 
     &:focus,
     &:focus-within {
-      background: oklch(1 0 0 / 0.9);
+      background: var(--field-focus);
       box-shadow:
         inset 0 1px 3px color-mix(in oklch, var(--primary) 12%, transparent),
         0 0 0 3px color-mix(in oklch, var(--field-ring) 18%, transparent);
@@ -490,15 +682,15 @@ $ring-sizes: (
     overflow: auto;
     padding: 0;
     border: 1px solid var(--glass-rule);
-    border-radius: 16px;
+    border-radius: var(--panel-radius);
     background: var(--glass-strong);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     color: var(--foreground);
-    box-shadow: var(--elev-raise);
+    box-shadow: var(--glass-rim-inset), var(--elev-raise);
 
     &::backdrop {
-      background: oklch(0.25 0.04 165 / 35%);
+      background: var(--scrim);
       backdrop-filter: blur(4px);
     }
 
@@ -536,17 +728,59 @@ $ring-sizes: (
 }
 
 // Near-solid glass for users who ask the OS for less transparency, and for browsers that
-// cannot blur: unblurred 58% white over the blobs would muddy text.
+// cannot blur: unblurred translucent glass over the scene would muddy text.
 @media (prefers-reduced-transparency: reduce) {
-  :root {
-    --glass: oklch(1 0 0 / 0.95);
-    --glass-strong: oklch(1 0 0 / 0.97);
+  :root[data-theme="glass"] {
+    --glass: oklch(0.22 0.005 260 / 0.95);
+    --glass-strong: oklch(0.26 0.005 260 / 0.97);
   }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root {
-    --glass: oklch(1 0 0 / 0.95);
-    --glass-strong: oklch(1 0 0 / 0.97);
+  :root[data-theme="glass"] {
+    --glass: oklch(0.22 0.005 260 / 0.95);
+    --glass-strong: oklch(0.26 0.005 260 / 0.97);
   }
+}
+
+@layer components {
+  // Flat: the glass recipes' gradients, sheens and glows that no token can switch off.
+  // `:not([data-theme="glass"])`, so flat also holds if the theme script never ran.
+  :root:not([data-theme="glass"]) {
+    .panel { border-color: transparent; }
+
+    .glass-dock { padding: 0; }
+    .glass-bar {
+      max-width: none;
+      border-width: 0 0 1px;
+      border-radius: 0;
+      background: var(--glass-strong);
+      box-shadow: none;
+    }
+    .glass-bar__row { height: 68px; }
+
+    .btn-gloss {
+      background: var(--gloss);
+      border-color: transparent;
+      box-shadow: none;
+
+      &:hover { filter: brightness(0.92); box-shadow: none; }
+      &:active { filter: brightness(0.86); box-shadow: none; }
+    }
+
+    .btn-glass {
+      border-color: var(--border);
+      box-shadow: none;
+
+      &:hover, &:active { box-shadow: none; }
+      &--tint { background: var(--primary-tint); border-color: transparent; }
+    }
+
+    .field-glass {
+      box-shadow: none;
+
+      &:focus, &:focus-within { box-shadow: none; }
+    }
+  }
+
 }

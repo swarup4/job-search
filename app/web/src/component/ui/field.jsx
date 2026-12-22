@@ -17,13 +17,13 @@ function Field({ label, hint, error, children, className }) {
     );
 }
 
-// Fields use .field-glass from globals.scss (inset frosted well) and a 10px radius to nest
-// inside 16px glass cards; keep both on a shadcn re-add.
+// Fields use .field-glass from globals.scss (inset frosted well in the glass theme, plain in
+// flat) and --field-radius (3px flat, 10px glass); keep both on a shadcn re-add.
 function Input({ className, invalid, ...props }) {
     return (
         <input
             className={cn(
-                "h-11 w-full rounded-[10px] border border-input field-glass px-3.5 text-[14px] outline-none transition placeholder:text-muted-foreground focus:border-primary",
+                "h-11 w-full rounded-(--field-radius) border border-input field-glass px-3.5 text-[14px] outline-none transition placeholder:text-muted-foreground focus:border-primary",
                 invalid && "field-glass--invalid border-risk-rule focus:border-risk-solid",
                 className
             )}
@@ -37,7 +37,7 @@ function Textarea({ className, invalid, ...props }) {
     return (
         <textarea
             className={cn(
-                "min-h-[104px] w-full resize-y rounded-[10px] border border-input field-glass px-3.5 py-2.5 text-[14px] leading-relaxed outline-none transition placeholder:text-muted-foreground focus:border-primary",
+                "min-h-[104px] w-full resize-y rounded-(--field-radius) border border-input field-glass px-3.5 py-2.5 text-[14px] leading-relaxed outline-none transition placeholder:text-muted-foreground focus:border-primary",
                 invalid && "field-glass--invalid border-risk-rule focus:border-risk-solid",
                 className
             )}
@@ -51,7 +51,7 @@ function Select({ className, invalid, ...props }) {
     return (
         <select
             className={cn(
-                "h-11 w-full rounded-[10px] border border-input field-glass px-3 text-[14px] outline-none transition focus:border-primary",
+                "h-11 w-full rounded-(--field-radius) border border-input field-glass px-3 text-[14px] outline-none transition focus:border-primary",
                 invalid && "field-glass--invalid border-risk-rule focus:border-risk-solid",
                 className
             )}

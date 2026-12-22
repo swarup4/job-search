@@ -53,7 +53,7 @@ function TokenInput({ items, onChange, placeholder, tone = "soft", disabled = fa
     return (
         <div
             className={cn(
-                "flex min-h-11 flex-wrap items-center gap-2 rounded-[10px] border border-input field-glass px-2 py-1.5 transition focus-within:border-primary",
+                "flex min-h-11 flex-wrap items-center gap-2 rounded-(--field-radius) border border-input field-glass px-2 py-1.5 transition focus-within:border-primary",
                 disabled && "opacity-60"
             )}
         >

@@ -8,6 +8,7 @@ import { RefreshCw, Search } from "lucide-react";
 import { Button } from "@/component/ui/button";
 import { ErrorLogButton } from "@/component/ErrorLog";
 import { SignOutButton } from "@/component/SignOutButton";
+import { ThemeToggle } from "@/component/ThemeToggle";
 import { useScoringRun } from "@/hooks/useScoringRun";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { ROUTES } from "@/routes";
@@ -39,59 +40,62 @@ export function Topbar() {
     }
 
     return (
-        <header className="sticky top-0 z-20 border-b border-glass-rule bg-glass-strong backdrop-blur-[28px] backdrop-saturate-[1.8]">
-            <div className="mx-auto flex h-[68px] max-w-[1560px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
-                <Link href={ROUTES.board} className="flex items-center gap-2.5">
-                    <Mark />
-                    <span className="text-[20px] font-bold tracking-tight">
-                        Job<span className="text-primary">Pilot</span>
-                    </span>
-                </Link>
+        <header className="glass-dock sticky top-0 z-20">
+            <div className="glass-bar">
+                <div className="glass-bar__row mx-auto flex max-w-[1560px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
+                    <Link href={ROUTES.board} className="flex items-center gap-2.5">
+                        <Mark />
+                        <span className="text-[20px] font-bold tracking-tight">
+                            Job<span className="text-primary">Pilot</span>
+                        </span>
+                    </Link>
 
-                {/* Hands the words to the Search page as one keyword; the page does the rest. */}
-                <form
-                    role="search"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        const keyword = term.trim();
-                        router.push(keyword ? `${ROUTES.search}?keywords=${encodeURIComponent(keyword)}` : ROUTES.search);
-                    }}
-                    className="ml-4 hidden max-w-[420px] grow items-center gap-2.5 rounded-pill border border-glass-rule field-glass px-4 py-2.5 transition focus-within:border-primary md:flex"
-                >
-                    <Search className="size-[15px] shrink-0 text-muted-foreground" />
-                    <input
-                        value={term}
-                        onChange={(e) => setTerm(e.target.value)}
-                        placeholder="Search roles, companies, keywords"
-                        aria-label="Search jobs"
-                        className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
-                    />
-                </form>
+                    {/* Hands the words to the Search page as one keyword; the page does the rest. */}
+                    <form
+                        role="search"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const keyword = term.trim();
+                            router.push(keyword ? `${ROUTES.search}?keywords=${encodeURIComponent(keyword)}` : ROUTES.search);
+                        }}
+                        className="ml-4 hidden max-w-[420px] grow items-center gap-2.5 rounded-pill border border-glass-rule field-glass px-4 py-2.5 transition focus-within:border-primary md:flex"
+                    >
+                        <Search className="size-[15px] shrink-0 text-muted-foreground" />
+                        <input
+                            value={term}
+                            onChange={(e) => setTerm(e.target.value)}
+                            placeholder="Search roles, companies, keywords"
+                            aria-label="Search jobs"
+                            className="w-full bg-transparent text-[14px] outline-none placeholder:text-muted-foreground"
+                        />
+                    </form>
 
-                <div className="grow" />
+                    <div className="grow" />
 
-                {syncedAt ? (
-                    <span className="hidden text-[13px] text-muted-foreground lg:inline">
-                        Synced {ago(syncedAt)}
-                    </span>
-                ) : null}
+                    {syncedAt ? (
+                        <span className="hidden text-[13px] text-muted-foreground lg:inline">
+                            Synced {ago(syncedAt)}
+                        </span>
+                    ) : null}
 
-                <ErrorLogButton />
+                    <ErrorLogButton />
 
-                <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={refresh}
-                    disabled={refreshing}
-                    title="Refresh the counts and score every job that has no match yet"
-                    aria-label={scoring.running ? "Scoring" : "Refresh"}
-                >
-                    <RefreshCw className={refreshing || scoring.running ? "animate-spin" : undefined} />
-                    {/* Icon only on a phone, where the header has no room for the word. */}
-                    <span className="hidden sm:inline">{scoring.running ? "Scoring…" : "Refresh"}</span>
-                </Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={refresh}
+                        disabled={refreshing}
+                        title="Refresh the counts and score every job that has no match yet"
+                        aria-label={scoring.running ? "Scoring" : "Refresh"}
+                    >
+                        <RefreshCw className={refreshing || scoring.running ? "animate-spin" : undefined} />
+                        {/* Icon only on a phone, where the header has no room for the word. */}
+                        <span className="hidden sm:inline">{scoring.running ? "Scoring…" : "Refresh"}</span>
+                    </Button>
 
-                <SignOutButton />
+                    <ThemeToggle />
+                    <SignOutButton />
+                </div>
             </div>
         </header>
     );

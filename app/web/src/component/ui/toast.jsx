@@ -78,7 +78,7 @@ const TONE = {
  * has to render at the far end from that edge; otherwise adding one shunts every
  * toast already on screen.
  *
- * `top-[84px]` clears the 68px sticky Topbar rather than floating over it — the
+ * `top-[84px]` clears the sticky Topbar (68px flat, 72px as the glass pill) rather than floating over it — the
  * header's own buttons sit in that corner.
  */
 const PLACEMENT = {

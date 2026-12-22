@@ -301,7 +301,7 @@ function Nav({ active }) {
                                 "flex items-center gap-3 rounded-md border px-3 py-[10px] text-[14px] transition",
                                 isActive
                                     ? "btn-glass btn-glass--tint font-medium text-accent-foreground"
-                                    : "border-transparent text-muted-foreground hover:border-glass-rule hover:bg-glass-strong hover:text-foreground hover:shadow-soft"
+                                    : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground"
                             )}
                         >
                             <Icon className={cn("size-[17px] shrink-0", isActive && "text-primary")} />
@@ -369,7 +369,7 @@ function MobileLinks({ active }) {
                                     "relative ml-3 before:absolute before:inset-y-1.5 before:-left-2.5 before:w-px before:bg-border",
                                 isActive
                                     ? "btn-glass btn-glass--tint font-medium text-accent-foreground"
-                                    : "border-transparent text-muted-foreground hover:border-glass-rule hover:bg-glass-strong hover:text-foreground hover:shadow-soft"
+                                    : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground"
                             )}
                         >
                             <Icon className={cn("size-[15px] shrink-0", isActive && "text-primary")} />
