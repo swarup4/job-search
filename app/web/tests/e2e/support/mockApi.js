@@ -44,6 +44,10 @@ function defaultRoutes() {
                 ]),
         ],
         ["GET", "server", "/progress/active", () => json([])],
+        ["GET", "server", "/job/steps/:id", () => {
+            const step = (state) => ({ state, startedAt: null, finishedAt: null, error: null, note: null, attempts: 0 });
+            return json({ process: step("done"), match: step("done"), tailor: step("waiting"), interviewPrep: step("waiting") });
+        }],
         ["GET", "server", "/job/unenriched", () => json({ total: 0, jobs: [] })],
         ["GET", "server", "/job/getJobDetails/:id", ({ params }) => json({ ...fixture("jobDetails"), id: params.id })],
         ["GET", "server", "/job/getJob/:id", ({ params }) => {
