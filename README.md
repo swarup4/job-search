@@ -182,26 +182,31 @@ named outside that file and the AI tier's config.
 - *Optional:* a TeX engine for PDF downloads — see [docs/07](docs/07-PDF-Setup-macOS.md). Without
   it the PDF endpoint answers 503 and everything else works
 
-### Install and run
+### Install (once)
 
-Each tier has its own virtual environment. Run each in its own terminal, and deactivate any active
-venv first or `uv` installs into it.
+Each tier has its own virtual environment. Deactivate any active venv first or `uv` installs into
+it. Re-run `uv sync` / `npm install` only when `pyproject.toml` or `package.json` changes.
 
 ```bash
-# 1. REST API — start this first
-cd server && cp .env.example .env     # set MONGODB_URI and JWT_SECRET
-uv sync && .venv/bin/python main.py   # http://127.0.0.1:8000/docs
-
-# 2. AI tier
-cd ai && cp .env.example .env         # the defaults are local: no key to set
-uv sync && .venv/bin/python main.py   # http://127.0.0.1:8001/docs
-
-# 3. Dashboard
-cd app/web && npm install && npm run dev   # http://localhost:3000
-
-# 4. Chrome extension
+cd server && cp .env.example .env && uv sync     # set MONGODB_URI and JWT_SECRET in .env
+cd ai && cp .env.example .env && uv sync         # set VOYAGE_API_KEY in .env
+cd app/web && npm install
 cd app/extension && npm install && npm run build
 ```
+
+### Run (every day)
+
+One terminal each. `server` and `ai` restart themselves when a `.py` file changes, like
+`npm run dev` does for the dashboard.
+
+```bash
+cd server && .venv/bin/python main.py      # http://127.0.0.1:8000/docs — start this first
+cd ai && .venv/bin/python main.py          # http://127.0.0.1:8001/docs
+cd app/web && npm run dev                  # http://localhost:3000
+```
+
+A reload of `ai` ends any discovery, analysis or scoring run in progress; start it again after
+the restart.
 
 Then load the extension: `chrome://extensions` → **Developer mode** → **Load unpacked** →
 `app/extension/dist`, and sign in from its popup.
