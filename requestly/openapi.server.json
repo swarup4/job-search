@@ -351,6 +351,88 @@
         }
       }
     },
+    "/api/job/steps/process/{job_id}": {
+      "post": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Change Process Step",
+        "description": "Written by the AI tier around the Process model call. 409 for a change the step's\nstate does not allow, such as a second finish.",
+        "operationId": "change_process_step_api_job_steps_process__job_id__post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/job/steps/{job_id}": {
+      "get": {
+        "tags": [
+          "job"
+        ],
+        "summary": "Job Steps",
+        "description": "Process, and your Match, Resume tailor and Interview prep, for the job page's tracker.",
+        "operationId": "job_steps_api_job_steps__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/api/job-description": {
       "get": {
         "tags": [
@@ -918,6 +1000,52 @@
             }
           }
         ]
+      }
+    },
+    "/api/match/steps/{job_id}": {
+      "post": {
+        "tags": [
+          "match"
+        ],
+        "summary": "Change Match Step",
+        "description": "Written by the AI tier around the compare call. 409 for a change the step's state\ndoes not allow.",
+        "operationId": "change_match_step_api_match_steps__job_id__post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepChange"
+              }
+            }
+          }
+        }
       }
     },
     "/api/resume/base": {
@@ -1852,6 +1980,7 @@
             "schema": {
               "enum": [
                 "new",
+                "setAside",
                 "shortlisted",
                 "staged",
                 "applied",
@@ -2275,6 +2404,65 @@
             }
           }
         ]
+      }
+    },
+    "/api/application/steps/{step}/{job_id}": {
+      "post": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Change Application Step",
+        "description": "Written by the AI tier around tailoring and interview prep. 409 for a change the\nstep's state does not allow.",
+        "operationId": "change_application_step_api_application_steps__step___job_id__post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "step",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tailor",
+                "interviewPrep"
+              ],
+              "type": "string",
+              "title": "Step"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepChange"
+              }
+            }
+          }
+        }
       }
     },
     "/api/profile/createProfile": {
@@ -2932,6 +3120,33 @@
         }
       }
     },
+    "/api/account/run-token": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Create Run Token",
+        "operationId": "create_run_token_api_account_run_token_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/api/account/getAccount": {
       "get": {
         "tags": [
@@ -3346,6 +3561,34 @@
         ],
         "summary": "Get Status",
         "operationId": "get_status_api_status_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/progress/active": {
+      "get": {
+        "tags": [
+          "progress"
+        ],
+        "summary": "Active",
+        "description": "Polled by the sidebar: every 3 s while anything runs, every 30 s otherwise.",
+        "operationId": "active_api_progress_active_get",
         "parameters": [
           {
             "name": "authorization",
@@ -5041,6 +5284,17 @@
             "type": "boolean",
             "title": "Includeexpired",
             "default": false
+          },
+          "processed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed"
           }
         },
         "type": "object",
@@ -6181,6 +6435,62 @@
           "status"
         ],
         "title": "StatusTransition"
+      },
+      "StepChange": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "skipped"
+            ],
+            "title": "State"
+          },
+          "runId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runid"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "StepChange",
+        "description": "What the AI tier posts: `running` starts a step, any other state finishes it."
       },
       "TemplateStyle": {
         "properties": {
