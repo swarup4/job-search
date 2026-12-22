@@ -2,13 +2,14 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/util/helper";
 
 const buttonVariants = cva(
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-pill text-[14px] font-medium transition-all outline-none disabled:pointer-events-none disabled:opacity-45 focus-visible:ring-[3px] focus-visible:ring-ring/35 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-(--button-radius) text-[14px] font-medium transition-all outline-none disabled:pointer-events-none disabled:opacity-45 focus-visible:ring-[3px] focus-visible:ring-ring/35 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
     {
         variants: {
             // Not stock shadcn: the glossy/glass surfaces come from .btn-gloss / .btn-glass in
-            // globals.scss. Keep them on a shadcn re-add.
+            // globals.scss, and the radius and default colours from the --button-* tokens.
+            // Keep them on a shadcn re-add.
             variant: {
-                default: "btn-gloss text-primary-foreground",
+                default: "btn-gloss text-button-foreground",
                 outline: "btn-glass text-foreground hover:border-primary hover:text-primary",
                 soft: "btn-glass btn-glass--tint text-accent-foreground hover:border-primary",
                 ghost: "text-muted-foreground hover:bg-secondary hover:text-foreground",
