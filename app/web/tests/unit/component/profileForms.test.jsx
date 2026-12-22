@@ -138,10 +138,10 @@ describe("ProfileIdentity", () => {
         await u.click(save());
         await waitFor(() => expect(createProfile).toHaveBeenCalled());
         expect(createProfile).toHaveBeenCalledWith({
-            headline: null,
+            headline: "",
             phone: "555 010 0000",
             location: "Springfield",
-            summary: null,
+            summary: "",
             links: [],
             languages: [],
         });
