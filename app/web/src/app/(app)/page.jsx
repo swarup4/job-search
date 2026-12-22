@@ -111,7 +111,7 @@ function SetAsideJobs({ data, onMore }) {
             <summary className="flex cursor-pointer list-none items-center gap-2 px-1 text-[14px] font-medium text-muted-foreground hover:text-foreground">
                 <ChevronRight className="size-[15px] transition-transform group-open:rotate-90" />
                 Set aside
-                <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-secondary px-1.5 text-[11px] font-semibold">
+                <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-secondary px-1.5 text-[12px] font-semibold">
                     {data.count}
                 </span>
                 <span className="font-normal">outside your search targets, so not compared</span>
@@ -127,7 +127,7 @@ function SetAsideJobs({ data, onMore }) {
                     type="button"
                     onClick={() => onMore(data.cards.length)}
                     disabled={data.loadingMore}
-                    className="mt-3 rounded-md border border-dashed border-border px-4 py-2.5 text-[12.5px] text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-wait disabled:opacity-60"
+                    className="mt-3 rounded-md border border-dashed border-border bg-glass px-4 py-2.5 text-[12.5px] text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-wait disabled:opacity-60"
                 >
                     {data.loadingMore ? "Loading…" : `Show more (${remaining} left)`}
                 </button>
@@ -154,7 +154,7 @@ function ReviewGate() {
     return (
         <Panel className="mt-5 overflow-hidden">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3 bg-attention px-5 py-4">
-                <div className="grid size-11 shrink-0 place-items-center rounded-md bg-attention-solid text-primary-foreground">
+                <div className="grid size-11 shrink-0 place-items-center rounded-md bg-attention-gloss text-primary-foreground">
                     <span className="text-[18px] font-bold">{total}</span>
                 </div>
                 <div className="min-w-0">

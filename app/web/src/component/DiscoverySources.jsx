@@ -101,7 +101,7 @@ export function DiscoverySources() {
                                 </p>
                             </Detail>
                             {source.enabled && source.lastRunAt && !live.has(source.name) ? (
-                                <p className="mt-0.5 text-[11.5px] text-muted-foreground/80">
+                                <p className="mt-0.5 text-[12px] text-muted-foreground">
                                     {ago(source.lastRunAt)}
                                 </p>
                             ) : null}
@@ -158,5 +158,5 @@ function ago(timestamp) {
 }
 
 function Detail({ note, children }) {
-    return note ? <Tooltip content={note}>{children}</Tooltip> : children;
+    return note ? <Tooltip content={note} focusable>{children}</Tooltip> : children;
 }

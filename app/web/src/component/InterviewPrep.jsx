@@ -163,7 +163,7 @@ function Pack({ pack }) {
                 </section>
             ) : null}
 
-            <p className="text-[11.5px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
                 Built {new Date(pack.builtAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {pack.modelName}
             </p>
         </>

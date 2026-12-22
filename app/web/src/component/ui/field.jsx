@@ -6,7 +6,10 @@ function Field({ label, hint, error, children, className }) {
             {label ? <span className="text-[13px] font-medium">{label}</span> : null}
             {children}
             {error ? (
-                <span className="text-[12px] text-risk-muted">{error}</span>
+                // role="alert" announces the error when it appears; the label already reads it on focus.
+                <span role="alert" className="text-[12px] text-risk-muted">
+                    {error}
+                </span>
             ) : hint ? (
                 <span className="text-[12px] text-muted-foreground">{hint}</span>
             ) : null}
@@ -14,14 +17,17 @@ function Field({ label, hint, error, children, className }) {
     );
 }
 
+// Fields use .field-glass from globals.scss (inset frosted well) and a 10px radius to nest
+// inside 16px glass cards; keep both on a shadcn re-add.
 function Input({ className, invalid, ...props }) {
     return (
         <input
             className={cn(
-                "h-11 w-full rounded-sm border border-input bg-card px-3.5 text-[14px] outline-none transition-colors placeholder:text-muted-foreground focus:border-primary",
-                invalid && "border-risk-rule focus:border-risk-solid",
+                "h-11 w-full rounded-[10px] border border-input field-glass px-3.5 text-[14px] outline-none transition placeholder:text-muted-foreground focus:border-primary",
+                invalid && "field-glass--invalid border-risk-rule focus:border-risk-solid",
                 className
             )}
+            aria-invalid={invalid || undefined}
             {...props}
         />
     );
@@ -31,10 +37,11 @@ function Textarea({ className, invalid, ...props }) {
     return (
         <textarea
             className={cn(
-                "min-h-[104px] w-full resize-y rounded-sm border border-input bg-card px-3.5 py-2.5 text-[14px] leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus:border-primary",
-                invalid && "border-risk-rule focus:border-risk-solid",
+                "min-h-[104px] w-full resize-y rounded-[10px] border border-input field-glass px-3.5 py-2.5 text-[14px] leading-relaxed outline-none transition placeholder:text-muted-foreground focus:border-primary",
+                invalid && "field-glass--invalid border-risk-rule focus:border-risk-solid",
                 className
             )}
+            aria-invalid={invalid || undefined}
             {...props}
         />
     );
@@ -44,10 +51,11 @@ function Select({ className, invalid, ...props }) {
     return (
         <select
             className={cn(
-                "h-11 w-full rounded-sm border border-input bg-card px-3 text-[14px] outline-none transition-colors focus:border-primary",
-                invalid && "border-risk-rule focus:border-risk-solid",
+                "h-11 w-full rounded-[10px] border border-input field-glass px-3 text-[14px] outline-none transition focus:border-primary",
+                invalid && "field-glass--invalid border-risk-rule focus:border-risk-solid",
                 className
             )}
+            aria-invalid={invalid || undefined}
             {...props}
         />
     );

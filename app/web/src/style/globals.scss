@@ -9,34 +9,37 @@ $radius-pill: 30px;
 $font-size-base: 15px;
 $line-height-base: 1.6;
 
+// Each level carries the glass top-edge highlight, so a `hover:shadow-raise` swap keeps it.
+// Tinted, offset shadows: a neutral heavy shadow under light glass reads as a rendering bug.
 $elevation: (
-  card:  (0 0 40px rgba(82, 85, 90, 0.1)),
-  raise: (0 10px 40px rgba(82, 85, 90, 0.14)),
-  soft:  (0 0 18px 0 rgba(44, 44, 81, 0.08)),
+  card:  (inset 0 1px 0 rgb(255 255 255), 0 1px 3px rgb(14 80 62 / 0.08), 0 22px 50px -22px rgb(14 80 62 / 0.32)),
+  raise: (inset 0 1px 0 rgb(255 255 255), 0 2px 6px rgb(14 80 62 / 0.1), 0 30px 60px -24px rgb(14 80 62 / 0.42)),
+  soft:  (inset 0 1px 0 rgb(255 255 255 / 0.9), 0 6px 20px -8px rgb(14 80 62 / 0.18)),
 );
 
 :root {
   --radius: #{$radius};
   --radius-pill: #{$radius-pill};
 
-  --background: oklch(0.9825 0.0035 250);
-  --foreground: oklch(0.3126 0.0654 281.9);
+  --background: oklch(0.95 0.03 172);
+  --foreground: oklch(0.22 0.02 165);
   --card: oklch(1 0 0);
 
-  // L=0.535 keeps white-on-teal at WCAG AA (4.94:1)
-  --primary: oklch(0.535 0.088 185.5);
+  --primary: oklch(0.45 0.09 162);
   --primary-foreground: oklch(1 0 0);
-  --primary-hover: oklch(0.465 0.079 186.5);
-  --primary-tint: oklch(0.9527 0.0498 180.8);
-  --primary-wash: oklch(0.9836 0.0142 180.7);
+  --primary-hover: oklch(0.38 0.08 162);
+  --primary-tint: oklch(0.94 0.045 160);
+  --primary-wash: oklch(0.975 0.02 165);
 
-  --secondary: oklch(0.968 0.0055 250);
-  --muted-foreground: oklch(0.555 0.014 255.5);
-  --accent-foreground: oklch(0.42 0.075 186);
-  --border: oklch(0.921 0.004 250);
-  --input: oklch(0.921 0.004 250);
+  --secondary: oklch(0.96 0.012 170);
+  // L=0.45: 4.90:1 on the clearest glass (45%) over the strongest orb. Lighter fails there.
+  --muted-foreground: oklch(0.45 0.02 170);
+  --accent-foreground: oklch(0.4 0.09 160);
+  // A translucent dark hairline, not a solid light grey: it reads as an edge on any glass.
+  --border: oklch(0.3 0.04 170 / 0.12);
+  --input: oklch(0.92 0.015 170);
   --ring: var(--primary);
-  --well: oklch(0.976 0.005 250);
+  --well: oklch(0.968 0.014 172);
 
   @each $name, $shadow in $elevation {
     --elev-#{$name}: #{$shadow};
@@ -45,28 +48,64 @@ $elevation: (
   --attention: oklch(0.968 0.037 88);
   --attention-rule: oklch(0.885 0.088 84);
   --attention-ink: oklch(0.46 0.105 68);
-  --attention-muted: oklch(0.565 0.115 72);
+  // L=0.47, not 0.565: used as text on glass, where 0.565 measured 3.10:1 (now 4.65).
+  --attention-muted: oklch(0.47 0.11 70);
   --attention-solid: oklch(0.7 0.145 76);
+  // Darker than --attention-solid: white button text on it is 5.47:1, not 2.73:1.
+  --attention-gloss: oklch(0.53 0.13 62);
+  --attention-rim: oklch(0.86 0.12 82);
+  // Bright mint edge light on glossy green buttons.
+  --primary-rim: oklch(0.82 0.14 160);
 
   --risk: oklch(0.966 0.017 20);
   --risk-rule: oklch(0.875 0.06 22);
   --risk-ink: oklch(0.435 0.16 25);
-  --risk-muted: oklch(0.545 0.17 25);
+  // L=0.47: field errors sit on glass; 4.97:1 on the clearest glass over the strongest orb.
+  --risk-muted: oklch(0.47 0.17 25);
   --risk-solid: oklch(0.585 0.215 25);
   // Info toasts: a progress note, neither an outcome nor a warning.
   --info-ink: oklch(0.47 0.15 255);
   --info-solid: oklch(0.6 0.17 255);
 
-  --added: oklch(0.963 0.035 142);
-  --added-ink: oklch(0.42 0.105 145);
-  --added-gutter: oklch(0.53 0.135 145);
+  // Yellow-green (hue 125), not emerald, so diff additions don't read as brand primary (hue 162).
+  --added: oklch(0.965 0.05 125);
+  --added-ink: oklch(0.4 0.1 128);
+  --added-gutter: oklch(0.52 0.14 128);
+
+  // Glass only reads as glass when defined colour passes behind it: crisp, saturated orbs,
+  // not soft corner glows (blurring a blur shows nothing). Contrast is measured at the
+  // clearest fill (45%) over each orb's solid core, composited in gamma sRGB.
+  --glass: oklch(1 0 0 / 0.45);
+  --glass-strong: oklch(1 0 0 / 0.7);
+  --glass-rule: oklch(1 0 0 / 0.8);
+  --glass-blur: blur(28px) saturate(180%);
+  --orb-emerald: oklch(0.72 0.17 160 / 0.8);
+  --orb-aqua: oklch(0.78 0.13 205 / 0.75);
+  --orb-lime: oklch(0.88 0.16 125 / 0.7);
 
   --font-sans: "Noto Sans JP", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+// Tailwind v4's preflight resets buttons to cursor: default; this is its documented restore.
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 body {
-  background: var(--background);
+  background:
+    // Solid core to 60%, short fade to 74%: an orb with an edge the blur can soften.
+    // Placed where content sits (sidebar, stat row, main column) so cards pass over them.
+    radial-gradient(15rem circle at 10% 24%, var(--orb-emerald) 60%, transparent 74%),
+    radial-gradient(18rem circle at 62% 28%, var(--orb-aqua) 60%, transparent 74%),
+    radial-gradient(12rem circle at 36% 80%, var(--orb-lime) 60%, transparent 74%),
+    radial-gradient(14rem circle at 90% 84%, var(--orb-emerald) 60%, transparent 74%),
+    radial-gradient(9rem circle at 94% 6%, var(--orb-aqua) 60%, transparent 74%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: $font-size-base;
@@ -102,6 +141,9 @@ h1, h2, h3, h4, h5 {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-rule: var(--glass-rule);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
@@ -120,6 +162,7 @@ h1, h2, h3, h4, h5 {
   --color-attention-ink: var(--attention-ink);
   --color-attention-muted: var(--attention-muted);
   --color-attention-solid: var(--attention-solid);
+  --color-attention-gloss: var(--attention-gloss);
 
   --color-risk: var(--risk);
   --color-risk-rule: var(--risk-rule);
@@ -225,10 +268,96 @@ $ring-sizes: (
     }
   }
 
+  // The only blurred surfaces are .panel, .dialog and the topbar. Anything inside a panel
+  // must not blur again: a nested backdrop-filter only sees its parent, so it costs paint
+  // time and shows nothing.
   .panel {
-    background: var(--card);
-    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--glass-strong), var(--glass));
+    border: 1px solid var(--glass-rule);
+    border-radius: 16px;
     box-shadow: var(--elev-card);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  // Text and border colours stay in the Button variants: utilities beat this layer, so a
+  // colour set here would lose to them. These classes own only gradient, sheen and glow.
+  .btn-gloss {
+    --gloss: var(--primary);
+    --rim: var(--primary-rim);
+    // A soft top highlight fading out by the middle, not a hard-stopped band (that is the
+    // dated 2000s gloss).
+    background:
+      linear-gradient(180deg, oklch(1 0 0 / 0.2) 0%, transparent 60%),
+      linear-gradient(
+        180deg,
+        color-mix(in oklch, var(--gloss) 82%, var(--rim)) 0%,
+        var(--gloss) 55%,
+        color-mix(in oklch, var(--gloss) 85%, black) 100%
+      );
+    border: 1px solid color-mix(in oklch, var(--rim) 35%, var(--gloss));
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklch, var(--rim) 60%, white),
+      inset 0 -1px 2px oklch(0 0 0 / 0.18),
+      0 1px 2px oklch(0 0 0 / 0.1),
+      0 8px 20px -8px color-mix(in oklch, var(--gloss) 60%, transparent);
+
+    &:hover {
+      filter: brightness(1.08);
+      box-shadow:
+        inset 0 1px 0 color-mix(in oklch, var(--rim) 60%, white),
+        inset 0 -1px 2px oklch(0 0 0 / 0.18),
+        0 1px 2px oklch(0 0 0 / 0.1),
+        0 12px 28px -10px color-mix(in oklch, var(--gloss) 70%, transparent);
+    }
+
+    &:active {
+      filter: none;
+      box-shadow: inset 0 2px 6px oklch(0 0 0 / 0.3);
+    }
+
+    &--attention {
+      --gloss: var(--attention-gloss);
+      --rim: var(--attention-rim);
+    }
+  }
+
+  .btn-glass {
+    background: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.6));
+    border: 1px solid color-mix(in oklch, var(--primary) 25%, var(--glass-rule));
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0),
+      0 2px 10px color-mix(in oklch, var(--primary) 14%, transparent);
+
+    &:hover {
+      box-shadow:
+        inset 0 1px 0 oklch(1 0 0),
+        0 4px 16px color-mix(in oklch, var(--primary) 24%, transparent);
+    }
+
+    &:active { box-shadow: inset 0 2px 4px color-mix(in oklch, var(--primary) 18%, transparent); }
+
+    &--tint { background: linear-gradient(180deg, var(--primary-wash), var(--primary-tint)); }
+  }
+
+  // Inset, not raised like .btn-glass: a field reads as a well in the glass. Darker at the
+  // top, and at least 60% white, so typed text keeps its contrast.
+  .field-glass {
+    --field-ring: var(--primary);
+    background: linear-gradient(180deg, oklch(1 0 0 / 0.6), oklch(1 0 0 / 0.82));
+    box-shadow:
+      inset 0 1px 3px color-mix(in oklch, var(--primary) 12%, transparent),
+      0 1px 0 oklch(1 0 0 / 0.8);
+
+    &:focus,
+    &:focus-within {
+      background: oklch(1 0 0 / 0.9);
+      box-shadow:
+        inset 0 1px 3px color-mix(in oklch, var(--primary) 12%, transparent),
+        0 0 0 3px color-mix(in oklch, var(--field-ring) 18%, transparent);
+    }
+
+    &--invalid { --field-ring: var(--risk-solid); }
   }
 
   .widget-title {
@@ -360,14 +489,17 @@ $ring-sizes: (
     max-height: calc(100vh - 64px);
     overflow: auto;
     padding: 0;
-    border: 0;
-    border-radius: var(--radius);
-    background: var(--card);
+    border: 1px solid var(--glass-rule);
+    border-radius: 16px;
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     color: var(--foreground);
     box-shadow: var(--elev-raise);
 
     &::backdrop {
-      background: oklch(0 0 0 / 45%);
+      background: oklch(0.25 0.04 165 / 35%);
+      backdrop-filter: blur(4px);
     }
 
     // A full-height sheet on the right edge instead of a centred box.
@@ -400,5 +532,21 @@ $ring-sizes: (
 @keyframes drawer-in {
   from {
     transform: translateX(100%);
+  }
+}
+
+// Near-solid glass for users who ask the OS for less transparency, and for browsers that
+// cannot blur: unblurred 58% white over the blobs would muddy text.
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: oklch(1 0 0 / 0.95);
+    --glass-strong: oklch(1 0 0 / 0.97);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass: oklch(1 0 0 / 0.95);
+    --glass-strong: oklch(1 0 0 / 0.97);
   }
 }

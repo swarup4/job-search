@@ -39,7 +39,7 @@ export function Topbar() {
     }
 
     return (
-        <header className="sticky top-0 z-20 border-b border-border bg-card">
+        <header className="sticky top-0 z-20 border-b border-glass-rule bg-glass-strong backdrop-blur-[28px] backdrop-saturate-[1.8]">
             <div className="mx-auto flex h-[68px] max-w-[1560px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
                 <Link href={ROUTES.board} className="flex items-center gap-2.5">
                     <Mark />
@@ -56,7 +56,7 @@ export function Topbar() {
                         const keyword = term.trim();
                         router.push(keyword ? `${ROUTES.search}?keywords=${encodeURIComponent(keyword)}` : ROUTES.search);
                     }}
-                    className="ml-4 hidden max-w-[420px] grow items-center gap-2.5 rounded-pill bg-secondary px-4 py-2.5 md:flex"
+                    className="ml-4 hidden max-w-[420px] grow items-center gap-2.5 rounded-pill border border-glass-rule field-glass px-4 py-2.5 transition focus-within:border-primary md:flex"
                 >
                     <Search className="size-[15px] shrink-0 text-muted-foreground" />
                     <input

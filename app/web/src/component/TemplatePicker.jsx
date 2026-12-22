@@ -35,7 +35,8 @@ function TemplateCard({ template, active, preferred, onSelect, disabled }) {
             disabled={disabled}
             aria-pressed={active}
             className={cn(
-                "panel group flex flex-col overflow-hidden text-left transition-shadow hover:shadow-raise",
+                // Solid, not .panel: these sit inside a glass panel, and a nested blur shows nothing.
+                "group flex flex-col overflow-hidden rounded-[16px] border border-border bg-card text-left shadow-card transition-shadow hover:shadow-raise",
                 "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35",
                 active && "ring-2 ring-primary",
                 disabled && "pointer-events-none opacity-60"
@@ -66,14 +67,14 @@ function TemplateCard({ template, active, preferred, onSelect, disabled }) {
                 <span className="truncate text-[13.5px] font-medium">{template.name}</span>
                 {preferred ? (
                     <Tooltip content="Your current preference" className="shrink-0">
-                        <span className="inline-flex items-center gap-1 rounded-pill bg-primary-tint px-2 py-0.5 text-[11px] text-accent-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-pill bg-primary-tint px-2 py-0.5 text-[12px] text-accent-foreground">
                             <Star className="size-[11px]" />
                             current
                         </span>
                     </Tooltip>
                 ) : null}
                 <span className="grow" />
-                <span className="shrink-0 text-[11.5px] text-muted-foreground">
+                <span className="shrink-0 text-[12px] text-muted-foreground">
                     {template.style.skills}
                 </span>
             </div>

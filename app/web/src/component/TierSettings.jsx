@@ -9,6 +9,7 @@ import { Field, Input } from "@/component/ui/field";
 import { TokenInput } from "@/component/ui/token-input";
 import { Badge } from "@/component/ui/badge";
 import { Button } from "@/component/ui/button";
+import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import { cn } from "@/util/helper";
 
 const WORK_MODES = [
@@ -70,6 +71,7 @@ export function SearchTargets() {
 
     const dirty = Boolean(form && saved) && JSON.stringify(form) !== JSON.stringify(shape(saved));
     const invalid = form ? problemWith(form) : null;
+    useUnsavedGuard(dirty);
 
     function set(field, value) {
         setJustSaved(false);

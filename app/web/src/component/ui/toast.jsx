@@ -18,8 +18,9 @@ import { cn } from "@/util/helper";
  * because a toast disappears and leaves an empty screen behind.
  */
 
-// An error is read; a success is glanced at.
-const DURATION = { success: 4000, info: 5000, error: 8000 };
+// A success is glanced at. An error stays until dismissed (WCAG: errors must not time
+// out), so a failure is not missed by someone who looked away.
+const DURATION = { success: 4000, info: 5000, error: null };
 
 const EMPTY = [];
 let toasts = EMPTY;
@@ -40,8 +41,12 @@ function show(tone, message) {
     // Never open an empty toast: callers pass a message that may be undefined.
     if (!message) return null;
 
+    // Errors no longer time out, so a repeating failure (a poll) must not stack copies.
+    const same = toasts.find((item) => item.tone === tone && item.message === String(message));
+    if (same && DURATION[tone] == null) return same.id;
+
     const id = (lastId += 1);
-    const timer = setTimeout(() => dismiss(id), DURATION[tone]);
+    const timer = DURATION[tone] == null ? null : setTimeout(() => dismiss(id), DURATION[tone]);
     set([...toasts, { id, tone, message: String(message), timer }]);
     return id;
 }
@@ -130,7 +135,7 @@ function Toast({ id, tone, message, enter }) {
                 type="button"
                 onClick={() => dismiss(id)}
                 aria-label="Dismiss"
-                className="mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                className="-mt-0.5 -mr-1 grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             >
                 <X className="size-[14px]" />
             </button>

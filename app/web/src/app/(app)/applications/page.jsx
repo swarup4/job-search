@@ -343,7 +343,7 @@ export default function Page() {
 function OpenAndAutofill({ url }) {
     if (!url) {
         return (
-            <Tooltip content="No application or listing URL is stored for this job." align="end" className="shrink-0">
+            <Tooltip content="No application or listing URL is stored for this job." focusable align="end" className="shrink-0">
                 <span className={cn(buttonVariants({ variant: "attention" }), "pointer-events-none opacity-50")}>
                     <ExternalLink />
                     Open &amp; autofill

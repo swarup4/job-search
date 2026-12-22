@@ -1,15 +1,15 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import {
     ChartNoAxesColumn,
-    Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu,
+    Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu, Workflow,
 } from "lucide-react";
 import { SidebarIdentity } from "@/component/SidebarIdentity";
-import { NAV, ROUTES, sectionFor } from "@/routes";
+import { NAV, NAV_GROUP_LABEL, ROUTES, sectionFor } from "@/routes";
 import { getTierSettings } from "@/services";
 import { ago, cn } from "@/util/helper";
 import { ThinBar } from "@/component/Progress";
@@ -22,6 +22,7 @@ const ICON = {
     board: Columns3,
     search: Search,
     unprocessed: ScanText,
+    process: Workflow,
     shortlist: ListFilter,
     applications: Send,
     insights: ChartNoAxesColumn,
@@ -149,7 +150,7 @@ function AgentRow({ agent, loaded }) {
             </div>
             {agent.pct != null ? <ThinBar pct={agent.pct} pending={agent.pending} live={!agent.over} tone={agent.over ? "attention" : "primary"} className="mt-2" /> : null}
             {agent.detail ? (
-                <div className={cn("mt-1.5 text-[11.5px]", agent.tone === "risk" ? "text-risk-ink" : "text-muted-foreground")}>
+                <div className={cn("mt-1.5 text-[12px]", agent.tone === "risk" ? "text-risk-ink" : "text-muted-foreground")}>
                     {agent.detail}
                 </div>
             ) : null}
@@ -282,36 +283,43 @@ function Nav({ active }) {
     const { badges } = useSelector((state) => state.status);
     return (
         <nav className="p-2">
-            {NAV.map((item) => {
+            {NAV.map((item, i) => {
                 const Icon = ICON[item.icon];
                 const isActive = active === item.href;
                 const badge = item.badgeKey ? badges[item.badgeKey] : null;
+                const startsGroup = item.group && item.group !== NAV[i - 1]?.group;
                 return (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                            "flex items-center gap-3 rounded-md px-3 py-[10px] text-[14px] transition-colors",
-                            isActive
-                                ? "bg-primary-tint font-medium text-accent-foreground"
-                                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                        )}
-                    >
-                        <Icon className={cn("size-[17px] shrink-0", isActive && "text-primary")} />
-                        <span className="grow">{item.label}</span>
-                        {badge ? (
-                            <span
-                                className={cn(
-                                    "grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-[11px] font-semibold",
-                                    item.badgeKey === "pending"
-                                        ? "bg-attention-solid text-primary-foreground"
-                                        : "bg-primary text-primary-foreground"
-                                )}
-                            >
-                                {badge}
-                            </span>
+                    <Fragment key={item.href}>
+                        {startsGroup ? (
+                            <p className="mx-3 mt-3 mb-1.5 border-t border-border pt-3 text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
+                                {NAV_GROUP_LABEL[item.group]}
+                            </p>
                         ) : null}
-                    </Link>
+                        <Link
+                            href={item.href}
+                            className={cn(
+                                "flex items-center gap-3 rounded-md border px-3 py-[10px] text-[14px] transition",
+                                isActive
+                                    ? "btn-glass btn-glass--tint font-medium text-accent-foreground"
+                                    : "border-transparent text-muted-foreground hover:border-glass-rule hover:bg-glass-strong hover:text-foreground hover:shadow-soft"
+                            )}
+                        >
+                            <Icon className={cn("size-[17px] shrink-0", isActive && "text-primary")} />
+                            <span className="grow">{item.label}</span>
+                            {badge ? (
+                                <span
+                                    className={cn(
+                                        "grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-[12px] font-semibold",
+                                        item.badgeKey === "pending"
+                                            ? "bg-attention-gloss text-primary-foreground"
+                                            : "bg-primary text-primary-foreground"
+                                    )}
+                                >
+                                    {badge}
+                                </span>
+                            ) : null}
+                        </Link>
+                    </Fragment>
                 );
             })}
         </nav>
@@ -345,19 +353,23 @@ function MobileLinks({ active }) {
             className="border-b border-border bg-card lg:hidden"
         >
             <div className="mx-auto flex max-w-[1560px] gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
-                {NAV.map((item) => {
+                {NAV.map((item, i) => {
                     const Icon = ICON[item.icon];
                     const isActive = active === item.href;
                     const badge = item.badgeKey ? badges[item.badgeKey] : null;
+                    const startsGroup = item.group && item.group !== NAV[i - 1]?.group;
                     return (
                         <Link
                             key={item.href}
                             href={item.href}
                             className={cn(
-                                "flex shrink-0 items-center gap-2 rounded-pill px-3 py-2 text-[13px] whitespace-nowrap transition-colors",
+                                "flex shrink-0 items-center gap-2 rounded-pill border px-3 py-2 text-[13px] whitespace-nowrap transition",
+                                // No room for a heading in one scrolling row: a hairline divider instead.
+                                startsGroup &&
+                                    "relative ml-3 before:absolute before:inset-y-1.5 before:-left-2.5 before:w-px before:bg-border",
                                 isActive
-                                    ? "bg-primary-tint font-medium text-accent-foreground"
-                                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                    ? "btn-glass btn-glass--tint font-medium text-accent-foreground"
+                                    : "border-transparent text-muted-foreground hover:border-glass-rule hover:bg-glass-strong hover:text-foreground hover:shadow-soft"
                             )}
                         >
                             <Icon className={cn("size-[15px] shrink-0", isActive && "text-primary")} />
@@ -365,9 +377,9 @@ function MobileLinks({ active }) {
                             {badge ? (
                                 <span
                                     className={cn(
-                                        "grid h-[18px] min-w-[18px] place-items-center rounded-pill px-1 text-[10.5px] font-semibold",
+                                        "grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-[12px] font-semibold",
                                         item.badgeKey === "pending"
-                                            ? "bg-attention-solid text-primary-foreground"
+                                            ? "bg-attention-gloss text-primary-foreground"
                                             : "bg-primary text-primary-foreground"
                                     )}
                                 >

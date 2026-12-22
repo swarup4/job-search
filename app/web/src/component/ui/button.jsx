@@ -5,12 +5,14 @@ const buttonVariants = cva(
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-pill text-[14px] font-medium transition-all outline-none disabled:pointer-events-none disabled:opacity-45 focus-visible:ring-[3px] focus-visible:ring-ring/35 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
     {
         variants: {
+            // Not stock shadcn: the glossy/glass surfaces come from .btn-gloss / .btn-glass in
+            // globals.scss. Keep them on a shadcn re-add.
             variant: {
-                default: "bg-primary text-primary-foreground hover:bg-primary-hover",
-                outline: "border border-border bg-card text-foreground hover:border-primary hover:text-primary",
-                soft: "bg-primary-tint text-accent-foreground hover:bg-primary hover:text-primary-foreground",
+                default: "btn-gloss text-primary-foreground",
+                outline: "btn-glass text-foreground hover:border-primary hover:text-primary",
+                soft: "btn-glass btn-glass--tint text-accent-foreground hover:border-primary",
                 ghost: "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                attention: "bg-attention-solid text-primary-foreground hover:brightness-95",
+                attention: "btn-gloss btn-gloss--attention text-primary-foreground",
                 attentionQuiet: "border border-attention-rule bg-card text-attention-ink hover:bg-attention",
                 link: "text-primary underline-offset-4 hover:underline",
             },

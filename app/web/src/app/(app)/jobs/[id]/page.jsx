@@ -420,7 +420,7 @@ function MatchFindings({ match }) {
             {match.risks.length ? (
                 <div className="flex flex-col gap-2.5">
                     {match.risks.map((risk) => (
-                        <Tooltip key={risk.key} content={risk.detail}>
+                        <Tooltip key={risk.key} content={risk.detail} focusable>
                             <Signal kind="risk" className="items-start">{risk.title}</Signal>
                         </Tooltip>
                     ))}

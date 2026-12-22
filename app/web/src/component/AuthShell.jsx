@@ -8,7 +8,7 @@ import { ROUTES } from "@/routes";
  */
 export function AuthShell({ title, subtitle, children, footer }) {
     return (
-        <main className="grid min-h-screen place-items-center bg-background px-6 py-12">
+        <main className="grid min-h-screen place-items-center px-6 py-12">
             <div className="w-full max-w-[420px]">
                 <Link href={ROUTES.board} className="flex items-center justify-center gap-2.5">
                     <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground">

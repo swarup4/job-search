@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Hourglass, Send, Sparkles, Target } from "lucide-react";
+import { AlertTriangle, Hourglass, RotateCw, Send, Sparkles, Target } from "lucide-react";
 
 import { PageHeader } from "@/layout/PageHeader";
 import { StatCard } from "@/component/StatCard";
 import { OutcomeChip } from "@/component/ApplicationOutcome";
+import { Button } from "@/component/ui/button";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
 import { Tooltip } from "@/component/ui/tooltip";
 import { ApiError, getInsights, getSkillGaps } from "@/services";
 import { ROUTES } from "@/routes";
-import { SOURCE_LABEL } from "@/util/helper";
+import { cn, SOURCE_LABEL } from "@/util/helper";
 
 const STAGE_LABEL = {
     shortlisted: "Shortlisted",
@@ -31,10 +32,8 @@ export default function Page() {
     const [state, setState] = useState({ status: "loading" });
     const loading = useRef(false);
 
-    useEffect(() => {
-        // A ref, not state: React's development double-mount fires the effect twice.
-        if (loading.current) return;
-        loading.current = true;
+    function load() {
+        setState({ status: "loading" });
         Promise.all([getInsights(), getSkillGaps()])
             .then(([insights, gaps]) => setState({ status: "ready", insights, gaps }))
             .catch((failure) =>
@@ -43,6 +42,13 @@ export default function Page() {
                     error: failure instanceof ApiError ? failure.message : "Could not load your insights.",
                 })
             );
+    }
+
+    useEffect(() => {
+        // A ref, not state: React's development double-mount fires the effect twice.
+        if (loading.current) return;
+        loading.current = true;
+        load();
     }, []);
 
     return (
@@ -57,9 +63,13 @@ export default function Page() {
                     <PanelBody className="py-8 text-[13px] text-muted-foreground">Counting…</PanelBody>
                 </Panel>
             ) : state.status === "error" ? (
-                <Panel className="flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
-                    <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
-                    {state.error}
+                <Panel className="flex items-center gap-3 px-5 py-4 text-[13px] text-risk-ink">
+                    <AlertTriangle className="size-[14px] shrink-0" />
+                    <span className="grow">{state.error}</span>
+                    <Button variant="outline" size="sm" onClick={load}>
+                        <RotateCw />
+                        Try again
+                    </Button>
                 </Panel>
             ) : (
                 <Report insights={state.insights} gaps={state.gaps} />
@@ -72,6 +82,8 @@ function Report({ insights, gaps }) {
     const reached = Object.fromEntries(insights.funnel.map((step) => [step.stage, step.count]));
     const submitted = insights.responseBySource.reduce((sum, row) => sum + row.submitted, 0);
     const responded = insights.responseBySource.reduce((sum, row) => sum + row.responded, 0);
+    const funnel = funnelRows(insights.funnel);
+    const drop = funnel.find((row) => row.emphasis);
 
     return (
         <div className="flex flex-col gap-5">
@@ -96,19 +108,17 @@ function Report({ insights, gaps }) {
                 <Panel>
                     <PanelHeader>
                         <PanelTitle>Funnel</PanelTitle>
-                        <span className="text-[12px] text-muted-foreground">applications that reached each stage</span>
+                        <span className="text-[12px] text-muted-foreground">
+                            applications that reached each stage · % of the stage before
+                        </span>
                     </PanelHeader>
                     <PanelBody className="py-5">
-                        <Bars
-                            rows={insights.funnel.map((step) => ({
-                                key: step.stage,
-                                label: STAGE_LABEL[step.stage] ?? step.stage,
-                                value: step.count,
-                                text: String(step.count),
-                                tip: `${step.count} application${step.count === 1 ? "" : "s"} reached ${STAGE_LABEL[step.stage]?.toLowerCase() ?? step.stage}`,
-                            }))}
-                            max={Math.max(1, ...insights.funnel.map((step) => step.count))}
-                        />
+                        <Bars rows={funnel} max={Math.max(1, ...insights.funnel.map((step) => step.count))} />
+                        {drop ? (
+                            <p className="mt-3 text-[12.5px] text-attention-ink">
+                                Biggest drop: {drop.from} → {drop.label}, {drop.pct}% made it.
+                            </p>
+                        ) : null}
                     </PanelBody>
                 </Panel>
 
@@ -234,16 +244,46 @@ function Report({ insights, gaps }) {
 }
 
 /**
+ * The funnel as Bars rows, each after the first carrying the share of the stage before.
+ * The API counts an application at every stage up to the furthest it reached, so the
+ * counts never rise and count ÷ previous is that step's conversion. The lowest share is
+ * flagged as the biggest drop — only when it is a real drop from a non-empty stage.
+ */
+function funnelRows(steps) {
+    const rows = steps.map((step, i) => {
+        const label = STAGE_LABEL[step.stage] ?? step.stage;
+        const prev = i > 0 ? steps[i - 1] : null;
+        const pct = prev?.count ? Math.round((step.count / prev.count) * 100) : null;
+        const from = prev ? STAGE_LABEL[prev.stage] ?? prev.stage : null;
+        const reached = `${step.count} application${step.count === 1 ? "" : "s"} reached ${label.toLowerCase()}`;
+        return {
+            key: step.stage,
+            label,
+            from,
+            pct,
+            value: step.count,
+            text: pct == null ? String(step.count) : `${step.count} · ${pct}%`,
+            tip: pct == null ? reached : `${reached} — ${pct}% of the ${prev.count} at ${from.toLowerCase()}`,
+            emphasis: false,
+        };
+    });
+    const worst = rows.reduce((low, row) => (row.pct != null && row.pct < 100 && (!low || row.pct < low.pct) ? row : low), null);
+    if (worst) worst.emphasis = true;
+    return rows;
+}
+
+/**
  * One series of horizontal bars: label, a thin bar in the primary color anchored at the
  * left, and the value in text ink. Each row is its own hover target with the full figure.
+ * A row with `emphasis` shows its value in attention ink; the caller names why in text.
  */
 function Bars({ rows, max }) {
     return (
         <ul className="flex flex-col gap-2">
             {rows.map((row) => (
                 <li key={row.key}>
-                    <Tooltip content={row.tip} className="block w-full">
-                        <div className="grid grid-cols-[minmax(0,120px)_minmax(0,1fr)_44px] items-center gap-3 rounded-sm px-1 py-1 hover:bg-secondary/60">
+                    <Tooltip content={row.tip} focusable className="block w-full">
+                        <div className="grid grid-cols-[minmax(0,120px)_minmax(0,1fr)_84px] items-center gap-3 rounded-sm px-1 py-1 hover:bg-secondary/60">
                             <span className="truncate text-[13px]">{row.label}</span>
                             <span className="h-2.5 rounded-sm bg-secondary">
                                 <span
@@ -251,7 +291,14 @@ function Bars({ rows, max }) {
                                     style={{ width: `${Math.max(row.value > 0 ? 2 : 0, (row.value / max) * 100)}%` }}
                                 />
                             </span>
-                            <span className="text-right text-[13px] tabular-nums text-muted-foreground">{row.text}</span>
+                            <span
+                                className={cn(
+                                    "text-right text-[13px] tabular-nums",
+                                    row.emphasis ? "font-medium text-attention-ink" : "text-muted-foreground"
+                                )}
+                            >
+                                {row.text}
+                            </span>
                         </div>
                     </Tooltip>
                 </li>

@@ -72,7 +72,7 @@ export function ErrorLogButton() {
             >
                 <Bug className="size-[17px] text-muted-foreground" />
                 {count > 0 ? (
-                    <span className="absolute right-1 top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-risk-solid px-1 text-[10px] font-bold text-primary-foreground">
+                    <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-risk-solid px-1 text-[12px] font-bold text-primary-foreground">
                         {count > 99 ? "99+" : count}
                     </span>
                 ) : null}
@@ -141,14 +141,14 @@ function Entry({ entry }) {
             </div>
             <p className="mt-1.5 break-words text-[13px] text-foreground">{entry.message}</p>
             {context && (
-                <p className="mt-1 break-all font-mono text-[11.5px] text-muted-foreground">{context}</p>
+                <p className="mt-1 break-all font-mono text-[12px] text-muted-foreground">{context}</p>
             )}
             {entry.detail && (
                 <details className="mt-1.5">
                     <summary className="cursor-pointer text-[12px] text-muted-foreground hover:text-foreground">
                         Details
                     </summary>
-                    <pre className="mt-1.5 max-h-[240px] overflow-auto rounded-sm bg-secondary p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre text-muted-foreground">
+                    <pre className="mt-1.5 max-h-[240px] overflow-auto rounded-sm bg-secondary p-3 font-mono text-[12px] leading-relaxed whitespace-pre text-muted-foreground">
                         {entry.detail}
                     </pre>
                 </details>
