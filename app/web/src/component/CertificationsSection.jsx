@@ -14,14 +14,13 @@ import { ApiError, addCertification, updateCertification } from "@/services";
 import {
     certificationAdded,
     certificationUpdated,
-    selectCertifications,
 } from "@/store/profile/profileSlice";
 import { certificationInitialValues, certificationSchema } from "@/util/schema";
 import { MONTHS, joinMonthYear } from "@/util/helper";
 import { cn } from "@/util/helper";
 
 export function CertificationsSection() {
-    const entries = useSelector(selectCertifications);
+    const entries = useSelector((state) => state.profile.certifications);
     const dispatch = useDispatch();
     // null = closed. { entry: null } = adding; { entry } = editing that one.
     const [editing, setEditing] = useState(null);
@@ -56,7 +55,7 @@ export function CertificationsSection() {
                 <button
                     type="button"
                     onClick={() => setEditing({ entry: null })}
-                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-13 font-medium text-primary hover:underline"
                 >
                     <Plus className="size-[14px]" />
                     Add

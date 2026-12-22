@@ -47,8 +47,11 @@ class Filters(BaseModel):
     company in a run is searched with the same targets."""
 
     titles: list[str]
+    # Place terms a posting is matched by; a picked city is its every spelling.
     locations: list[str]
     workdayMaxPages: int
+    # What a board's country facet is narrowed to. Empty means `locations`.
+    countries: list[str] = []
     # Matched against the description; a posting is kept on a title OR a skill.
     skills: list[str] = []
     skillMaxPages: int = DEFAULT_SKILL_MAX_PAGES
@@ -60,7 +63,9 @@ class Filters(BaseModel):
         saved = saved or {}
         return cls(
             titles=saved.get("roles") or DEFAULT_TITLES,
-            locations=saved.get("locations") or DEFAULT_LOCATIONS,
+            # The server spells a picked city out; an older one sends only `locations`.
+            locations=saved.get("locationTerms") or saved.get("locations") or DEFAULT_LOCATIONS,
+            countries=saved.get("locationCountries") or [],
             workdayMaxPages=DEFAULT_WORKDAY_MAX_PAGES,
             skills=saved.get("skills") or [],
         )
@@ -77,6 +82,10 @@ class Filters(BaseModel):
     def location_wanted(self, *places: str) -> bool:
         """Word-bounded too: "India" is not "Indianapolis"."""
         return any(_mentions(self.locations, place) for place in places)
+
+    def country_wanted(self, name: str) -> bool:
+        """A country holding a wanted city is wanted, so "Bengaluru, IN" keeps India."""
+        return _mentions(self.countries or self.locations, name)
 
 
 def _mentions(terms: list[str], text: str) -> bool:

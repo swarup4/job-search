@@ -12,12 +12,12 @@ import { Button } from "@/component/ui/button";
 import { toast } from "@/component/ui/toast";
 import { Badge } from "@/component/ui/badge";
 import { ApiError, addExperience, updateExperience } from "@/services";
-import { roleAdded, roleUpdated, selectExperience } from "@/store/profile/profileSlice";
+import { roleAdded, roleUpdated } from "@/store/profile/profileSlice";
 import { experienceInitialValues, experienceSchema } from "@/util/schema";
 import { MONTHS, PRESENT, cn, joinMonthYear } from "@/util/helper";
 
 export function ExperienceSection() {
-    const roles = useSelector(selectExperience);
+    const roles = useSelector((state) => state.profile.experience);
     const dispatch = useDispatch();
     // null = closed. { entry: null } = adding; { entry } = editing that one.
     const [editing, setEditing] = useState(null);
@@ -62,7 +62,7 @@ export function ExperienceSection() {
                 <button
                     type="button"
                     onClick={() => setEditing({ entry: null })}
-                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-13 font-medium text-primary hover:underline"
                 >
                     <Plus className="size-[14px]" />
                     Add role
@@ -112,7 +112,7 @@ export function ExperienceSection() {
                                         <div className="mt-4 flex flex-col gap-2">
                                             {job.projects.map((project, pi) => (
                                                 <div key={pi} className="rounded-sm bg-well px-4 py-3">
-                                                    <p className="flex items-center gap-2 text-[13px] font-semibold">
+                                                    <p className="flex items-center gap-2 text-13 font-semibold">
                                                         <FolderGit2 className="size-[13px] shrink-0 text-primary" />
                                                         {project.name}
                                                     </p>
@@ -120,7 +120,7 @@ export function ExperienceSection() {
                                                         {project.bullets.map((b, bi) => (
                                                             <li
                                                                 key={bi}
-                                                                className="flex gap-2.5 text-[13px] leading-relaxed"
+                                                                className="flex gap-2.5 text-13 leading-relaxed"
                                                             >
                                                                 <span className="mt-[7px] size-1 shrink-0 rounded-full bg-primary" />
                                                                 <span className="text-muted-foreground">{b}</span>
@@ -287,7 +287,7 @@ function ExperienceForm({ entry, onSave, onCancel }) {
                         checked={values.current}
                         onCheckedChange={(next) => setFieldValue("current", next)}
                     />
-                    <span className="text-[13px]">I currently work here</span>
+                    <span className="text-13">I currently work here</span>
                 </label>
 
                 <BulletList
@@ -390,7 +390,7 @@ function ProjectsForm({ projects, onSave, onCancel }) {
                 <button
                     type="button"
                     onClick={() => setProjects([...values.projects, { name: "", bullets: [""] }])}
-                    className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+                    className="inline-flex w-fit items-center gap-1.5 text-13 font-medium text-primary hover:underline"
                 >
                     <Plus className="size-[14px]" />
                     Add project
@@ -421,7 +421,7 @@ function BulletList({
 }) {
     return (
         <div>
-            <p className="mb-1 text-[13px] font-medium">{label}</p>
+            <p className="mb-1 text-13 font-medium">{label}</p>
             {hint ? <p className="mb-2.5 text-[12px] text-muted-foreground">{hint}</p> : null}
             <div className="flex flex-col gap-3">
                 {bullets.map((bullet, i) => (
@@ -450,7 +450,7 @@ function BulletList({
                 <button
                     type="button"
                     onClick={() => onChange([...bullets, ""])}
-                    className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+                    className="inline-flex w-fit items-center gap-1.5 text-13 font-medium text-primary hover:underline"
                 >
                     <Plus className="size-[14px]" />
                     {addLabel}

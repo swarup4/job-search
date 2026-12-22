@@ -1,28 +1,29 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import {
-    ChartNoAxesColumn,
-    Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu,
+    ChartNoAxesColumn, ChevronLeft,
+    Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu, Workflow,
 } from "lucide-react";
 import { SidebarIdentity } from "@/component/SidebarIdentity";
-import { NAV, ROUTES, sectionFor } from "@/routes";
+import { NAV, NAV_GROUP_LABEL, ROUTES, sectionFor } from "@/routes";
 import { getTierSettings } from "@/services";
-import { selectStatus } from "@/store/status/statusSlice";
 import { ago, cn } from "@/util/helper";
 import { ThinBar } from "@/component/Progress";
 import { useRunWatch } from "@/hooks/useRunWatch";
 import { activityOf, msOf, useActiveSteps } from "@/hooks/useSteps";
 import { clock, timeLeft, useActivities } from "@/lib/progress";
 import { useNow } from "@/hooks/useRun";
+import { SIDEBAR_KEY } from "@/util/theme";
 
 const ICON = {
     board: Columns3,
     search: Search,
     unprocessed: ScanText,
+    process: Workflow,
     shortlist: ListFilter,
     applications: Send,
     insights: ChartNoAxesColumn,
@@ -31,9 +32,26 @@ const ICON = {
     settings: Settings2,
 };
 
+/**
+ * One sidebar, two states: full, or a rail of icons (⌘B / Ctrl+B, or the edge button). The
+ * width and the fade live in globals.scss under data-sidebar on <html>, which THEME_SCRIPT
+ * restores before paint, so a collapsed sidebar never flashes open.
+ */
 export function Sidebar() {
+    const [collapsed, toggle] = useCollapse();
     return (
-        <aside className="hidden w-[248px] shrink-0 flex-col gap-5 lg:flex">
+        <aside className="app-sidebar relative hidden shrink-0 flex-col gap-5 lg:flex">
+            <button
+                type="button"
+                onClick={toggle}
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                title={`${collapsed ? "Expand" : "Collapse"} sidebar (⌘B)`}
+                className="btn-glass absolute top-[25px] -right-3 z-10 grid size-6 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+            >
+                <ChevronLeft className={cn("size-3.5 transition-transform", collapsed && "rotate-180")} />
+            </button>
+
             <div className="panel overflow-hidden">
                 <SidebarIdentity />
 
@@ -45,7 +63,7 @@ export function Sidebar() {
 
             <AgentPanel />
 
-            <div className="panel">
+            <div className="panel sidebar-extra">
                 <div className="flex items-center gap-2 px-5 py-3.5">
                     <Database className="size-[13px] text-muted-foreground" />
                     <span className="text-[12px] text-muted-foreground">MongoDB · one store</span>
@@ -53,6 +71,39 @@ export function Sidebar() {
             </div>
         </aside>
     );
+}
+
+function useCollapse() {
+    // false until mounted: only the client can read what THEME_SCRIPT restored.
+    const [collapsed, setCollapsed] = useState(false);
+    useEffect(() => setCollapsed(document.documentElement.dataset.sidebar === "collapsed"), []);
+
+    const toggle = useCallback(() => {
+        const root = document.documentElement;
+        const next = root.dataset.sidebar !== "collapsed";
+        if (next) root.dataset.sidebar = "collapsed";
+        else delete root.dataset.sidebar;
+        try {
+            localStorage.setItem(SIDEBAR_KEY, next ? "collapsed" : "open");
+        } catch {
+            // Private mode refuses storage: the toggle still applies for this visit.
+        }
+        setCollapsed(next);
+    }, []);
+
+    useEffect(() => {
+        function onKey(event) {
+            if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+            if (event.key.toLowerCase() !== "b") return;
+            if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+            event.preventDefault();
+            toggle();
+        }
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [toggle]);
+
+    return [collapsed, toggle];
 }
 
 // A finished run says so in its row for this long, then the row goes back to idle.
@@ -73,7 +124,7 @@ const STEP_KIND = {
  * so this panel is where work stays visible while you are elsewhere.
  */
 function AgentPanel() {
-    const { syncedAt, discovery, jobs, badges } = useSelector(selectStatus);
+    const { syncedAt, discovery, jobs, badges } = useSelector((state) => state.status);
     const model = useGenerationModel();
     const loaded = Boolean(syncedAt);
     const discoveryRun = useRunWatch("discovery");
@@ -113,18 +164,19 @@ function AgentPanel() {
     ];
 
     return (
-        <div className="panel">
-            <div className="border-b border-border px-5 py-3.5">
-                <h2 className="text-[13px] font-medium">Agents</h2>
+        <div className="panel overflow-hidden">
+            <div className="sidebar-extra border-b border-border px-5 py-3.5">
+                <h2 className="text-13 font-medium whitespace-nowrap">Agents</h2>
             </div>
-            <ul className="px-5 py-2">
+            {/* Padding in the class, not a utility: it moves when the sidebar collapses. */}
+            <ul className="sidebar-agents py-2">
                 {rows.map((a) => (
-                    <li key={a.name} className="border-b border-border/60 py-2.5 last:border-b-0">
+                    <li key={a.name} title={`${a.name}: ${a.note}`} className="border-b border-border/60 py-2.5 last:border-b-0">
                         <AgentRow agent={a} loaded={loaded} />
                     </li>
                 ))}
             </ul>
-            <div className="flex items-center gap-2 border-t border-border px-5 py-3">
+            <div className="sidebar-extra flex items-center gap-2 border-t border-border px-5 py-3">
                 <Cpu className="size-[13px] text-muted-foreground" />
                 <span className="truncate text-[12px] text-muted-foreground">{model}</span>
             </div>
@@ -142,15 +194,15 @@ function AgentRow({ agent, loaded }) {
                         agent.tone === "risk" ? "bg-risk-solid" : loaded && agent.ok ? "bg-primary" : "bg-muted-foreground"
                     )}
                 />
-                <span className="text-[13px] font-medium">{agent.name}</span>
+                <span className="sidebar-text text-13 font-medium whitespace-nowrap">{agent.name}</span>
                 <span className="grow" />
-                <span className={cn("text-[12px]", agent.pct != null ? "font-medium text-primary" : "text-muted-foreground")}>
+                <span className={cn("sidebar-text text-[12px] whitespace-nowrap", agent.pct != null ? "font-medium text-primary" : "text-muted-foreground")}>
                     {loaded || agent.pct != null ? agent.note : "—"}
                 </span>
             </div>
-            {agent.pct != null ? <ThinBar pct={agent.pct} pending={agent.pending} live={!agent.over} tone={agent.over ? "attention" : "primary"} className="mt-2" /> : null}
+            {agent.pct != null ? <ThinBar pct={agent.pct} pending={agent.pending} live={!agent.over} tone={agent.over ? "attention" : "primary"} className="sidebar-extra mt-2" /> : null}
             {agent.detail ? (
-                <div className={cn("mt-1.5 text-[11.5px]", agent.tone === "risk" ? "text-risk-ink" : "text-muted-foreground")}>
+                <div className={cn("sidebar-extra mt-1.5 text-[12px]", agent.tone === "risk" ? "text-risk-ink" : "text-muted-foreground")}>
                     {agent.detail}
                 </div>
             ) : null}
@@ -279,40 +331,89 @@ function activeHref(pathname, from) {
     return item?.href ?? null;
 }
 
+/** The active highlight is one element that glides to the current link, not a background per link. */
 function Nav({ active }) {
-    const { badges } = useSelector(selectStatus);
+    const { badges } = useSelector((state) => state.status);
+    const navRef = useRef(null);
+    const markRef = useRef(null);
+    const placed = useRef(false);
+
+    useLayoutEffect(() => {
+        const mark = markRef.current;
+        const link = navRef.current?.querySelector('[aria-current="page"]');
+        if (!link) {
+            mark.style.opacity = "0";
+            return;
+        }
+        // The first placement jumps; only later moves glide.
+        if (!placed.current) mark.style.transition = "none";
+        mark.style.transform = `translateY(${link.offsetTop}px)`;
+        mark.style.height = `${link.offsetHeight}px`;
+        mark.style.opacity = "1";
+        if (!placed.current) {
+            void mark.offsetHeight;
+            mark.style.transition = "";
+            placed.current = true;
+        }
+    }, [active]);
+
     return (
-        <nav className="p-2">
-            {NAV.map((item) => {
+        <nav ref={navRef} className="relative px-2.5 py-2">
+            <span
+                ref={markRef}
+                aria-hidden="true"
+                className="sidebar-mark pointer-events-none absolute inset-x-2.5 top-0 rounded-md opacity-0"
+            />
+            {NAV.map((item, i) => {
                 const Icon = ICON[item.icon];
                 const isActive = active === item.href;
                 const badge = item.badgeKey ? badges[item.badgeKey] : null;
+                const startsGroup = item.group && item.group !== NAV[i - 1]?.group;
                 return (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                            "flex items-center gap-3 rounded-md px-3 py-[10px] text-[14px] transition-colors",
-                            isActive
-                                ? "bg-primary-tint font-medium text-accent-foreground"
-                                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                        )}
-                    >
-                        <Icon className={cn("size-[17px] shrink-0", isActive && "text-primary")} />
-                        <span className="grow">{item.label}</span>
-                        {badge ? (
-                            <span
-                                className={cn(
-                                    "grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-[11px] font-semibold",
-                                    item.badgeKey === "pending"
-                                        ? "bg-attention-solid text-primary-foreground"
-                                        : "bg-primary text-primary-foreground"
-                                )}
-                            >
-                                {badge}
-                            </span>
+                    <Fragment key={item.href}>
+                        {startsGroup ? (
+                            <p className="mx-3 mt-3 mb-1.5 border-t border-border pt-3 text-[12px] font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase">
+                                <span className="sidebar-text">{NAV_GROUP_LABEL[item.group]}</span>
+                            </p>
                         ) : null}
-                    </Link>
+                        <Link
+                            href={item.href}
+                            title={item.label}
+                            aria-current={isActive ? "page" : undefined}
+                            className={cn(
+                                "relative flex items-center gap-3 rounded-md border border-transparent px-3 py-[10px] text-[14px] whitespace-nowrap transition",
+                                isActive
+                                    ? "font-medium text-nav-active-foreground"
+                                    : "text-muted-foreground hover:border-nav-hover-rule hover:bg-nav-hover hover:text-foreground hover:shadow-[inset_0_1px_0_var(--sheen)]"
+                            )}
+                        >
+                            <span className="relative shrink-0">
+                                <Icon className={cn("size-[17px]", isActive && "text-nav-active-icon")} />
+                                {/* The count has no room in the rail: a dot on the icon instead. */}
+                                {badge ? (
+                                    <span
+                                        className={cn(
+                                            "sidebar-dot absolute -top-1 -right-1 size-2 rounded-full",
+                                            item.badgeKey === "pending" ? "bg-attention-gloss" : "bg-primary"
+                                        )}
+                                    />
+                                ) : null}
+                            </span>
+                            <span className="sidebar-text grow">{item.label}</span>
+                            {badge ? (
+                                <span
+                                    className={cn(
+                                        "sidebar-text grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-[12px] font-semibold",
+                                        item.badgeKey === "pending"
+                                            ? "bg-attention-gloss text-primary-foreground"
+                                            : "bg-primary text-primary-foreground"
+                                    )}
+                                >
+                                    {badge}
+                                </span>
+                            ) : null}
+                        </Link>
+                    </Fragment>
                 );
             })}
         </nav>
@@ -339,36 +440,40 @@ function RoutedMobileNav() {
 }
 
 function MobileLinks({ active }) {
-    const { badges } = useSelector(selectStatus);
+    const { badges } = useSelector((state) => state.status);
     return (
         <nav
             aria-label="Sections"
             className="border-b border-border bg-card lg:hidden"
         >
             <div className="mx-auto flex max-w-[1560px] gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
-                {NAV.map((item) => {
+                {NAV.map((item, i) => {
                     const Icon = ICON[item.icon];
                     const isActive = active === item.href;
                     const badge = item.badgeKey ? badges[item.badgeKey] : null;
+                    const startsGroup = item.group && item.group !== NAV[i - 1]?.group;
                     return (
                         <Link
                             key={item.href}
                             href={item.href}
                             className={cn(
-                                "flex shrink-0 items-center gap-2 rounded-pill px-3 py-2 text-[13px] whitespace-nowrap transition-colors",
+                                "flex shrink-0 items-center gap-2 rounded-pill border px-3 py-2 text-13 whitespace-nowrap transition",
+                                // No room for a heading in one scrolling row: a hairline divider instead.
+                                startsGroup &&
+                                    "relative ml-3 before:absolute before:inset-y-1.5 before:-left-2.5 before:w-px before:bg-border",
                                 isActive
-                                    ? "bg-primary-tint font-medium text-accent-foreground"
-                                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                    ? "bg-nav-active font-medium text-nav-active-foreground"
+                                    : "border-transparent text-muted-foreground hover:border-nav-hover-rule hover:bg-nav-hover hover:text-foreground hover:shadow-[inset_0_1px_0_var(--sheen)]"
                             )}
                         >
-                            <Icon className={cn("size-[15px] shrink-0", isActive && "text-primary")} />
+                            <Icon className={cn("size-[15px] shrink-0", isActive && "text-nav-active-icon")} />
                             {item.label}
                             {badge ? (
                                 <span
                                     className={cn(
-                                        "grid h-[18px] min-w-[18px] place-items-center rounded-pill px-1 text-[10.5px] font-semibold",
+                                        "grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-[12px] font-semibold",
                                         item.badgeKey === "pending"
-                                            ? "bg-attention-solid text-primary-foreground"
+                                            ? "bg-attention-gloss text-primary-foreground"
                                             : "bg-primary text-primary-foreground"
                                     )}
                                 >

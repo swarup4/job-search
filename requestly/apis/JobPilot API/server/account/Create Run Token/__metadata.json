@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "838f20f7-0b6e-4ef5-b865-5e29dc752521",
+  "rank": "a3",
+  "url": "{{base_url}}/api/account/run-token",
+  "method": "POST",
+  "contentType": "none"
+}

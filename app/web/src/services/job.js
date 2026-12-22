@@ -30,9 +30,10 @@ export function updateJob(jobId, changes) {
     return axiosInstance.patch(`/job/updateJob/${jobId}`, changes);
 }
 
-/** GET /api/job/locations — cities in the stored jobs (most common first), then countries. */
-export function listLocations() {
-    return axiosInstance.get("/job/locations");
+/** GET /api/job/countries — `{ country, code, cities }` for every country the server
+ * recognises; `cities` are those in the stored jobs first, then known ones. */
+export function listCountries() {
+    return axiosInstance.get("/job/countries");
 }
 
 /**

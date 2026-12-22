@@ -131,13 +131,13 @@ export function BatchBar({
                 ) : null}
                 <div className="min-w-0 grow">
                     <div className="text-[15px] font-semibold">{heading}</div>
-                    {running && now ? <div className="truncate text-[13px] text-muted-foreground">Now: {now}</div> : null}
+                    {running && now ? <div className="truncate text-13 text-muted-foreground">Now: {now}</div> : null}
                     {failed && !running ? (
-                        <div className="text-[13px] text-risk-ink">{failed} could not be read</div>
+                        <div className="text-13 text-risk-ink">{failed} could not be read</div>
                     ) : null}
                 </div>
                 {elapsed != null ? (
-                    <div className="text-right text-[13px] text-muted-foreground">
+                    <div className="text-right text-13 text-muted-foreground">
                         <div>
                             <span className="font-mono text-foreground">{clock(elapsed)}</span> {running ? "elapsed" : "total"}
                         </div>
@@ -244,7 +244,7 @@ export function StepTracker({ title, steps, startedAt, finishedAt, running, foot
         <Panel className={cn("flex flex-col gap-4 border-primary/40 px-5 py-4", className)}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="text-[15px] font-semibold">{title}</div>
-                <div className="text-[13px] text-muted-foreground">
+                <div className="text-13 text-muted-foreground">
                     {running && at >= 0 ? `Step ${at + 1} of ${steps.length} · ` : ""}
                     {elapsed != null ? (
                         <>
@@ -279,7 +279,7 @@ export function StepTracker({ title, steps, startedAt, finishedAt, running, foot
                                 {step.ms != null ? clock(step.ms) : step.startedAt ? `${clock(tick - step.startedAt)}…` : "—"}
                             </span>
                             {step.model ? (
-                                <span className="rounded-full bg-info-solid/10 px-2 py-px text-[11px] font-medium text-info-ink">model</span>
+                                <span className="rounded-full bg-info-solid/10 px-2 py-px text-[12px] font-medium text-info-ink">model</span>
                             ) : null}
                         </div>
                         {step.error ? <div className="line-clamp-3 text-[12px] leading-snug text-risk-ink">{step.error}</div> : null}

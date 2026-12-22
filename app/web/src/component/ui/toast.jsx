@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { AlertTriangle, Check, Info, X } from "lucide-react";
+import { AlertTriangle, Check, CircleAlert, Info } from "lucide-react";
 
 import { cn } from "@/util/helper";
 
@@ -18,8 +18,7 @@ import { cn } from "@/util/helper";
  * because a toast disappears and leaves an empty screen behind.
  */
 
-// An error is read; a success is glanced at.
-const DURATION = { success: 4000, info: 5000, error: 8000 };
+export const DURATION_MS = 5000;
 
 const EMPTY = [];
 let toasts = EMPTY;
@@ -27,42 +26,54 @@ let lastId = 0;
 const listeners = new Set();
 
 function set(next) {
-    toasts = next;
-    listeners.forEach((listener) => listener());
+  toasts = next;
+  listeners.forEach((listener) => listener());
 }
 
 function subscribe(listener) {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 function show(tone, message) {
-    // Never open an empty toast: callers pass a message that may be undefined.
-    if (!message) return null;
+  // Never open an empty toast: callers pass a message that may be undefined.
+  if (!message) return null;
 
-    const id = (lastId += 1);
-    const timer = setTimeout(() => dismiss(id), DURATION[tone]);
-    set([...toasts, { id, tone, message: String(message), timer }]);
-    return id;
+  // A repeating failure (a poll) must not stack copies of one message.
+  const same = toasts.find(
+    (item) => item.tone === tone && item.message === String(message),
+  );
+  if (same) return same.id;
+
+  const id = (lastId += 1);
+  const timer = setTimeout(() => dismiss(id), DURATION_MS);
+  set([...toasts, { id, tone, message: String(message), timer }]);
+  return id;
 }
 
 export function dismiss(id) {
-    const found = toasts.find((item) => item.id === id);
-    if (!found) return;
-    clearTimeout(found.timer);
-    set(toasts.filter((item) => item.id !== id));
+  const found = toasts.find((item) => item.id === id);
+  if (!found) return;
+  clearTimeout(found.timer);
+  set(toasts.filter((item) => item.id !== id));
 }
 
 export const toast = {
-    success: (message) => show("success", message),
-    error: (message) => show("error", message),
-    info: (message) => show("info", message),
+  success: (message) => show("success", message),
+  error: (message) => show("error", message),
+  info: (message) => show("info", message),
+  warning: (message) => show("warning", message),
 };
 
 const TONE = {
-    success: { icon: Check, accent: "bg-primary", ink: "text-primary" },
-    error: { icon: AlertTriangle, accent: "bg-risk-solid", ink: "text-risk-ink" },
-    info: { icon: Info, accent: "bg-info-solid", ink: "text-info-ink" },
+  success: { icon: Check, accent: "bg-success-solid", ink: "text-success-ink" },
+  error: { icon: CircleAlert, accent: "bg-risk-solid", ink: "text-risk-ink" },
+  warning: {
+    icon: AlertTriangle,
+    accent: "bg-attention-solid",
+    ink: "text-attention-ink",
+  },
+  info: { icon: Info, accent: "bg-info-solid", ink: "text-info-ink" },
 };
 
 /**
@@ -73,16 +84,46 @@ const TONE = {
  * has to render at the far end from that edge; otherwise adding one shunts every
  * toast already on screen.
  *
- * `top-[84px]` clears the 68px sticky Topbar rather than floating over it — the
+ * `top-[84px]` clears the sticky Topbar (68px flat, 72px as the glass pill) rather than floating over it — the
  * header's own buttons sit in that corner.
  */
 const PLACEMENT = {
-    "top-left": { y: "top-[84px]", x: "left-5", stack: "flex-col", enter: "down" },
-    "top-center": { y: "top-[84px]", x: "left-1/2 -translate-x-1/2", stack: "flex-col", enter: "down" },
-    "top-right": { y: "top-[84px]", x: "right-5", stack: "flex-col", enter: "down" },
-    "bottom-left": { y: "bottom-5", x: "left-5", stack: "flex-col-reverse", enter: "up" },
-    "bottom-center": { y: "bottom-5", x: "left-1/2 -translate-x-1/2", stack: "flex-col-reverse", enter: "up" },
-    "bottom-right": { y: "bottom-5", x: "right-5", stack: "flex-col-reverse", enter: "up" },
+  "top-left": {
+    y: "top-[84px]",
+    x: "left-5",
+    stack: "flex-col",
+    enter: "down",
+  },
+  "top-center": {
+    y: "top-[84px]",
+    x: "left-1/2 -translate-x-1/2",
+    stack: "flex-col",
+    enter: "down",
+  },
+  "top-right": {
+    y: "top-[84px]",
+    x: "right-5",
+    stack: "flex-col",
+    enter: "down",
+  },
+  "bottom-left": {
+    y: "bottom-5",
+    x: "left-5",
+    stack: "flex-col-reverse",
+    enter: "up",
+  },
+  "bottom-center": {
+    y: "bottom-5",
+    x: "left-1/2 -translate-x-1/2",
+    stack: "flex-col-reverse",
+    enter: "up",
+  },
+  "bottom-right": {
+    y: "bottom-5",
+    x: "right-5",
+    stack: "flex-col-reverse",
+    enter: "up",
+  },
 };
 
 /**
@@ -91,49 +132,45 @@ const PLACEMENT = {
  *   three have to agree, so they are decided together here rather than at each site.
  */
 export function Toaster({ position = "top-right" }) {
-    const items = useSyncExternalStore(subscribe, () => toasts, () => EMPTY);
-    const place = PLACEMENT[position] ?? PLACEMENT["top-right"];
+  const items = useSyncExternalStore(
+    subscribe,
+    () => toasts,
+    () => EMPTY,
+  );
+  const place = PLACEMENT[position] ?? PLACEMENT["top-right"];
 
-    return (
-        // Always in the DOM, so a screen reader is already watching the region when
-        // the first message lands. `pointer-events-none` keeps the empty stack from
-        // covering the corner of the page.
-        <div
-            aria-live="polite"
-            aria-atomic="false"
-            className={cn(
-                "pointer-events-none fixed z-50 flex w-[min(380px,calc(100vw-40px))] gap-2.5",
-                place.y,
-                place.x,
-                place.stack
-            )}
-        >
-            {items.map((item) => (
-                <Toast key={item.id} {...item} enter={place.enter} />
-            ))}
-        </div>
-    );
+  return (
+    // Always in the DOM, so a screen reader is already watching the region when
+    // the first message lands. `pointer-events-none` keeps the empty stack from
+    // covering the corner of the page.
+    <div
+      aria-live="polite"
+      aria-atomic="false"
+      className={cn(
+        "pointer-events-none fixed z-50 flex w-[min(380px,calc(100vw-40px))] gap-2.5",
+        place.y,
+        place.x,
+        place.stack,
+      )}
+    >
+      {items.map((item) => (
+        <Toast key={item.id} {...item} enter={place.enter} />
+      ))}
+    </div>
+  );
 }
 
-function Toast({ id, tone, message, enter }) {
-    const { icon: Icon, accent, ink } = TONE[tone] ?? TONE.info;
+function Toast({ tone, message, enter }) {
+  const { icon: Icon, accent, ink } = TONE[tone] ?? TONE.info;
 
-    return (
-        <div
-            data-enter={enter}
-            className="toast panel pointer-events-auto relative flex items-start gap-3 overflow-hidden py-3 pl-4 pr-3"
-        >
-            <span className={cn("absolute inset-y-0 left-0 w-[3px]", accent)} />
-            <Icon className={cn("mt-0.5 size-[15px] shrink-0", ink)} />
-            <p className="grow text-[13px] leading-relaxed text-pretty">{message}</p>
-            <button
-                type="button"
-                onClick={() => dismiss(id)}
-                aria-label="Dismiss"
-                className="mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground"
-            >
-                <X className="size-[14px]" />
-            </button>
-        </div>
-    );
+  return (
+    <div
+      data-enter={enter}
+      className="toast panel pointer-events-auto relative flex items-start gap-3 overflow-hidden py-3 pl-5 pr-4"
+    >
+      <span className={cn("absolute inset-y-0 left-0 w-2", accent)} />
+      <Icon className={cn("mt-0.5 size-[15px] shrink-0", ink)} />
+      <p className="grow text-13 leading-relaxed text-pretty">{message}</p>
+    </div>
+  );
 }

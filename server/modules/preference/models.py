@@ -3,9 +3,9 @@ from typing import Literal
 
 import pymongo
 from beanie import Document, PydanticObjectId
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
-from modules.job import known_country
+from modules.job import known_country, location_entries, location_targets
 
 WorkMode = Literal["on_site", "hybrid", "remote"]
 
@@ -94,6 +94,11 @@ class PreferenceFields(BaseModel):
             raise ValueError(f"an entry is longer than {MAX_TERM_CHARS} characters")
         return cleaned
 
+    @field_validator("locations")
+    @classmethod
+    def canonical_locations(cls, terms: list[str]) -> list[str]:
+        return location_entries(terms)
+
     @field_validator("skills")
     @classmethod
     def tidy_skills(cls, terms: list[str]) -> list[str]:
@@ -139,3 +144,20 @@ class PreferenceRead(BaseModel):
     securityClearance: bool | None = None
     dealBreakers: list[str] = Field(default_factory=list)
     updatedAt: datetime | None = None
+
+    # Saved before cities carried their country, a bare "Bengaluru" reads as "Bengaluru, IN".
+    @field_validator("locations")
+    @classmethod
+    def canonical_locations(cls, terms: list[str]) -> list[str]:
+        return location_entries(terms)
+
+    # What the AI tier filters by, so it needs no location table of its own.
+    @computed_field
+    @property
+    def locationCountries(self) -> list[str]:
+        return location_targets(self.locations)[0]
+
+    @computed_field
+    @property
+    def locationTerms(self) -> list[str]:
+        return location_targets(self.locations)[1]

@@ -85,7 +85,7 @@ export function SuggestedCuts({ jobId, onCut }) {
                     </p>
                     <ul className="flex flex-col gap-2">
                         {offered.map((row) => (
-                            <li key={row.line} className="flex items-start gap-2.5 text-[13px] leading-snug">
+                            <li key={row.line} className="flex items-start gap-2.5 text-13 leading-snug">
                                 <Checkbox
                                     className="mt-0.5"
                                     checked={chosen.has(row.line)}
@@ -93,7 +93,7 @@ export function SuggestedCuts({ jobId, onCut }) {
                                     aria-label={`Cut: ${row.text}`}
                                 />
                                 <span className="grow">{row.text}</span>
-                                <span className="shrink-0 tabular-nums text-[11.5px] text-muted-foreground">
+                                <span className="shrink-0 tabular-nums text-[12px] text-muted-foreground">
                                     {Math.round(row.relevance * 100)}% related
                                 </span>
                             </li>

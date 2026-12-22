@@ -28,7 +28,7 @@ export function LayoutCheck({ jobId, version, children }) {
 
     if (error) {
         return (
-            <Panel className="mb-5 flex items-start gap-2 p-4 text-[13px] text-muted-foreground">
+            <Panel className="mb-5 flex items-start gap-2 p-4 text-13 text-muted-foreground">
                 <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                 Layout not checked: {error}
             </Panel>

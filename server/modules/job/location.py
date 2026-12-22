@@ -198,7 +198,58 @@ def _cities_in(place: str) -> list[str]:
     return []
 
 
+ALPHA_2 = {_display(country.alpha_2): country.alpha_2 for country in pycountry.countries}
+_CITY_NAMES = {alias: name for name, aliases in CITIES.items() for alias in aliases}
+
+
+def location_entries(entries: list[str]) -> list[str]:
+    """Search-target locations in one spelling: a country by name ("India"), a city as
+    "Bengaluru, IN". Anything else is kept as typed. A city is dropped when its whole
+    country is listed too, since the country already covers it."""
+    parsed = [_entry(entry) for entry in entries if entry.strip()]
+    whole = {country for country, city, _ in parsed if country and not city}
+    kept: list[str] = []
+    for country, city, text in parsed:
+        if not (city and country in whole) and text.lower() not in {k.lower() for k in kept}:
+            kept.append(text)
+    return kept
+
+
+def location_targets(entries: list[str]) -> tuple[list[str], list[str]]:
+    """(countries, terms) a location list is matched by. A country is searched whole; a
+    city narrows its country to that city, under every spelling the parser knows.
+    Anything unrecognised is matched as typed in both, as it always was."""
+    countries: list[str] = []
+    terms: list[str] = []
+    for country, city, text in map(_entry, entries):
+        countries.append(country or text)
+        terms += [city, *CITIES.get(city, ())] if city else [country or text]
+    return list(dict.fromkeys(countries)), list(dict.fromkeys(terms))
+
+
+def _entry(entry: str) -> tuple[str | None, str | None, str]:
+    """(country, city, canonical text) of one location entry."""
+    entry = entry.strip()
+    if country := known_country(entry):
+        return country, None, country
+    head, _, tail = entry.rpartition(",")
+    country = (
+        (COUNTRY_CODES.get(tail.strip().upper()) or known_country(tail)) if head.strip() else None
+    )
+    if country:
+        city = head.strip()
+    elif entry.lower() in _CITY_NAMES:
+        # A bare city: the parser's city table is Indian only.
+        city, country = entry, "India"
+    else:
+        return None, None, entry
+    city = _CITY_NAMES.get(city.lower(), city)
+    return country, city, f"{city}, {ALPHA_2[country]}"
+
+
 if __name__ == "__main__":
+    print(location_entries(["india", "Bangalore", "Pune, IN", "Thailand", "Remote"]))
+    print(location_targets(["Bengaluru, IN", "Thailand"]))
     for sample in [
         "Bangalore,IND, India",
         "1401-G-India: DLF Commercial Building 3, Phase V, Gurugram",

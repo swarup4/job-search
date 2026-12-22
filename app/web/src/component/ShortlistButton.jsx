@@ -49,7 +49,7 @@ export function ShortlistButton({ shortlisted = false, size = "md", className, o
       }}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-pill border transition-colors",
-        iconOnly ? "size-8" : "h-9 px-3.5 text-[13px] font-medium",
+        iconOnly ? "size-8" : "h-9 px-3.5 text-13 font-medium",
         on
           ? "border-primary bg-primary-tint text-primary hover:bg-primary hover:text-primary-foreground"
           : "border-border bg-card text-muted-foreground hover:border-primary hover:text-primary",

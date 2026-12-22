@@ -1,21 +1,18 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 
 import { sessionRestored } from "./auth/authSlice";
 import { makeStore } from "./store";
 
-/** Built once per client and kept across navigations; never rebuilt on re-render. */
 export function StoreProvider({ children }) {
-    const storeRef = useRef(null);
-    if (!storeRef.current) storeRef.current = makeStore();
+    const [store] = useState(makeStore);
 
-    // In an effect, not during render: sessionStorage does not exist on the server,
-    // and reading it while rendering would make the server and the client disagree.
+    // In an effect, not during render: sessionStorage does not exist on the server.
     useEffect(() => {
-        storeRef.current.dispatch(sessionRestored());
-    }, []);
+        store.dispatch(sessionRestored());
+    }, [store]);
 
-    return <Provider store={storeRef.current}>{children}</Provider>;
+    return <Provider store={store}>{children}</Provider>;
 }

@@ -140,7 +140,7 @@ export default function Page() {
                 <BackLink jobId={jobId} from={from} />
                 <span className="grow" />
                 <MatchScore value={match.score} size="sm" />
-                <span className="text-[13px] text-muted-foreground">match</span>
+                <span className="text-13 text-muted-foreground">match</span>
             </div>
 
             <Panel className="p-6">
@@ -183,7 +183,7 @@ export default function Page() {
                     </PanelHeader>
                     <PanelBody>
                         {match.present.length === 0 ? (
-                            <p className="text-[13px] text-muted-foreground">
+                            <p className="text-13 text-muted-foreground">
                                 Nothing this job asks for is in your resume yet.
                             </p>
                         ) : (
@@ -191,7 +191,7 @@ export default function Page() {
                                 {match.present.map((keyword) => (
                                     <span
                                         key={keyword.label}
-                                        className="inline-flex items-center gap-1.5 rounded-sm bg-primary-tint px-2.5 py-1.5 text-[13px] text-accent-foreground"
+                                        className="inline-flex items-center gap-1.5 rounded-sm bg-primary-tint px-2.5 py-1.5 text-13 text-accent-foreground"
                                     >
                                         <Check className="size-[12px] stroke-[3]" />
                                         {keyword.label}
@@ -214,7 +214,7 @@ export default function Page() {
                         </PanelHeader>
                         {match.missing.length === 0 ? (
                             <PanelBody>
-                                <p className="text-[13px] text-muted-foreground">
+                                <p className="text-13 text-muted-foreground">
                                     Your resume already covers everything this job names.
                                 </p>
                             </PanelBody>
@@ -284,7 +284,7 @@ export default function Page() {
                                         className={cn("px-5 py-4", i < match.risks.length - 1 && "border-b border-border")}
                                     >
                                         <p className="text-[13.5px] font-medium">{risk.title}</p>
-                                        <p className="mt-1.5 text-[13px] leading-relaxed text-pretty text-muted-foreground">
+                                        <p className="mt-1.5 text-13 leading-relaxed text-pretty text-muted-foreground">
                                             {risk.detail}
                                         </p>
                                     </div>

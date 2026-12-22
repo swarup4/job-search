@@ -2,7 +2,7 @@
 
 import { cn } from "@/util/helper";
 
-const GUTTER = "w-12 shrink-0 select-none pr-3 text-right text-[11px]";
+const GUTTER = "w-12 shrink-0 select-none pr-3 text-right text-[12px]";
 const MARKER = "w-4 shrink-0 select-none text-center";
 const ROW = "flex items-start font-mono text-[12.5px] leading-[24px]";
 
@@ -32,8 +32,8 @@ function Row({ line }) {
     return (
         <div>
             {line.was ? (
-                <div className={cn(ROW, "opacity-70")}>
-                    <span className={cn(GUTTER, "text-muted-foreground/40")}>{line.n}</span>
+                <div className={ROW}>
+                    <span className={cn(GUTTER, "text-muted-foreground")}>{line.n}</span>
                     <span className={cn(MARKER, "text-muted-foreground")}>−</span>
                     <span className="whitespace-pre pr-5 text-muted-foreground line-through">
                         {line.was}
@@ -45,7 +45,7 @@ function Row({ line }) {
                 <span
                     className={cn(
                         GUTTER,
-                        line.add ? "text-added-gutter" : "text-muted-foreground/55"
+                        line.add ? "text-added-gutter" : "text-muted-foreground"
                     )}
                 >
                     {line.n}

@@ -153,10 +153,10 @@ export default function Page() {
 
       <EnrichmentProgress enrichment={enrichment} names={names} className="mb-4" />
 
-      {data.status === "loading" ? <p className="text-[13px] text-muted-foreground">Loading unprocessed jobs…</p> : null}
+      {data.status === "loading" ? <p className="text-13 text-muted-foreground">Loading unprocessed jobs…</p> : null}
 
       {data.status === "error" ? (
-        <Panel className="flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+        <Panel className="flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
           <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
           {data.error}
         </Panel>
@@ -230,7 +230,7 @@ function Row({ job, row, timing, onProcess }) {
           >
             {item.role}
           </Link>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-13 text-muted-foreground">
             <span>{item.company}</span>
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-[13px]" />
@@ -263,7 +263,7 @@ function RowAction({ phase, step, timing, onProcess }) {
   switch (phase) {
     case "queued":
       return (
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 text-13 text-muted-foreground">
           <Clock className="size-[14px]" />
           Queued
         </span>
@@ -271,7 +271,7 @@ function RowAction({ phase, step, timing, onProcess }) {
     case "processing":
       return (
         <Tooltip content={STEP[step] ?? "Processing…"}>
-          <span className="flex w-full flex-col gap-1.5 text-[13px] text-primary">
+          <span className="flex w-full flex-col gap-1.5 text-13 text-primary">
             <span className="flex items-center gap-2">
               <span className="grow truncate">{STEP[step] ?? "Processing…"}</span>
               <Elapsed from={timing?.startedAt} />
@@ -282,7 +282,7 @@ function RowAction({ phase, step, timing, onProcess }) {
       );
     case "done":
       return (
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary">
+        <span className="inline-flex items-center gap-1.5 text-13 font-medium text-primary">
           <CheckCircle2 className="size-[14px]" />
           Processed
           {timing?.startedAt && timing?.finishedAt ? (
@@ -291,7 +291,7 @@ function RowAction({ phase, step, timing, onProcess }) {
         </span>
       );
     case "skipped":
-      return <span className="text-[13px] text-muted-foreground">Already processed</span>;
+      return <span className="text-13 text-muted-foreground">Already processed</span>;
     case "failed":
       return (
         <Button size="sm" variant="outline" onClick={onProcess}>

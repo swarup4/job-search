@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { useFormik } from "formik";
+import isEqual from "lodash/isEqual";
 import { Pencil, Plus, X } from "lucide-react";
 import { ApiError, createProfile, updateAccount, updateProfile } from "@/services";
 import { userChanged } from "@/store/auth/authSlice";
@@ -20,19 +21,31 @@ import {
     linkChanged,
     linkRemoved,
     profileSaved,
-    selectAccountChanges,
-    selectIdentity,
-    selectProfileChanges,
-    selectProfileExists,
-    selectProfilePayload,
 } from "@/store/profile/profileSlice";
 import { useDebounce } from "@/hooks/useDebounce";
 import { profileIdentitySchema } from "@/util/schema";
 import { initials } from "@/util/helper";
 
+/** The account row owns name, email and role; the profile row owns the rest. */
+const ACCOUNT_FIELDS = ["name", "role"];
+const PROFILE_FIELDS = ["headline", "phone", "location", "summary", "links", "languages"];
+
+/** The changed subset of `fields`, or null — a PATCH must never carry an untouched field. */
+function changedFields(state, fields) {
+    const { identity, saved } = state.profile;
+    if (!saved) return null;
+
+    const changed = fields.filter((f) => !isEqual(identity[f], saved[f]));
+    return changed.length ? Object.fromEntries(changed.map((f) => [f, identity[f]])) : null;
+}
+
 export function ProfileIdentity() {
-    const identity = useSelector(selectIdentity);
-    const exists = useSelector(selectProfileExists);
+    const identity = useSelector((state) => state.profile.identity);
+    const exists = useSelector((state) => state.profile.exists);
+    // Derived, not flagged, so typing a change and undoing it disables Save again.
+    const dirty = useSelector((state) =>
+        Boolean(changedFields(state, ACCOUNT_FIELDS) || changedFields(state, PROFILE_FIELDS)),
+    );
     const store = useStore();
     const dispatch = useDispatch();
     const { schedule, flush } = useDebounce();
@@ -67,7 +80,7 @@ export function ProfileIdentity() {
                 // The two rows are saved independently, so each endpoint is called only
                 // when its own fields moved. Name and role live on the account; email is
                 // absent on purpose, being the login key the server will not change here.
-                const changes = selectAccountChanges(state);
+                const changes = changedFields(state, ACCOUNT_FIELDS);
                 if (changes) {
                     const account = await updateAccount(changes);
                     // Keep the signed-in copy in step, or the sidebar goes stale.
@@ -77,9 +90,11 @@ export function ProfileIdentity() {
                 // Creating needs the whole body; updating is a PATCH, so it carries
                 // only the fields that moved.
                 if (!exists) {
-                    await createProfile(selectProfilePayload(state));
+                    const { headline, phone, location, summary, links, languages } =
+                        state.profile.identity;
+                    await createProfile({ headline, phone, location, summary, links, languages });
                 } else {
-                    const personal = selectProfileChanges(state);
+                    const personal = changedFields(state, PROFILE_FIELDS);
                     if (personal) await updateProfile(personal);
                 }
 
@@ -121,7 +136,7 @@ export function ProfileIdentity() {
 
     return (
         <form onSubmit={formik.handleSubmit} noValidate className="flex flex-col gap-5">
-            <ProfileSaveBar isSubmitting={isSubmitting} />
+            <ProfileSaveBar isSubmitting={isSubmitting} dirty={dirty} />
 
             <Panel>
                 <PanelHeader>
@@ -203,14 +218,14 @@ export function ProfileIdentity() {
                     </div>
 
                     <div>
-                        <p className="mb-2.5 text-[13px] font-medium">Links</p>
+                        <p className="mb-2.5 text-13 font-medium">Links</p>
                         <div className="flex flex-col gap-3">
                             {values.links.map((link, i) => (
                                 <div
                                     key={link.label}
                                     className="flex flex-wrap items-center gap-3"
                                 >
-                                    <span className="w-20 shrink-0 text-[13px] text-muted-foreground">
+                                    <span className="w-20 shrink-0 text-13 text-muted-foreground">
                                         {link.label}
                                     </span>
                                     <Field className="min-w-[240px] grow">
@@ -275,7 +290,7 @@ const MAX_LANGUAGES = 20;
  * being added or removed, and the save bar reads the store's diff.
  */
 function ProfileLanguages() {
-    const { languages } = useSelector(selectIdentity);
+    const { languages } = useSelector((state) => state.profile.identity);
     const dispatch = useDispatch();
     const [name, setName] = useState("");
     const [level, setLevel] = useState("professional");
@@ -305,7 +320,7 @@ function ProfileLanguages() {
                         <span className="min-w-[120px] grow text-[14px]">{language.name}</span>
                         <Select
                             aria-label={`${language.name} level`}
-                            className="h-9 w-[170px] text-[13px]"
+                            className="h-9 w-[170px] text-13"
                             value={language.level}
                             onChange={(e) =>
                                 dispatch(languageLevelChanged({ index: i, level: e.target.value }))
@@ -330,7 +345,7 @@ function ProfileLanguages() {
 
                 <div className="flex flex-wrap items-center gap-3">
                     <Input
-                        className="h-9 min-w-[160px] grow text-[13px]"
+                        className="h-9 min-w-[160px] grow text-13"
                         placeholder="Add a language, e.g. German"
                         maxLength={40}
                         value={name}
@@ -345,7 +360,7 @@ function ProfileLanguages() {
                     />
                     <Select
                         aria-label="Level"
-                        className="h-9 w-[170px] text-[13px]"
+                        className="h-9 w-[170px] text-13"
                         value={level}
                         onChange={(e) => setLevel(e.target.value)}
                     >
@@ -381,7 +396,7 @@ function AddLink({ taken, onAdd }) {
             <button
                 type="button"
                 onClick={() => setLabel("")}
-                className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+                className="inline-flex w-fit items-center gap-1.5 text-13 font-medium text-primary hover:underline"
             >
                 <Plus className="size-[14px]" />
                 Add link

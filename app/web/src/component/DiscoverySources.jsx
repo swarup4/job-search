@@ -57,7 +57,7 @@ export function DiscoverySources() {
                     invalid={!limitOk}
                     disabled={running}
                     aria-label="Most new jobs to store"
-                    className="h-8 w-[76px] shrink-0 px-2 text-[13px]"
+                    className="h-8 w-[76px] shrink-0 px-2 text-13"
                 />
                 <span className="whitespace-nowrap">new jobs</span>
                 {limitOk ? null : (
@@ -101,7 +101,7 @@ export function DiscoverySources() {
                                 </p>
                             </Detail>
                             {source.enabled && source.lastRunAt && !live.has(source.name) ? (
-                                <p className="mt-0.5 text-[11.5px] text-muted-foreground/80">
+                                <p className="mt-0.5 text-[12px] text-muted-foreground">
                                     {ago(source.lastRunAt)}
                                 </p>
                             ) : null}
@@ -158,5 +158,5 @@ function ago(timestamp) {
 }
 
 function Detail({ note, children }) {
-    return note ? <Tooltip content={note}>{children}</Tooltip> : children;
+    return note ? <Tooltip content={note} focusable>{children}</Tooltip> : children;
 }

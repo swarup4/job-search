@@ -12,7 +12,7 @@ import { cn } from "@/util/helper";
  * `suggestions` are offered under the text as you type: names starting with it first,
  * then ones containing it. ↑/↓ move, Enter picks, Escape closes.
  */
-function TokenInput({ items, onChange, placeholder, tone = "soft", disabled = false, onEnterEmpty, suggestions }) {
+function TokenInput({ items, onChange, placeholder, disabled = false, onEnterEmpty, suggestions }) {
     const [draft, setDraft] = useState("");
     const [active, setActive] = useState(-1);
     const [closed, setClosed] = useState(false);
@@ -53,19 +53,14 @@ function TokenInput({ items, onChange, placeholder, tone = "soft", disabled = fa
     return (
         <div
             className={cn(
-                "flex min-h-11 flex-wrap items-center gap-2 rounded-sm border border-input bg-card px-2 py-1.5 focus-within:border-primary",
+                "flex min-h-11 flex-wrap items-center gap-2 rounded-(--field-radius) border border-input field-glass px-2 py-1.5 transition focus-within:border-primary",
                 disabled && "opacity-60"
             )}
         >
             {items.map((item) => (
                 <span
                     key={item}
-                    className={cn(
-                        "inline-flex items-center gap-2 rounded-sm px-2.5 py-1 text-[13px]",
-                        tone === "soft"
-                            ? "bg-primary-tint text-accent-foreground"
-                            : "bg-secondary text-muted-foreground"
-                    )}
+                    className="inline-flex items-center gap-1 rounded-sm bg-primary-tint py-1 pr-1.5 pl-2.5 text-13 text-accent-foreground"
                 >
                     {item}
                     <button
@@ -73,7 +68,8 @@ function TokenInput({ items, onChange, placeholder, tone = "soft", disabled = fa
                         aria-label={`Remove ${item}`}
                         disabled={disabled}
                         onClick={() => onChange(items.filter((other) => other !== item))}
-                        className="text-[15px] leading-none opacity-45 hover:opacity-100"
+                        // 24px target (WCAG 2.2 AA); the negative margin keeps the chip's height.
+                        className="-my-1 grid size-6 place-items-center rounded-full text-[15px] leading-none outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                         ×
                     </button>

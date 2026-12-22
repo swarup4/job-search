@@ -8,11 +8,6 @@ import { ApiError, getIndexStats, reindexProfile } from "@/services";
 import { Button } from "@/component/ui/button";
 import { TimedBar } from "@/component/Progress";
 import { track, useActivity } from "@/lib/progress";
-import {
-    selectCertifications,
-    selectExperience,
-    selectSkillCount,
-} from "@/store/profile/profileSlice";
 
 /**
  * The "Indexed for retrieval" panel, on real numbers.
@@ -24,9 +19,11 @@ import {
  * retrievable yet.
  */
 export function IndexedStats() {
-    const roles = useSelector(selectExperience).length;
-    const certs = useSelector(selectCertifications).length;
-    const skills = useSelector(selectSkillCount);
+    const roles = useSelector((state) => state.profile.experience).length;
+    const certs = useSelector((state) => state.profile.certifications).length;
+    const skills = useSelector((state) =>
+        state.profile.skillGroups.reduce((n, g) => n + g.items.length, 0),
+    );
 
     const [stats, setStats] = useState(null);
     const [error, setError] = useState(null);

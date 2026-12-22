@@ -14,7 +14,6 @@ import { buttonVariants } from "@/component/ui/button";
 import { COLUMNS, usePipeline } from "@/hooks/usePipeline";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { ROUTES } from "@/routes";
-import { selectStatus } from "@/store/status/statusSlice";
 import { cn } from "@/util/helper";
 
 /**
@@ -37,7 +36,7 @@ export default function Page() {
     const ready = board.status === "ready";
     // Totals and the unscored count come from the status store, like every number
     // outside a list; "—" until the first read lands.
-    const status = useSelector(selectStatus);
+    const status = useSelector((state) => state.status);
     const counts = status.syncedAt ? status.pipeline : null;
     const names = useMemo(
         () => Object.fromEntries(Object.values(board.columns ?? {}).flatMap((column) => column.cards.map((card) => [card.id, card]))),
@@ -62,14 +61,14 @@ export default function Page() {
             <ReviewGate />
 
             {board.status === "error" ? (
-                <Panel className="mt-6 flex items-start gap-2 px-5 py-4 text-[13px] text-risk-ink">
+                <Panel className="mt-6 flex items-start gap-2 px-5 py-4 text-13 text-risk-ink">
                     <AlertTriangle className="mt-0.5 size-[14px] shrink-0" />
                     {board.error}
                 </Panel>
             ) : null}
 
             {board.status === "loading" ? (
-                <p className="mt-6 text-[13px] text-muted-foreground">Loading the pipeline…</p>
+                <p className="mt-6 text-13 text-muted-foreground">Loading the pipeline…</p>
             ) : null}
 
             {ready ? (
@@ -112,7 +111,7 @@ function SetAsideJobs({ data, onMore }) {
             <summary className="flex cursor-pointer list-none items-center gap-2 px-1 text-[14px] font-medium text-muted-foreground hover:text-foreground">
                 <ChevronRight className="size-[15px] transition-transform group-open:rotate-90" />
                 Set aside
-                <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-secondary px-1.5 text-[11px] font-semibold">
+                <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-secondary px-1.5 text-[12px] font-semibold">
                     {data.count}
                 </span>
                 <span className="font-normal">outside your search targets, so not compared</span>
@@ -128,7 +127,7 @@ function SetAsideJobs({ data, onMore }) {
                     type="button"
                     onClick={() => onMore(data.cards.length)}
                     disabled={data.loadingMore}
-                    className="mt-3 rounded-md border border-dashed border-border px-4 py-2.5 text-[12.5px] text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-wait disabled:opacity-60"
+                    className="mt-3 rounded-md border border-dashed border-border bg-glass px-4 py-2.5 text-[12.5px] text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-wait disabled:opacity-60"
                 >
                     {data.loadingMore ? "Loading…" : `Show more (${remaining} left)`}
                 </button>
@@ -140,7 +139,7 @@ function SetAsideJobs({ data, onMore }) {
 /** The approval gate — the one coloured surface on the page. Hidden when nothing waits. */
 function ReviewGate() {
     // The same numbers the header and sidebar show, loaded once by the shell.
-    const { badges: pending } = useSelector(selectStatus);
+    const { badges: pending } = useSelector((state) => state.status);
     const total = pending.keywordSelections + pending.staged;
     if (!total) return null;
 
@@ -155,12 +154,12 @@ function ReviewGate() {
     return (
         <Panel className="mt-5 overflow-hidden">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3 bg-attention px-5 py-4">
-                <div className="grid size-11 shrink-0 place-items-center rounded-md bg-attention-solid text-primary-foreground">
+                <div className="grid size-11 shrink-0 place-items-center rounded-md bg-attention-gloss text-primary-foreground">
                     <span className="text-[18px] font-bold">{total}</span>
                 </div>
                 <div className="min-w-0">
                     <p className="text-[16px] font-semibold text-attention-ink">Pending your review</p>
-                    <p className="mt-0.5 text-[13px] text-attention-muted">
+                    <p className="mt-0.5 text-13 text-attention-muted">
                         {parts.join(" · ")}. Nothing moves forward without you.
                     </p>
                 </div>

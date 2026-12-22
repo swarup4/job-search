@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { cn } from "@/util/helper";
 
@@ -10,16 +10,26 @@ import { cn } from "@/util/helper";
  * arrives and stays shut if the text already fits — cut short by `truncate` (width) or
  * `line-clamp` (height) — since a tooltip repeating what is fully on screen is noise.
  *
- * Mouse only by design: `truncate` clips visually, so assistive tech already reads
- * the full text from the DOM, and a keyboard user focusing the surrounding link
- * hears it too. `align="end"` opens the bubble leftwards from the trigger's right
- * edge, for something sitting at the right of its container; `side="bottom"` opens it
+ * Opens on hover and on keyboard focus anywhere inside it; Escape closes it (WCAG 1.4.13).
+ * The bubble is visual only. When `content` says something not already on screen and the
+ * child has nothing focusable, pass `focusable`: the wrapper joins the tab order and
+ * carries an `sr-only` copy of `content`, so keyboard and screen-reader users get it too.
+ *
+ * `align="end"` opens the bubble leftwards from the trigger's right edge, for
+ * something sitting at the right of its container; `side="bottom"` opens it
  * below, for something at the top of the page.
  */
-function Tooltip({ content, children, onlyWhenTruncated = false, align = "start", side = "top", className }) {
+function Tooltip({
+    content,
+    children,
+    onlyWhenTruncated = false,
+    focusable = false,
+    align = "start",
+    side = "top",
+    className,
+}) {
     const [open, setOpen] = useState(false);
     const wrapper = useRef(null);
-    const id = useId();
 
     function show() {
         const target = wrapper.current?.firstElementChild;
@@ -32,16 +42,29 @@ function Tooltip({ content, children, onlyWhenTruncated = false, align = "start"
     return (
         <div
             ref={wrapper}
-            className={cn("relative min-w-0", className)}
+            tabIndex={focusable ? 0 : undefined}
+            className={cn(
+                "relative min-w-0",
+                focusable && "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                className
+            )}
             onMouseEnter={show}
             onMouseLeave={() => setOpen(false)}
-            aria-describedby={open ? id : undefined}
+            onFocus={show}
+            onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+            }}
+            onKeyDown={(event) => {
+                if (event.key === "Escape") setOpen(false);
+            }}
         >
             {children}
+            {focusable ? <span className="sr-only">{content}</span> : null}
             {open ? (
                 <span
-                    id={id}
                     role="tooltip"
+                    // The sr-only copy already speaks for a focusable tooltip; don't read it twice.
+                    aria-hidden={focusable || undefined}
                     className={cn(
                         "pointer-events-none absolute z-30 w-max max-w-[280px] whitespace-normal rounded-sm bg-foreground px-2.5 py-1.5 text-[12.5px] font-normal leading-snug text-background shadow-raise",
                         side === "bottom" ? "top-full mt-2" : "bottom-full mb-2",

@@ -395,14 +395,14 @@
         ]
       }
     },
-    "/api/tailoring/{job_id}/cuts": {
+    "/api/tailoring/cuts/{job_id}": {
       "post": {
         "tags": [
           "tailoring"
         ],
         "summary": "Suggest Cuts",
         "description": "The tailored resume's bullets least related to the job, least first.",
-        "operationId": "suggest_cuts_api_tailoring__job_id__cuts_post",
+        "operationId": "suggest_cuts_api_tailoring_cuts__job_id__post",
         "parameters": [
           {
             "name": "job_id",
@@ -432,14 +432,14 @@
         ]
       }
     },
-    "/api/tailoring/{job_id}/cut": {
+    "/api/tailoring/cut/{job_id}": {
       "post": {
         "tags": [
           "tailoring"
         ],
         "summary": "Apply Cuts",
         "description": "A new resume version without the bullets the user ticked.",
-        "operationId": "apply_cuts_api_tailoring__job_id__cut_post",
+        "operationId": "apply_cuts_api_tailoring_cut__job_id__post",
         "parameters": [
           {
             "name": "job_id",
@@ -549,6 +549,44 @@
             }
           }
         ]
+      }
+    },
+    "/api/answers/suggest": {
+      "post": {
+        "tags": [
+          "answers"
+        ],
+        "summary": "Suggest",
+        "description": "For the extension's unanswered questions: the stored answer that fits each, if\none does. A suggestion only \u2014 the extension fills nothing until the user accepts.",
+        "operationId": "suggest_api_answers_suggest_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Questions"
+              }
+            }
+          }
+        }
       }
     },
     "/api/settings": {
@@ -682,6 +720,24 @@
         },
         "type": "object",
         "title": "EnrichmentRequest"
+      },
+      "Questions": {
+        "properties": {
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions"
+        ],
+        "title": "Questions"
       }
     }
   },
