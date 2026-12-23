@@ -179,7 +179,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <body>
 <header>
   <h1>JobPilot System Design</h1>
-  <p class="sub">JobPilot: a job-search co-pilot that runs on this machine. How the dashboard, the Chrome extension, the server, the AI tier and the data fit together. Drawn from the code in <code>server/</code>, <code>ai/</code>, <code>app/web/</code> and <code>app/extension/</code>, not from the design docs, checked on 2 Dec 2026, with embeddings, answers, runs and module counts re-checked on 23 Dec. Where the two disagree, the <b>Guardrails</b> tab lists the drift. Database detail: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
+  <p class="sub">JobPilot: a job-search co-pilot that runs on this machine. How the dashboard, the Chrome extension, the server, the AI tier and the data fit together. Drawn from the code in <code>server/</code>, <code>ai/</code>, <code>app/web/</code> and <code>app/extension/</code>, not from the design docs, checked on 2 Dec 2026, with embeddings, answers, runs, the Taskiq worker and module counts re-checked on 23 Dec. Where the two disagree, the <b>Guardrails</b> tab lists the drift. Database detail: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
   <nav class="tabs" role="tablist">
     <button data-t="overview" class="on" role="tab">Overview</button>
     <button data-t="guard" role="tab">Guardrails</button>
@@ -197,7 +197,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <!-- ===================== OVERVIEW ===================== -->
 <section id="tab-overview" class="on">
   <div class="cards">
-    <div class="card"><div class="n">3 + 1</div><div class="l">services on 127.0.0.1 (dashboard, server, ai) plus the jobpilot MCP server</div></div>
+    <div class="card"><div class="n">4 + 1</div><div class="l">processes on this machine (dashboard, server, ai, Taskiq worker) plus the jobpilot MCP server</div></div>
     <div class="card"><div class="n">16 · 102</div><div class="l">server modules and the routes they mount at /api/{name}</div></div>
     <div class="card"><div class="n">21</div><div class="l">collections in one local MongoDB, owned by the server</div></div>
     <div class="card"><div class="n">2</div><div class="l">model calls per posting (brief and compare), or 1 when a gate stops it</div></div>
@@ -205,8 +205,8 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   </div>
   <div class="panel">
     <h2>System at a glance</h2>
-    <p>Under each icon: what it is, what it does, and what it is built with. Solid line: in use. Dashed: read-only, reaching the internet, or (Redis) set up but not used yet. Only the server touches the database, and ai is the only service that calls the internet. Every connector and part is in the <b>Architecture diagram</b> tab.</p>
-    <div class="sbox" id="glance" role="img" aria-label="System at a glance. The dashboard and the Chrome extension call server :8000 and ai :8001. ai calls server with your JWT, generates on Ollama, sends text to Voyage for embeddings and scrapes Workday sites. Only server uses MongoDB and pdflatex. The jobpilot MCP server reads from server for Claude Code. A Redis and Taskiq queue is set up in ai but no task uses it yet."></div>
+    <p>Under each icon: what it is, what it does, and what it is built with. Solid line: in use. Dashed: read-only or reaching the internet. ai is two processes: the API on :8001 and a Taskiq worker that does the runs. Only the server touches the database, and only ai calls the internet. Every connector and part is in the <b>Architecture diagram</b> tab.</p>
+    <div class="sbox" id="glance" role="img" aria-label="System at a glance. The dashboard and the Chrome extension call server :8000 and ai :8001. ai calls server with your JWT, generates on Ollama, sends text to Voyage for embeddings and scrapes Workday sites. Only server uses MongoDB and pdflatex. The jobpilot MCP server reads from server for Claude Code. ai queues every run in Redis, and its Taskiq worker does the work."></div>
     <h3 class="seqh">Tech stack</h3>
     <dl class="stack">
       <dt>Dashboard</dt><dd><span class="chip"><span class="ico" data-i="nextjs"></span>Next.js</span><span class="chip"><span class="ico" data-i="react"></span>React</span><span class="chip"><span class="ico" data-i="redux"></span>Redux Toolkit</span><span class="chip">axios</span><span class="chip">Formik + Yup</span><span class="chip">Tailwind CSS</span><span class="chip">shadcn/ui</span><span class="chip">SCSS</span></dd>
@@ -226,7 +226,8 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Dashboard</div><div class="d">Every screen you work in: search, pipeline, keywords, preview, applications</div><div class="s">app/web · Next.js App Router · Redux · :3000</div><div class="u">Holds: <b>your JWT in sessionStorage, this tab only</b></div></div>
       <div class="fc k-web"><div class="t"><span class="ico" data-i="chrome"></span>Chrome extension</div><div class="d">Captures a job page; fills and highlights application forms; never submits</div><div class="s">app/extension · Manifest V3 · TypeScript</div><div class="u">Holds: <b>the token in the service worker only; content scripts make no network calls</b></div></div>
       <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server :8000</div><div class="d">REST API, no model. Owns every collection, checks every rule</div><div class="s">server · FastAPI · Beanie · 16 modules</div><div class="u">Auth: <b>JWT (HS256) + Argon2 + read-only personal tokens</b></div></div>
-      <div class="fc k-api"><div class="t"><span class="ico" data-i="python"></span>ai :8001</div><div class="d">Runs (discovery, process, analysis, scoring) and requests (tailoring, interview, capture, answers); every model call</div><div class="s">ai · agents/ · rag/ · sources/</div><div class="u">Holds: <b>no database, no credentials; acts with your forwarded JWT</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="python"></span>ai :8001</div><div class="d">Starts the runs and streams their progress; answers requests itself (tailoring, interview, capture, answers)</div><div class="s">ai · agents/ · rag/ · sources/</div><div class="u">Holds: <b>no database, no credentials; acts with your forwarded JWT</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="redis"></span>Taskiq worker</div><div class="d">Does the work of every run: discovery, process, analysis, scoring. A reload of ai leaves a run going</div><div class="s">ai/worker.py · Redis · --workers 1</div><div class="u">Restart it by hand: <b>it does not reload after a change to agent code</b></div></div>
       <div class="fc k-data"><div class="t"><span class="ico" data-i="mcp"></span>jobpilot MCP server</div><div class="d">Lets Claude Code read your jobs, matches and resumes</div><div class="s">ai/mcp_servers/jobpilot_api · FastMCP · stdio</div><div class="u">Acts with: <b>a jp_pat_ token, 11 read-only tools</b></div></div>
     </div>
   </div>
@@ -265,12 +266,12 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   <div class="panel">
     <h2>Drift from CLAUDE.md</h2>
     <p>Where the docs and the implementation disagree. Either the code or the docs should move.</p>
-    <div class="tw"><table><thead><tr><th>CLAUDE.md / rules say</th><th>The code does</th></tr></thead><tbody><tr><td>Two databases: local MongoDB for structure, Atlas for vectors, owned by ai</td><td>One local MongoDB, owned by server; ai has none. No Atlas at all since 2026-11-18</td></tr><tr><td>Atlas holds vectors and ids only; chunk text stays local</td><td>No Atlas. resume_chunks keeps text and vector together, locally. Job descriptions are not embedded</td></tr><tr><td>Voyage embeds and reranks; resume and JD text leave the machine for it</td><td>Voyage embeds, but nothing is reranked and job descriptions are not embedded: only profile chunks, requirement labels, screening questions and resume bullets are sent</td></tr><tr><td>server → ai over Redis · Celery workers</td><td>Taskiq, not Celery. The Redis broker and scheduler are set up in <code>ai/config/broker.py</code>, but no task uses them yet: runs still start over HTTP as asyncio tasks, one in-memory slot per kind</td></tr><tr><td>LangGraph supervisor with two interrupts</td><td>Not built, and now optional (Roadmap D8). The gate is server state; the extension handles the submit pause</td></tr><tr><td>jobpilot_api is an MCP server (stdio) the agents use</td><td>It is now a real FastMCP stdio server — for Claude Code, with 11 read-only tools and a personal access token. The agents still call client.py over plain httpx</td></tr><tr><td>No auth, no user table</td><td>accounts + JWT + read-only personal access tokens; per-user data keyed by userId; jobs and descriptions are shared</td></tr><tr><td>Six server modules</td><td>Sixteen mounted: account, career_source, job_description, llm_usage, preference, resume_chunk, skill_inventory, status, progress, template and error_log added, and event gone. step is a shared helper with no routes</td></tr><tr><td>Two-stage retrieval with Voyage rerank</td><td>nearest_spans only, no rerank; retrieve() and the reranker were deleted</td></tr><tr><td>Jinja2 over LaTeX with \VAR{} / \BLOCK{}</td><td>{{TOKEN}} and loop-block replacement in the template module; no jinja2 dependency</td></tr><tr><td>Extension never sets file inputs (FR-5.5)</td><td>Attaches the base resume PDF with DataTransfer, and falls back to manual attach</td></tr><tr><td>No PDF in v1 (FR-4.4)</td><td>pdflatex on demand: base and tailored downloads, the layout check, the extension&#x27;s attach, MCP resume_pdf</td></tr><tr><td>.claude/rules/server-api.md: no tests in server/</td><td>38 test files in server/tests and 38 in ai/tests; CI runs both on pull requests</td></tr></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>CLAUDE.md / rules say</th><th>The code does</th></tr></thead><tbody><tr><td>Two databases: local MongoDB for structure, Atlas for vectors, owned by ai</td><td>One local MongoDB, owned by server; ai has none. No Atlas at all since 2026-11-18</td></tr><tr><td>Atlas holds vectors and ids only; chunk text stays local</td><td>No Atlas. resume_chunks keeps text and vector together, locally. Job descriptions are not embedded</td></tr><tr><td>Voyage embeds and reranks; resume and JD text leave the machine for it</td><td>Voyage embeds, but nothing is reranked and job descriptions are not embedded: only profile chunks, requirement labels, screening questions and resume bullets are sent</td></tr><tr><td>server enqueues runs to Redis; ai’s Taskiq workers consume them</td><td>Taskiq on Redis does the runs, but server never touches the queue: the dashboard calls ai over HTTP, ai queues the run, and <code>ai/worker.py</code> does it. A scheduler is defined in <code>ai/config/broker.py</code>, but nothing is scheduled yet (the daily run is P3-07)</td></tr><tr><td>LangGraph supervisor with two interrupts</td><td>Not built, and now optional (Roadmap D8). The gate is server state; the extension handles the submit pause</td></tr><tr><td>jobpilot_api is an MCP server (stdio) the agents use</td><td>It is now a real FastMCP stdio server — for Claude Code, with 11 read-only tools and a personal access token. The agents still call client.py over plain httpx</td></tr><tr><td>No auth, no user table</td><td>accounts + JWT + read-only personal access tokens; per-user data keyed by userId; jobs and descriptions are shared</td></tr><tr><td>Six server modules</td><td>Sixteen mounted: account, career_source, job_description, llm_usage, preference, resume_chunk, skill_inventory, status, progress, template and error_log added, and event gone. step is a shared helper with no routes</td></tr><tr><td>Two-stage retrieval with Voyage rerank</td><td>nearest_spans only, no rerank; retrieve() and the reranker were deleted</td></tr><tr><td>Jinja2 over LaTeX with \VAR{} / \BLOCK{}</td><td>{{TOKEN}} and loop-block replacement in the template module; no jinja2 dependency</td></tr><tr><td>Extension never sets file inputs (FR-5.5)</td><td>Attaches the base resume PDF with DataTransfer, and falls back to manual attach</td></tr><tr><td>No PDF in v1 (FR-4.4)</td><td>pdflatex on demand: base and tailored downloads, the layout check, the extension&#x27;s attach, MCP resume_pdf</td></tr><tr><td>.claude/rules/server-api.md: no tests in server/</td><td>38 test files in server/tests and 38 in ai/tests; CI runs both on pull requests</td></tr></tbody></table></div>
   </div>
   <div class="panel">
     <h2>Findings worth a look</h2>
     <p>Turned up while mapping the code, checked on 2 Dec 2026; the rows below that changed were updated on 23 Dec. Fixed items stay listed so the history is visible.</p>
-    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. migrate_per_user_indexes.py drops the old indexes; test_multi_account.py covers it.</td><td><code>match/models.py:97 · resume/models.py:20</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:177-311 · application/service.py:175-645 · match/service.py:117</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:301-336</code></td></tr><tr><td>Fixed</td><td>A test now sends applied without confirmedByUser to prove the 409.</td><td><code>server/tests/test_no_auto_submit.py:21</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:125 · ai/agents/tailoring.py:170</code></td></tr><tr><td>Fixed</td><td>Answers you type in the extension's panel are now saved to the answer bank (POST /application/saveAnswers), and /answers/suggest offers a stored one for a question the word match missed. The unused follow-up fields are gone.</td><td><code>application/service.py:463 · ai/agents/answers.py</code></td></tr><tr><td>Dead code</td><td>job_descriptions.embedding, PUT /job-description/embedding and client.store_description_embedding have no caller since JDs stopped being embedded.</td><td><code>job_description/router.py:58 · jobpilot_api/client.py:156</code></td></tr><tr><td>Stale text</td><td>routes/index.js says the docs specify no accounts; CLAUDE.md and .claude/rules still describe Atlas, a Voyage reranker and Redis.</td><td><code>app/web/src/routes/index.js:15</code></td></tr></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. migrate_per_user_indexes.py drops the old indexes; test_multi_account.py covers it.</td><td><code>match/models.py:105 · resume/models.py:57</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:187-506 · application/service.py:182-684 · match/service.py:131</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:322-356</code></td></tr><tr><td>Fixed</td><td>A test now sends applied without confirmedByUser to prove the 409.</td><td><code>server/tests/test_no_auto_submit.py:21</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:135 · ai/agents/tailoring.py:172</code></td></tr><tr><td>Fixed</td><td>Answers you type in the extension's panel are now saved to the answer bank (POST /application/saveAnswers), and /answers/suggest offers a stored one for a question the word match missed. The unused follow-up fields are gone.</td><td><code>application/service.py:463 · ai/agents/answers.py</code></td></tr><tr><td>Dead code</td><td>job_descriptions.embedding, PUT /job-description/embedding and client.store_description_embedding have no caller since JDs stopped being embedded.</td><td><code>job_description/router.py:57 · jobpilot_api/client.py:163</code></td></tr><tr><td>Token</td><td>Each queued run carries your login token as plain text in the Redis stream, and a finished task’s message is acknowledged but not removed (no maxlen is set). The token stops working after 60 minutes, and Redis is local.</td><td><code>ai/api/*/service.py (process.kiq) · ai/config/broker.py:27</code></td></tr><tr><td>Stale text</td><td>routes/index.js says the docs specify no accounts; CLAUDE.md and .claude/rules still describe Atlas, a Voyage reranker and server queueing the runs.</td><td><code>app/web/src/routes/index.js:14</code></td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -280,8 +281,9 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2>JobPilot architecture</h2>
     <p>The whole system on one canvas, drawn the way diagrams.net draws it. Each module and agent is described in the <b>Internals</b> tab.</p>
     <div class="mtools" id="archtools"><button data-z="-" type="button" title="Zoom out">−</button><output>100%</output><button data-z="+" type="button" title="Zoom in">+</button><button data-z="fit" type="button" title="Fit to width">fit</button><button data-z="1" type="button" title="Actual size">1:1</button><button id="archfs" type="button" title="Show the diagram full screen (Esc to close)">Full screen</button><button id="archdl" type="button">Download SVG</button><span class="hint">⌘/Ctrl + scroll to zoom · drag to pan</span></div>
-    <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and scrapes Workday. Redis and Taskiq are set up as the task queue, with no tasks yet. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
+    <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and its worker scrapes Workday. ai queues every run in Redis; the Taskiq worker takes it, scrapes Workday for discovery, and writes progress back to Redis. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
     <p class="cap">Swimlanes are where each piece runs. The server owns the only database, a local MongoDB; the ai tier and the MCP server hold no connection string. ai acts with your forwarded JWT, and the <code>jobpilot</code> MCP server lets Claude Code read your jobs, matches and resumes with a read-only personal access token.</p>
+    <p class="cap">Discovery, process, analysis and scoring run in the Taskiq worker. ai queues the run in Redis and streams its progress back to the page, so a reload of ai leaves a run going. The worker runs the same agents as ai, so it also calls the server, Ollama and Voyage; only its own scrape line is drawn.</p>
     <p class="cap">Two things reach the internet from the ai tier. Discovery reads public Workday career sites. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
   </div>
 </section>
@@ -346,7 +348,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2><span class="ico" data-i="python"></span>AI tier internals</h2>
     <p>api → agents and sources → llm, rag and the client → outside the process. Nothing here opens a database: every agent, source and rag call reaches the server through <code>jobpilot_api/client</code>, with your forwarded token. Point at a card to light up its chain.</p>
     <div class="fmap" id="aimap" aria-label="AI tier map: api routes, agents and sources, llm and rag and the client, and the services outside the ai process"></div>
-    <p class="why">The run modules hold one in-memory slot per kind and stream progress as SSE; tailoring, interview, capture and answers are plain requests. Every model reply is validated against a strict JSON schema, then checked against its source text by agents/evidence or the gates before it counts. Agents never call each other’s routes. Generation goes to Ollama; embeddings go to Voyage, the only hosted API this tier calls. The MCP server is a separate process for Claude Code, and the runs do not go through it.</p>
+    <p class="why">A run goes route → Redis → worker → agent: one per kind at a time, its progress read back from Redis and streamed as SSE. The links from the run routes skip that hop. Tailoring, interview, capture and answers are plain requests, done inside the API. Every model reply is validated against a strict JSON schema, then checked against its source text by agents/evidence or the gates before it counts. Agents never call each other’s routes. Generation goes to Ollama; embeddings go to Voyage, the only hosted API this tier calls. The MCP server is a separate process for Claude Code, and the runs do not go through it.</p>
   </div>
 </section>
 
@@ -367,6 +369,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-data"><div class="t">Deduplication</div><div class="d"><code>jobs</code> by <code>dedupHash</code>, <code>job_descriptions</code> by <code>contentHash</code>, so a posting is stored and read once</div></div>
       <div class="fc k-data"><div class="t">Copies</div><div class="d">Some facts are stored twice; each copy has one owner. The table is in <a href="10-Data-Model-ER.html">the data model</a> (Overview tab)</div></div>
       <div class="fc k-data"><div class="t">Files</div><div class="d">Tailored <code>.tex</code> on disk (the text is also in <code>resumes.tex</code>). PDFs are compiled on request and never stored</div></div>
+      <div class="fc k-data"><div class="t">Run state</div><div class="d">Runs live in Redis, not MongoDB, and are gone 24 hours after they finish. What a run produced (jobs, briefs, matches, token usage) is saved in MongoDB by the server</div></div>
       <div class="fc k-data"><div class="t">Secrets</div><div class="d">Passwords hashed with Argon2. Personal tokens shown once and stored only as SHA-256, at most five live per account</div></div>
     </div>
   </div>
@@ -392,14 +395,15 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-api"><div class="t">skill_inventory</div><div class="d">Stored here, built by the ai tier, keyed by profileHash</div><div class="s">skill_inventories</div></div>
       <div class="fc k-api"><div class="t">llm_usage</div><div class="d">Tokens and time per model call; the summary behind the cost budgets</div><div class="s">llm_usage</div></div>
       <div class="fc k-api"><div class="t">status</div><div class="d">One call for every badge; reads six modules</div><div class="s">no collection · GET /api/status</div></div>
-      <div class="fc k-api"><div class="t">progress</div><div class="d">Steps running now or just finished, read from the documents that own them; polled by the sidebar</div><div class="s">no collection · GET /api/progress/active</div></div>
+      <div class="fc k-api"><div class="t">progress</div><div class="d">Steps running now or just finished, read from the documents that own them; pushed to the sidebar over SSE</div><div class="s">no collection · GET /api/progress/streamActive</div></div>
       <div class="fc k-api"><div class="t">error_log</div><div class="d">Errors from server, ai and web in one file</div><div class="s">no collection · logs/errors.jsonl</div></div>
     </div>
   </div>
   <div class="panel">
     <h2><span class="ico" data-i="python"></span>AI tier</h2>
-    <p>api → agents → llm / rag / client. Nothing here touches a database. Each run kind holds one in-memory slot and streams progress as SSE; start returns 202, your own running run 200, another account's 409.</p>
+    <p>api → agents → llm / rag / client. Nothing here touches a database. Two processes: the API on :8001 and the Taskiq worker. One run per kind at a time: start returns 202, your own running run 200, another account's 409.</p>
     <div class="cardgrid">
+      <div class="fc k-web"><div class="t"><span class="ico" data-i="redis"></span>api/runs · worker.py</div><div class="d">Run state, results, events and heartbeat in Redis. No heartbeat for 30 s: the run is marked failed, and the message says how to start the worker</div><div class="s">config/broker.py · redelivery after 6 h · finished runs kept 24 h</div></div>
       <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday sources, Semaphore(4), shared budget, expiry sweep after every run</div><div class="s">POST /runs/discovery/start · …/events</div></div>
       <div class="fc k-web"><div class="t">api/enrichment · analysis</div><div class="d">Process: brief and details, two at a time in pages of 10, no match. Analyze: ≤50 jobs, two at a time, then the match</div><div class="s">/runs/enrichment · /runs/analysis</div></div>
       <div class="fc k-web"><div class="t">api/scoring</div><div class="d">≤50 jobs inside your Search targets; a failure is recorded, the run goes on</div><div class="s">POST /runs/scoring/start</div></div>
@@ -414,7 +418,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   <div class="panel">
     <h2>Dashboard and extension layers</h2>
     <div class="cardgrid">
-      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Screens</div><div class="d">Route files hold the screen: pipeline, search, unprocessed, shortlist, applications, insights, profile, resume, settings, job, keywords, preview</div><div class="s">app/web/src/app/</div></div>
+      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Screens</div><div class="d">Route files hold the screen: pipeline, search, unprocessed, process, shortlist, applications, insights, profile, resume, settings, job, keywords, preview</div><div class="s">app/web/src/app/</div></div>
       <div class="fc k-mob"><div class="t">services · lib</div><div class="d">One axios instance for server and one for ai; one service file per resource</div><div class="s">src/services · src/lib</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="redux"></span>State</div><div class="d">Redux Toolkit; JWT in sessionStorage; refresh shared by every call</div><div class="s">src/store · src/hooks</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="chrome"></span>Extension entrypoints</div><div class="d">popup, background worker (holds the token), content script in every frame</div><div class="s">popup/ · background.ts · content.ts</div></div>
@@ -425,7 +429,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2>Stack</h2>
     <div class="cardgrid">
       <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server</div><div class="d">Python · FastAPI · Pydantic · Beanie · PyMongo async</div><div class="s">JWT HS256 · Argon2 (pwdlib)</div></div>
-      <div class="fc k-web"><div class="t"><span class="ico" data-i="python"></span>ai</div><div class="d">Python · FastAPI · httpx · FastMCP · voyageai SDK · Taskiq + Redis (no tasks yet)</div><div class="s">Ollama: qwen3.5:9b · Voyage: voyage-4-lite</div></div>
+      <div class="fc k-web"><div class="t"><span class="ico" data-i="python"></span>ai</div><div class="d">Python · FastAPI · httpx · FastMCP · voyageai SDK · Taskiq + Redis</div><div class="s">Ollama: qwen3.5:9b · Voyage: voyage-4-lite</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="react"></span>app/web</div><div class="d">JavaScript · Next.js App Router · React · Redux Toolkit</div><div class="s">Tailwind · shadcn/ui · one globals.scss</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="typescript"></span>app/extension</div><div class="d">TypeScript strict · Manifest V3</div><div class="s">Workday · Greenhouse · Lever</div></div>
       <div class="fc k-db"><div class="t"><span class="ico" data-i="mongodb"></span>Data and tools</div><div class="d">Local MongoDB · pdflatex (BasicTeX)</div><div class="s">-no-shell-escape · nonstopmode · 30 s</div></div>
@@ -469,9 +473,9 @@ const FMAP = {
     { head: ['① What you use', [['nextjs', 'Dashboard'], ['chrome', 'Chrome extension']]], groups: [
       { title: 'Dashboard · :3000', icon: 'nextjs', kind: 'mob', cards: [
         ['d1', 'Sign in', 'Login · signup · token refresh', '/login · /signup'],
-        ['d3', 'Settings', 'Search targets · career sources · API tokens · Run discovery', '/settings'],
+        ['d3', 'Settings', 'Search targets, places by country and city · career sources · API tokens · Run discovery', '/settings'],
         ['d2', 'My details · Resume', 'Profile sections · pick a template → base resume', '/profile · /resume'],
-        ['d4', 'Unprocessed · Search', 'Process briefs · filter by tech stack and work mode', '/unprocessed · /search'],
+        ['d4', 'Unprocessed · Process jobs · Search', 'Process briefs · filter by tech stack, place and work mode', '/unprocessed · /process · /search'],
         ['d5', 'Pipeline · Job page', 'Analyze · score · board columns', '/ · /jobs/[id]'],
         ['d6', 'Keyword Selection ⚠', 'Starts with nothing ticked; risk flags never selectable', '/jobs/[id]/keywords'],
         ['d7', 'Resume Preview', 'Tailor · diff · cuts · download .tex or PDF', '/jobs/[id]/preview'],
@@ -493,7 +497,7 @@ const FMAP = {
         ['res', 'resume', 'storeResume gate · PDF · layout'],
         ['app', 'application', 'Board · fill · status · insights'],
         ['aist', 'resume_chunk · skill_inventory · llm_usage', 'Stores the ai tier writes over HTTP'],
-        ['airun', 'ai runs', 'Discovery · process · analysis · scoring'],
+        ['airun', 'ai runs', 'Discovery · process · analysis · scoring', 'queued by ai, done by the Taskiq worker'],
         ['aireq', 'ai requests', 'Tailoring · interview · capture · answer suggestions'],
       ] },
     ] },
@@ -508,6 +512,7 @@ const FMAP = {
         ['c_app', 'applications · answer_bank · applicant_profile', 'Your pipeline and form answers', '', 'mongodb', 'db'],
         ['c_ai', 'resume_chunks · skill_inventories · llm_usage', 'Built for the ai tier', '', 'mongodb', 'db'],
         ['pdf', 'pdflatex', 'PDF on demand, never stored', '30 s · -no-shell-escape', 'latex', 'svc'],
+        ['redis', 'Redis', 'Queue, state and progress of every run', 'finished runs kept 24 h', 'redis', 'svc'],
         ['ollama', 'Ollama', 'Every generation call', 'qwen3.5:9b · on this machine', 'ollama', 'svc'],
         ['voy', 'Voyage', 'Embeddings only; the text sent leaves this machine', 'voyage-4-lite · 1024 dims', 'web', 'svc'],
         ['wd', 'Workday career sites', 'Public CXS API', 'robots.txt · ≤2 per host', 'web', 'svc'],
@@ -522,7 +527,7 @@ const FMAP = {
     ['e1', 'acc', 'web'], ['e2', 'aireq', 'web'], ['e2', 'job', 'web'], ['e3', 'app', 'web'], ['e3', 'prof', 'web'], ['e4', 'app', 'web'],
     ['acc', 'c_acc', 'data'], ['prof', 'c_prof', 'data'], ['prof', 'c_tpl', 'data'], ['job', 'c_jobs', 'data'], ['match', 'c_match', 'data'],
     ['res', 'c_res', 'data'], ['res', 'c_tpl', 'data'], ['res', 'pdf', 'data'], ['app', 'c_app', 'data'], ['aist', 'c_ai', 'data'],
-    ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'], ['airun', 'voy', 'data'], ['aireq', 'voy', 'data'], ['e3', 'aireq', 'web'],
+    ['airun', 'redis', 'data'], ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'], ['airun', 'voy', 'data'], ['aireq', 'voy', 'data'], ['e3', 'aireq', 'web'],
   ],
 };
 const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -563,6 +568,7 @@ const DMAP = {
         ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday only today', 'mongodb', 'db'],
         ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', 'previews on disk', 'mongodb', 'db'],
         ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl · templates/previews', 'not in MongoDB', 'latex', 'svc'],
+        ['runs', 'Run state', 'Redis: each run’s fields, results, progress events and heartbeat', 'jobpilot:{kind}:{run id}:* · kept 24 h', 'redis', 'svc'],
       ] },
     ] },
   ],
@@ -576,10 +582,10 @@ const DMAP = {
 const AIMAP = {
   uses: ['Calls', 'Called by'], gap: 64,
   cols: [
-    { head: ['① ai/api: routes', [['python', 'one run slot per kind · SSE']]], groups: [
+    { head: ['① ai/api: routes', [['python', 'one run per kind · Redis · SSE']]], groups: [
       { title: 'Runs · progress over SSE', icon: 'python', kind: 'web', cards: [
         ['i-disc', 'discovery', 'Your enabled Workday sources; 202, your own run 200, another account’s 409', 'POST /runs/discovery/start · GET …/events'],
-        ['i-anl', 'analysis · enrichment', 'Analyze: ≤50 jobs, two at a time (Semaphore 2). Process: brief and details, two at a time, no match', '/runs/analysis/start · /runs/enrichment/start · /stop'],
+        ['i-anl', 'analysis · enrichment', 'Analyze: ≤50 jobs, two at a time. Process: brief and details, two at a time, no match', '/runs/analysis/start · /runs/enrichment/start · /stop'],
         ['i-score', 'scoring', '≤50 jobs inside your Search targets; a failure is recorded, the run goes on', 'POST /runs/scoring/start'],
       ] },
       { title: 'Requests · plain HTTP', icon: 'python', kind: 'web', cards: [
@@ -589,6 +595,7 @@ const AIMAP = {
         ['i-ans', 'answers', 'Called by the extension: stored answers for questions the word match missed', 'POST /answers/suggest'],
       ] },
       { title: 'Shared', icon: 'python', kind: 'web', cards: [
+        ['i-runs', 'api/runs · worker.py', 'Every run above is queued in Redis and done by the worker, which heartbeats every 10 s', 'taskiq worker worker:broker --workers 1'],
         ['i-usage', 'api/usage.py', 'Every model call’s tokens and time, posted at run end', 'POST /llm-usage'],
         ['i-deps', 'api/deps.caller', 'Checks the forwarded token once, then caches it 60 s', 'GET /account/getAccount'],
         ['i-set', 'settings', 'Model and scrape settings, from env values only', 'GET /settings'],
@@ -619,6 +626,7 @@ const AIMAP = {
     ] },
     { head: ['④ Outside the ai process', [['web', 'on this machine or the internet']]], spread: true, groups: [
       { kind: 'db', cards: [
+        ['i-red', 'Redis', 'Taskiq stream · run state, results, events', '127.0.0.1:6379', 'redis'],
         ['i-oll', 'Ollama', 'qwen3.5:9b · every generation call', '127.0.0.1:11434', 'ollama'],
         ['i-voy', 'Voyage', 'voyage-4-lite embeddings; the text sent leaves this machine', 'api.voyageai.com', 'web'],
         ['i-srv', 'server :8000', '/api/* with your JWT, or a read-only PAT', 'the only database', 'fastapi'],
@@ -628,7 +636,7 @@ const AIMAP = {
   ],
   links: [
     ['i-disc', 'i-src', 'web'], ['i-anl', 'i-aan', 'web'], ['i-score', 'i-rect', 'web'], ['i-tail', 'i-tl', 'web'], ['i-int', 'i-iv', 'web'],
-    ['i-cap', 'i-prs', 'web'], ['i-ans', 'i-aag', 'web'], ['i-aag', 'i-llm', 'mob'], ['i-aag', 'i-emb', 'mob'], ['i-aag', 'i-cli', 'mob'], ['i-usage', 'i-cli', 'web'], ['i-deps', 'i-cli', 'web'],
+    ['i-cap', 'i-prs', 'web'], ['i-ans', 'i-aag', 'web'], ['i-aag', 'i-llm', 'mob'], ['i-aag', 'i-emb', 'mob'], ['i-aag', 'i-cli', 'mob'], ['i-runs', 'i-red', 'web'], ['i-usage', 'i-cli', 'web'], ['i-deps', 'i-cli', 'web'],
     ['i-src', 'i-cli', 'mob'], ['i-src', 'i-wd', 'mob'], ['i-aan', 'i-cli', 'mob'],
     ['i-rect', 'i-llm', 'mob'], ['i-rect', 'i-idx', 'mob'], ['i-rect', 'i-ret', 'mob'], ['i-rect', 'i-cli', 'mob'],
     ['i-inv', 'i-llm', 'mob'], ['i-inv', 'i-cli', 'mob'], ['i-tl', 'i-llm', 'mob'], ['i-tl', 'i-emb', 'mob'], ['i-tl', 'i-cli', 'mob'],
@@ -695,7 +703,7 @@ const APPFLOW = {
   lanes: [
     ['you', 'You', 'dashboard :3000', 'nextjs'],
     ['server', 'server :8000', 'REST API · the only database', 'fastapi'],
-    ['ai', 'ai :8001', 'plain code + every model call', 'python'],
+    ['ai', 'ai :8001 + worker', 'plain code + every model call', 'python'],
     ['llm', 'Models', 'Ollama qwen3.5:9b · Voyage for EMBED', 'ollama'],
     ['ext', 'Chrome extension', 'Manifest V3', 'chrome'],
   ],
@@ -755,34 +763,36 @@ const FLOWS = {
   },
   discovery: {
     desc: 'Settings → Run discovery → Workday tenants → jobs and descriptions. No model call anywhere in discovery.',
-    lanes: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai', 'api/discovery · sources.run_all', 'python'],
+    lanes: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai', 'api/discovery · worker: sources.run_all', 'python'], ['queue', 'Redis', 'Taskiq broker · run state', 'redis'],
       ['server', 'server', 'job · job-description · career-source', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
     steps: [['d1', 'you', 1, 'Run discovery', 'POST /runs/discovery/start {limit?}'],
       ['d2', 'ai', 2, 'Start the run', '202 · yours already running → 200 · another account\'s → 409 · progress over SSE'],
       ['d3', 'server', 2, 'Read your targets', 'enabled career sources · preferences → filters'],
-      ['d4', 'wd', 3, 'Search each company', 'robots.txt checked every request · ≤5 pages × 20 · Semaphore(4)'],
-      ['d5', 'ai', 4, 'Keep the matches', 'word-bounded title match · country facet · already stored?'],
-      ['d6', 'server', 5, 'createJob + description', 'dedupHash · link description to job'],
-      ['d9', 'ai', 5, 'Stop', 'a 401 from the server aborts the whole run', '', 'gate'],
-      ['d7', 'ai', 6, 'Expiry sweep', "each stored posting's own URL checked; gone → expiredAt"],
-      ['d8', 'you', 7, 'Run done', 'SSE: company_done · run_done {new}']],
-    links: [['d1', 'd2'], ['d2', 'd3'], ['d3', 'd4'], ['d4', 'd5'], ['d5', 'd6'], ['d5', 'd9', 'gate'], ['d6', 'd7'], ['d7', 'd8']],
+      ['dq', 'queue', 3, 'Queue the run', 'the worker takes it; results and progress come back here', 'discovery.process'],
+      ['d4', 'wd', 4, 'Search each company', 'robots.txt checked every request · ≤5 pages × 20 · Semaphore(4)'],
+      ['d5', 'ai', 5, 'Keep the matches', 'word-bounded title match · country facet · already stored?'],
+      ['d6', 'server', 6, 'createJob + description', 'dedupHash · link description to job'],
+      ['d9', 'ai', 6, 'Stop', 'a 401 from the server aborts the whole run', '', 'gate'],
+      ['d7', 'ai', 7, 'Expiry sweep', "each stored posting's own URL checked; gone → expiredAt"],
+      ['d8', 'you', 8, 'Run done', 'SSE: company_done · run_done {new}']],
+    links: [['d1', 'd2'], ['d2', 'd3'], ['d3', 'dq'], ['dq', 'd4'], ['d4', 'd5'], ['d5', 'd6'], ['d5', 'd9', 'gate'], ['d6', 'd7'], ['d7', 'd8']],
     note: 'Workday is the only adapter so far (ADAPTERS = {workday}). robots.txt is fetched once per site per run and checked before every request; 404/410 means allow, any other error means disallow. dedupHash = sha256(lowercased career_page | company | refId). Skill keywords are searched too: ≤2 pages, kept only if the JD names a skill. After the last company an expiry sweep asks each stored posting’s own URL whether it is still up: GET /job/expiryCheck, then PATCH /job/updateJob with checkedAt, and expiredAt when it is gone.',
   },
   analysis: {
     desc: 'The two buttons that turn a stored job into a match: Analyze (one job, or up to 10 new ones) and Topbar Refresh (a scoring run).',
-    lanes: [['you', 'Dashboard', 'Pipeline · Job page · Topbar', 'nextjs'], ['ai', 'ai', 'api/analysis · api/scoring', 'python'],
+    lanes: [['you', 'Dashboard', 'Pipeline · Job page · Topbar', 'nextjs'], ['ai', 'ai', 'api/analysis · api/scoring · worker', 'python'], ['queue', 'Redis', 'Taskiq broker · run state', 'redis'],
       ['llm', 'Ollama', 'BRIEF · MATCH', 'ollama'], ['server', 'server', 'job · match · llm-usage', 'fastapi']],
     steps: [['n1', 'you', 1, 'Analyze', 'Pipeline: {newest: min(10, unscored)} · Job page: {jobIds: [id]} · Refresh: a scoring run, no body, also re-reads /status'],
-      ['n2', 'ai', 2, 'Start the run', '202 + the run · yours running → 200 · another account\'s → 409 · ≤50 jobs, two at a time (Semaphore 2)', 'SSE: run_started · job_started · step_started · step · job_done · run_done; replayed on reconnect'],
+      ['n2', 'ai', 2, 'Start the run', '202 + the run · yours running → 200 · another account\'s → 409 · ≤50 jobs, two at a time', 'SSE: run_started · job_started · step_started · step · job_done · run_done; replayed on reconnect'],
+      ['nq', 'queue', 2, 'Queue the run', 'the worker takes it · results, events and a 10 s heartbeat come back here', 'analysis.process · scoring.process'],
       ['n3', 'ai', 3, 'Already done?', 'match stored and techStack set → skip the job', '', 'gate'],
       ['n4', 'llm', 3, 'Brief', 'stored brief (v5) reused, else one BRIEF call', 'LLM'],
       ['n5', 'server', 4, 'Tech stack + details', 'no model call: tech-kind requirements → techStack, skipped when already stored · experience · salary · workMode · jobType · deadline, empty fields only', 'PATCH /job/updateJob'],
       ['n6', 'ai', 5, 'Match (rectify)', 'gates → compare → near misses → score'],
       ['n7', 'server', 6, 'writeMatch · llm_usage', 'review gate → pending · every call\'s tokens at run end'],
       ['n8', 'you', 7, 'Board updated', 'score · findings · tech stack']],
-    links: [['n1', 'n2'], ['n2', 'n3', 'gate'], ['n2', 'n4'], ['n4', 'n5'], ['n5', 'n6'], ['n6', 'n7'], ['n7', 'n8']],
-    note: 'Each step is wrapped: a failure is recorded on the job and the next step still runs. A job with no description text is reported, not analyzed. The details are copies of what the brief already checked against the text, so only the brief and the compare call a model. The Process buttons (Unprocessed, and Process all on Search) run the brief and details alone through /runs/enrichment, so Search can filter on the tech stack and Analyze later skips straight to the match. A scoring run takes GET /match/unscored?limit=50&relevant=true, only jobs inside your Search targets, one job at a time, skips ids it already tried, and records a failure and goes on. It stops at SCORING_MAX_JOBS (50) and reports how many remain; a 401 from the server ends any run early. Runs are asyncio tasks inside the ai process, one per kind at a time across all accounts.',
+    links: [['n1', 'n2'], ['n2', 'nq'], ['nq', 'n3', 'gate'], ['nq', 'n4'], ['n4', 'n5'], ['n5', 'n6'], ['n6', 'n7'], ['n7', 'n8']],
+    note: 'Each step is wrapped: a failure is recorded on the job and the next step still runs. A job with no description text is reported, not analyzed. The details are copies of what the brief already checked against the text, so only the brief and the compare call a model. The Process buttons (Unprocessed, and Process all on Search) run the brief and details alone through /runs/enrichment, so Search can filter on the tech stack and Analyze later skips straight to the match. A scoring run takes GET /match/unscored?limit=50&relevant=true, only jobs inside your Search targets, one job at a time, skips ids it already tried, and records a failure and goes on. It stops at SCORING_MAX_JOBS (50) and reports how many remain; a 401 from the server ends any run early. Runs happen in the Taskiq worker, one per kind at a time across all accounts, and a reload of ai leaves them going. With no worker, or one that died, the run is marked failed after 30 seconds without a heartbeat.',
   },
   rectify: {
     desc: 'How a match is built, and where each model answer gets checked before it counts.',
@@ -910,7 +920,7 @@ const FLOWS = {
   },
 };
 // Each lane has its own hue from the ER palette; cards and the links leaving them take the lane's hue.
-const LANEHUE = { you: 'blue', app: 'blue', popup: 'blue', ext: 'indigo', worker: 'indigo', src: 'lime', content: 'magenta', server: 'green', ai: 'purple', llm: 'orange', mongo: 'teal', wd: 'pink', voy: 'pink', ats: 'pink', disk: 'yellow' };
+const LANEHUE = { queue: 'yellow', you: 'blue', app: 'blue', popup: 'blue', ext: 'indigo', worker: 'indigo', src: 'lime', content: 'magenta', server: 'green', ai: 'purple', llm: 'orange', mongo: 'teal', wd: 'pink', voy: 'pink', ats: 'pink', disk: 'yellow' };
 const laneHue = id => LANEHUE[id] || 'gray';
 function renderFlow(el, F) {
   const n = Math.max(...F.steps.map(x => x[2])), base = F.stages ? 2 : 1;
@@ -1048,7 +1058,7 @@ function canvasKit(pid) {
   const tile = (cx, cy, hue, ic, name, sub, planned) => `<g${planned ? ' opacity=".55"' : ''}><rect x="${cx - 32}" y="${cy - 32}" width="64" height="64" rx="14" fill="${C.box}" stroke="${HC(hue)}" stroke-width="1.3"${planned ? ' stroke-dasharray="4 3"' : ''}/>`
     + pic(ic, cx - 20, cy - 20, 40, HC(hue)) + T(cx, cy + 50, name, { size: 13, weight: 600, anchor: 'middle' }) + T(cx, cy + 66, sub, { size: 11.5, fill: C.muted, anchor: 'middle' }) + '</g>';
   const line = (pts, o = {}) => { const col = o.guard ? guard : edge, m = mk(col);
-    return `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.4"${o.dash ? ' stroke-dasharray="6 4"' : ''} marker-end="url(#${m})"${o.both ? ` marker-start="url(#${m})"` : ''}/>`; };
+    return `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.4" marker-end="url(#${m})"${o.both ? ` marker-start="url(#${m})"` : ''}/>`; };
   const pill = (cx, cy, txt, g) => { const w = Math.round(txt.length * 6.2 + 16);
     return `<rect x="${cx - w / 2}" y="${cy - 10}" width="${w}" height="20" rx="10" fill="${C.box}" stroke="${g ? guard : C.line}"/>` + T(cx, cy + 4, txt, { size: 11.5, fill: g ? guard : C.ink, anchor: 'middle' }); };
   const grid = (w, h) => `<defs><pattern id="${pid}-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="${C.line}" stroke-width=".7"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#${pid}-grid)"/>`;
@@ -1061,7 +1071,7 @@ function archSVG(pid = 'arch') {
     lane(40, 60, 400, 820, 'blue', 'chrome', 'User’s browser'),
     lane(60, 370, 360, 350, 'blue', 'puzzle', 'Chrome extension · MV3'),
     lane(500, 60, 780, 820, 'gray', 'lock', 'This machine · 127.0.0.1'),
-    lane(520, 718, 560, 156, 'gray', null, 'Planned: in the docs, not in the code', true),
+    lane(850, 718, 414, 156, 'gray', null, 'Planned: in the docs, not in the code', true),
     lane(1340, 60, 260, 820, 'pink', 'globe', 'Internet'),
 
     line([[272, 160], [645, 160]]),
@@ -1080,8 +1090,9 @@ function archSVG(pid = 'arch') {
     line([[712, 506], [740, 506], [740, 455], [1196, 455], [1196, 485]]),
     line([[962, 350], [1010, 350], [1010, 425], [1164, 425], [1164, 485]]),
     line([[712, 545], [770, 545], [770, 625], [1310, 625], [1310, 520], [1435, 520]]),
-    line([[648, 545], [600, 545], [600, 690], [1435, 690]]),
-    line([[648, 534], [590, 534], [590, 706], [1180, 706], [1180, 765]], { dash: true }),
+    line([[590, 768], [590, 690], [1435, 690]]),
+    line([[648, 545], [600, 545], [600, 655], [760, 655], [760, 765]], { both: true }),
+    line([[625, 800], [725, 800]], { both: true }),
 
     tile(240, 170, 'blue', 'nextjs', 'Dashboard', 'Next.js · Redux · :3000'),
     tile(140, 440, 'blue', 'react', 'Popup', 'sign in · fill · capture'),
@@ -1096,10 +1107,11 @@ function archSVG(pid = 'arch') {
     tile(680, 520, 'purple', 'bot', 'ai', ':8001 · agents + runs'),
     tile(930, 520, 'gray', 'ollama', 'Ollama', 'qwen3.5:9b · all generation'),
     tile(1180, 520, 'gray', 'folder', 'Local files', 'tailored .tex · PDFs · errors.jsonl'),
-    tile(1180, 800, 'orange', 'redis', 'Redis + Taskiq', 'task broker + scheduler'),
-    tile(640, 800, 'gray', 'langgraph', 'LangGraph', 'pipeline + interrupts', true),
-    tile(800, 800, 'gray', 'chart', 'Ragas', 'RAG evaluation', true),
-    tile(960, 800, 'gray', 'pulse', 'Langfuse / Phoenix', 'tracing', true),
+    tile(590, 800, 'purple', 'bot', 'Taskiq worker', 'does the four kinds of run'),
+    tile(760, 800, 'orange', 'redis', 'Redis', 'queue · run state · events'),
+    tile(918, 800, 'gray', 'langgraph', 'LangGraph', 'pipeline + interrupts', true),
+    tile(1056, 800, 'gray', 'chart', 'Ragas', 'RAG evaluation', true),
+    tile(1194, 800, 'gray', 'pulse', 'Langfuse / Phoenix', 'tracing', true),
     tile(1470, 520, 'pink', 'vector', 'Voyage', 'embeddings only · voyage-4-lite'),
     tile(1470, 690, 'pink', 'case', 'Workday sites', 'public career APIs'),
 
@@ -1108,7 +1120,7 @@ function archSVG(pid = 'arch') {
     pill(1060, 115, 'Beanie · PyMongo async'), pill(805, 158, 'spawn'), pill(680, 400, 'HTTP · your JWT'),
     pill(1055, 330, 'stdio'), pill(840, 330, 'PAT · read-only'), pill(805, 530, 'generate'),
     pill(1080, 455, 'writes .tex'), pill(1087, 425, 'resume_pdf'), pill(1180, 604, 'PDFs → ~/Downloads/jobpilot'),
-    pill(800, 706, 'broker · no tasks yet'),
+    pill(682, 655, 'enqueue · progress'), pill(675, 800, 'tasks'),
     pill(1040, 625, 'embed · this text leaves the machine'), pill(1190, 690, 'scrape · discovery only'),
   ].join('');
   return wrap(ARCH.w, ARCH.h, body);
@@ -1142,26 +1154,26 @@ function drawGlance() {
     link('M1194,383 L918,383', true),
     link('M484,375 C380,375 300,309 174,309', true),
     link('M412,445 C340,445 300,459 174,459', true),
-    link('M505,487 C505,576 560,557 560,652', true),
+    link('M505,487 C505,576 560,557 560,652'),
     link('M545,487 C545,595 740,537 740,652'),
     link('M860,487 C860,586 930,566 930,652'),
     link('M910,487 C910,595 1190,537 1190,652'),
 
     node(600, 76, 'blue', 'chrome', 'Chrome extension', 'fills, never submits', 'Manifest V3 · TypeScript · React'),
     node(960, 76, 'blue', 'nextjs', 'Dashboard :3000', 'every screen you work in', 'Next.js · React · Redux · Tailwind'),
-    node(520, 383, 'purple', 'python', 'ai :8001', 'agents and runs · no database', 'Python · FastAPI · httpx'),
+    node(520, 383, 'purple', 'python', 'ai :8001 + worker', 'agents and runs · no database', 'Python · FastAPI · Taskiq'),
     node(880, 383, 'green', 'fastapi', 'server :8000', '16 modules · checks every rule', 'Python · FastAPI · Beanie · JWT'),
     node(1230, 383, 'indigo', 'mcp', 'jobpilot MCP server', 'for Claude Code · read-only', 'FastMCP · stdio'),
     node(136, 309, 'pink', 'web', 'Workday career sites', 'discovery only', 'public JSON API'),
     node(136, 459, 'pink', 'web', 'Voyage', 'embeddings only', 'voyage-4-lite · 1024 dims'),
-    node(560, 690, 'orange', 'redis', 'Redis', 'queue · no tasks yet', 'Taskiq · scheduler'),
+    node(560, 690, 'orange', 'redis', 'Redis', 'run queue · progress', 'Taskiq broker'),
     node(740, 690, 'orange', 'ollama', 'Ollama', 'all generation, local', 'qwen3.5:9b'),
     node(930, 690, 'teal', 'mongodb', 'MongoDB', '21 collections · local', 'Beanie · PyMongo async'),
     node(1190, 690, 'teal', 'latex', 'pdflatex', 'PDF on demand', 'LaTeX · BasicTeX'),
 
     on(530, 269, 'capture · answers'), on(690, 238, 'profile · fill · status'), on(850, 238, 'runs · SSE · tailoring'), on(975, 269, 'REST + JWT'),
     on(700, 383, 'HTTP · your JWT'), on(1056, 383, 'PAT · read-only'), on(318, 335, 'scrape'), on(300, 454, 'embed'),
-    on(522, 557, 'tasks'), on(642, 568, 'generate'), on(895, 576, 'Beanie'), on(1050, 568, 'spawn'),
+    on(522, 557, 'runs'), on(642, 568, 'generate'), on(895, 576, 'Beanie'), on(1050, 568, 'spawn'),
   ].join(''), ' style="display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 40px)"');
 }
 
@@ -1254,15 +1266,18 @@ const SEQ = {
       ['n', 'worker', 'worker', ['content scripts never see the token'], 'g'],
       ['e'],
     ] },
-  discovery: { parts: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai · api/discovery', 'run slot + EventLog', 'python'],
-      ['src', 'sources.run_all', 'workday adapter', 'python'], ['server', 'server', 'job · job-description', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
+  discovery: { parts: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai · api/discovery', 'start + SSE', 'python'],
+      ['src', 'Taskiq worker', 'sources.run_all', 'python'], ['server', 'server', 'job · job-description', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
     rows: [
       ['m', 'you', 'ai', 'POST /runs/discovery/start {limit?}'],
       ['m', 'ai', 'server', 'GET /career-source?enabled=true'],
       ['m', 'ai', 'server', 'GET /preference → Filters'],
+      ['m', 'ai', 'src', 'discovery.process, queued in Redis'],
       ['m', 'ai', 'you', "202 {run} · 409 if another account's run", 'r'],
       ['m', 'you', 'ai', 'GET /runs/discovery/events (fetch + SSE)'],
-      ['m', 'ai', 'src', 'run_all(sources, filters, limit)'],
+      ['m', 'src', 'server', 'POST /account/run-token (8 h)'],
+      ['s', 'src', 'run_all(sources, filters, limit)'],
+      ['n', 'ai', 'src', ['progress and heartbeat go through Redis', 'none for 30 s → the run is marked failed'], 'g'],
       ['f', 'per company · Semaphore(4) · shared Budget'],
       ['m', 'src', 'wd', 'robots.txt: once per site per run, checked every request'],
       ['m', 'src', 'wd', 'POST /wday/cxs/{tenant}/{site}/jobs'],
