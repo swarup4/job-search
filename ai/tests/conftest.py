@@ -5,9 +5,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fakeredis import FakeAsyncRedis
 
 from agents import steps
-from config import error_log
+from config import broker, error_log
 
 # Hypothesis resolves this lazily on its first write, so setting it here keeps .hypothesis/ out of the repo.
 os.environ.setdefault("HYPOTHESIS_STORAGE_DIRECTORY", str(Path.home() / ".cache" / "hypothesis"))
@@ -19,6 +20,14 @@ def log_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "errors.jsonl"
     monkeypatch.setattr(error_log, "ERROR_LOG_PATH", path)
     return path
+
+
+@pytest.fixture(autouse=True)
+def redis(monkeypatch: pytest.MonkeyPatch) -> FakeAsyncRedis:
+    """An empty in-process Redis per test, so no test reaches the real one."""
+    fake = FakeAsyncRedis(decode_responses=True)
+    monkeypatch.setattr(broker, "redis", fake)
+    return fake
 
 
 class StepRecorder:

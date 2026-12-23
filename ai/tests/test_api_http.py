@@ -25,6 +25,7 @@ from api.discovery import service as discovery_api
 from api.enrichment import service as enrichment_api
 from api.interview import service as interview_api
 from api.scoring import service as scoring_api
+from config import broker
 from config.llm import BudgetExceeded, GenerationError
 from main import create_app
 from mcp_servers.jobpilot_api.client import JobPilotApiError
@@ -117,6 +118,35 @@ class FakeClient:
         return {"total": len(self.unscored), "jobs": jobs}
 
 
+class InlineWorker:
+    """Enrichment's Taskiq worker, run in the test's event loop."""
+
+    def __init__(self) -> None:
+        self.task: asyncio.Task[None] | None = None
+
+    async def kiq(self, run_id: str, token: str) -> None:
+        self.task = asyncio.create_task(PROCESS(run_id, token))
+
+
+PROCESS = enrichment_api.process.original_func
+
+
+def task_of(name: str) -> asyncio.Task[None] | None:
+    if name == "enrichment":
+        return enrichment_api.process.task
+    return SERVICES[name]._slot.task
+
+
+async def logged(name: str) -> list[dict[str, Any]]:
+    """The run's events as emitted; enrichment's live in Redis, written by its worker."""
+    if name != "enrichment":
+        return SERVICES[name]._slot.log.events
+    found = await enrichment_api._current()
+    assert found is not None
+    key = enrichment_api._key(found[0].id, "events")
+    return [json.loads(event) for event in await broker.redis.lrange(key, 0, -1)]
+
+
 @pytest.fixture
 def gate() -> asyncio.Event:
     """Open by default; a test clears it to hold every run's work until it is set."""
@@ -132,7 +162,10 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
     monkeypatch.setattr(deps, "_verified", {})
     for service in SERVICES.values():
         monkeypatch.setattr(service, "client", client)
-        monkeypatch.setattr(service, "_slot", service._Slot())
+        if service is enrichment_api:
+            monkeypatch.setattr(service, "process", InlineWorker())
+        else:
+            monkeypatch.setattr(service, "_slot", service._Slot())
 
     async def run_all(
         sources: list[dict[str, Any]],
@@ -185,7 +218,7 @@ async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
 
 
 async def finish(name: str) -> None:
-    task = SERVICES[name]._slot.task
+    task = task_of(name)
     assert task is not None
     await task
 
@@ -345,18 +378,19 @@ async def test_a_page_following_a_live_run_hears_each_event_as_new(
 ) -> None:
     gate.clear()
     await start(api, name)
+    # Let the run reach its held work: enrichment lists and scoring announces a job first.
+    await asyncio.sleep(0.05)
+    before = len(await logged(name))
     following = asyncio.create_task(api.get(f"/api/runs/{name}/events", headers=AUTH))
     # Let the stream connect and replay what is already there before the work is let go.
     await asyncio.sleep(0.05)
-    # Enrichment lists and scoring announces a job before the held work begins.
-    before = len(SERVICES[name]._slot.log.events)
     gate.set()
     await finish(name)
 
     events = parse_stream((await following).text)
 
     # The log, not RUNS: held together, enrichment's two jobs interleave with its listing.
-    assert [kind for _, kind, _ in events] == [e["type"] for e in SERVICES[name]._slot.log.events]
+    assert [kind for _, kind, _ in events] == [e["type"] for e in await logged(name)]
     assert [data["replay"] for _, _, data in events] == [
         index < before for index in range(len(events))
     ]
@@ -511,7 +545,7 @@ async def test_a_malformed_start_body_is_refused_before_any_run(api: AsyncClient
     response = await api.post("/api/runs/enrichment/start", json={"jobIds": []}, headers=AUTH)
 
     assert response.status_code == 422
-    assert enrichment_api._slot.run is None
+    assert await enrichment_api._current() is None
 
 
 @pytest.mark.parametrize(

@@ -159,7 +159,8 @@ named outside that file and the AI tier's config.
 | Scraping | `httpx` with a robots.txt-checking fetcher; `markdownify` for JDs |
 | Resume | `{{TOKEN}}` substitution into uploaded `.tex` templates; **pdflatex** for PDF |
 | Extension | Chrome Manifest V3, TypeScript, esbuild, `turndown` |
-| Planned | LangGraph, MCP servers, Redis + Celery, Ragas, Langfuse/Phoenix |
+| Queue | [Taskiq](https://taskiq-python.github.io/) over local Redis (`ai/config/broker.py`): the Process run's worker |
+| Planned | LangGraph, MCP servers, Ragas, Langfuse/Phoenix |
 
 ---
 
@@ -169,6 +170,8 @@ named outside that file and the AI tier's config.
 
 - Python 3.12+ and [uv](https://docs.astral.sh/uv/)
 - Node.js 18+ and npm
+- [Redis](https://redis.io/docs/latest/operate/oss_and_stack/install/) on this machine, on its
+  default port (or set `REDIS_URL` in `ai/.env`) — the job processing queue
 - MongoDB — [Community Server](https://www.mongodb.com/try/download/community) on this machine
   is enough
 - [Ollama](https://ollama.com/download) with the chat model pulled:
@@ -202,11 +205,17 @@ One terminal each. `server` and `ai` restart themselves when a `.py` file change
 ```bash
 cd server && .venv/bin/python main.py      # http://127.0.0.1:8000/docs — start this first
 cd ai && .venv/bin/python main.py          # http://127.0.0.1:8001/docs
+cd ai && .venv/bin/taskiq worker config.broker:broker api.enrichment.service --workers 1
 cd app/web && npm run dev                  # http://localhost:3000
 ```
 
-A reload of `ai` ends any discovery, analysis or scoring run in progress; start it again after
-the restart.
+The third line is the worker that runs **Process** (job processing). It runs outside the `ai`
+API, so a reload of `ai` leaves a processing run going. The worker does not reload itself:
+restart it after changing agent code. With no worker running, a Process run fails after 30
+seconds with a message saying so.
+
+A reload of `ai` still ends any discovery, analysis or scoring run in progress; start it again
+after the restart.
 
 Then load the extension: `chrome://extensions` → **Developer mode** → **Load unpacked** →
 `app/extension/dist`, and sign in from its popup.

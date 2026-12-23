@@ -302,7 +302,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
 - ⬜ `P3-05` ⚪ Adapt the `linkedin-hiring-scraper` skill as a tool
 - ⬜ `P3-06` ⚪ Naukri and company career-page sources. *Career pages are [Phase 12](#13-phase-12--career-page-scraping)
   now; this task is Naukri only*
-- ⬜ `P3-07` 🟡 Scheduled daily run *(needs Redis + Celery, below)*
+- ⬜ `P3-07` 🟡 Scheduled daily run *(on `P3-27`, below)*
 - ✅ `P3-08` **`job_description` module**, renamed from `capture` on 2026-09-19. The
   `job_descriptions` collection holds the page as markdown (`jdText`), the HTML the job page
   renders (`htmlString`) and the `embedding` behind search, plus `url`, `pageTitle`, `region`,
@@ -486,7 +486,14 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   shown nowhere*
 
 **Infrastructure**
-- ⬜ `P3-27` ⚪ Redis + Celery for scheduling
+- ✅ `P3-27` Redis + Taskiq for scheduling. `ai/config/broker.py` holds a Redis stream broker
+  (`REDIS_URL`, default local) and a scheduler that reads each task's `schedule` label. Taskiq,
+  not Celery, because Celery 5.7 still runs only sync tasks and every agent here is `async def`.
+  A task is redelivered only after `CONFIG["queue"]["redeliver_after_minutes"]`, which must
+  outlast the longest run. No task is scheduled yet: the daily run is `P3-07`.
+  *2026-12-23: Process (`P3-18`) runs in the Taskiq worker, with its run, queue, stop flag and
+  progress in Redis, so reloading `ai` no longer ends it. A run whose worker stops
+  heartbeating for 30s is marked failed rather than left `running`*
 
 **Sequence that matters:** one source working end to end beats four half-built connectors. The
 Indeed connector plus content-hash dedup is the smallest thing that makes the three screens real.
@@ -1410,7 +1417,7 @@ only".
 
 #### Stage 10 — Running it
 🟡 **runs by hand.** Turning a set of adapters into something you use every day. The run itself is
-`P12-06`. The daily schedule is Phase 3's `P3-07` on `P3-27` (Redis + Celery), shared with every
+`P12-06`. The daily schedule is Phase 3's `P3-07` on `P3-27` (Redis + Taskiq), shared with every
 other source.
 
 **API**

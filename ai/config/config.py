@@ -47,6 +47,19 @@ CONFIG = {
         # chunks, so this is two requests, and none the model server has to refuse.
         "batch_size": 32,
     },
+    # The Redis task queue (config/broker.py).
+    "queue": {
+        # A task still unacknowledged this long is handed to a worker again. It must outlast
+        # the longest run, or a slow run starts a second copy of itself while still going.
+        "redeliver_after_minutes": 360,
+        # A worker in a run refreshes its heartbeat this often; a run whose heartbeat has
+        # been gone this long (or that no worker picked up) is marked failed, so the next
+        # click can start a new one.
+        "heartbeat_seconds": 10,
+        "dead_after_seconds": 30,
+        # A finished run's progress and results stay readable in Redis this long.
+        "keep_finished_hours": 24,
+    },
     "api": {
         # A comment line this often keeps an idle progress stream from being closed as
         # dead while a slow model call is in flight.

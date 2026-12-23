@@ -5,15 +5,18 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from fakeredis import FakeAsyncRedis
 from httpx import ASGITransport, AsyncClient
 
 from agents import analysis
 from agents.analysis import AnalysisOutcome, StepResult
 from api import deps
 from api.enrichment import service as enrichment_api
+from api.enrichment.models import EnrichmentRun
 from main import create_app
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 
@@ -43,6 +46,21 @@ class FakeClient:
         return {"total": len(self.unread), "jobs": jobs}
 
 
+class InlineWorker:
+    """The Taskiq worker, run in the test's event loop: `kiq` runs the real task."""
+
+    def __init__(self) -> None:
+        self.task: asyncio.Task[None] | None = None
+        self.calls = 0
+
+    async def kiq(self, run_id: str, token: str) -> None:
+        self.calls += 1
+        self.task = asyncio.create_task(PROCESS(run_id, token))
+
+
+PROCESS = enrichment_api.process.original_func
+
+
 def read(job_id: str) -> AnalysisOutcome:
     ok = StepResult(ok=True, note="")
     return AnalysisOutcome(jobId=job_id, steps={"techStack": ok, "details": ok})
@@ -54,7 +72,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     monkeypatch.setattr(deps, "client", client)
     monkeypatch.setattr(deps, "_verified", {})
     monkeypatch.setattr(enrichment_api, "client", client)
-    monkeypatch.setattr(enrichment_api, "_slot", enrichment_api._Slot())
+    monkeypatch.setattr(enrichment_api, "process", InlineWorker())
 
     async def enrich(
         job_id: str, on_event: Any = None, run_id: str | None = None
@@ -74,9 +92,15 @@ async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
 
 
 async def finish() -> None:
-    task = enrichment_api._slot.task
+    task = enrichment_api.process.task
     assert task is not None
     await task
+
+
+async def current() -> EnrichmentRun:
+    found = await enrichment_api._current()
+    assert found is not None
+    return found[0]
 
 
 async def test_a_run_needs_a_token(api: AsyncClient) -> None:
@@ -87,7 +111,7 @@ async def test_every_unread_job_is_read(api: AsyncClient, fake: FakeClient) -> N
     assert (await api.post("/enrichment/start", headers=AUTH)).status_code == 202
     await finish()
 
-    run = enrichment_api._slot.run
+    run = await current()
     assert (run.status, run.enriched, run.failed, run.remaining) == ("done", 3, 0, 0)
     assert [r.jobId for r in run.results] == ["j1", "j2", "j3"]
     assert run.total == 3
@@ -105,7 +129,7 @@ async def test_it_has_no_cap(
     await api.post("/enrichment/start", headers=AUTH)
     await finish()
 
-    assert enrichment_api._slot.run.enriched == 7
+    assert (await current()).enriched == 7
 
 
 async def test_a_failing_job_is_tried_once_and_the_rest_still_read(
@@ -123,7 +147,7 @@ async def test_a_failing_job_is_tried_once_and_the_rest_still_read(
     await api.post("/enrichment/start", headers=AUTH)
     await finish()
 
-    run = enrichment_api._slot.run
+    run = await current()
     assert (run.status, run.enriched, run.failed, run.remaining) == ("done", 2, 1, 1)
     assert run.total == 3
 
@@ -147,7 +171,7 @@ async def test_a_page_of_failures_does_not_end_the_run(
     await api.post("/enrichment/start", headers=AUTH)
     await finish()
 
-    run = enrichment_api._slot.run
+    run = await current()
     assert (run.status, run.enriched, run.failed, run.remaining) == ("done", 3, 2, 2)
 
 
@@ -166,7 +190,7 @@ async def test_an_exception_in_one_job_does_not_end_the_run(
     await api.post("/enrichment/start", headers=AUTH)
     await finish()
 
-    run = enrichment_api._slot.run
+    run = await current()
     assert (run.status, run.enriched, run.failed) == ("done", 2, 1)
     assert "nonsense" in (run.results[0].error or "")
 
@@ -194,7 +218,7 @@ async def test_stop_ends_the_run_after_the_jobs_in_hand(
 
     assert stopped.status_code == 200
     assert in_hand == ["j1", "j2"]
-    run = enrichment_api._slot.run
+    run = await current()
     assert (run.status, run.enriched, run.remaining) == ("stopped", 2, 1)
 
 
@@ -235,7 +259,7 @@ async def test_a_dead_token_ends_the_run(api: AsyncClient, monkeypatch: pytest.M
     await api.post("/enrichment/start", headers=AUTH)
     await finish()
 
-    run = enrichment_api._slot.run
+    run = await current()
     assert run.status == "failed" and "expired" in (run.error or "")
 
 
@@ -261,7 +285,7 @@ async def test_chosen_jobs_are_the_only_ones_read(api: AsyncClient, fake: FakeCl
     assert started.status_code == 202 and started.json()["mode"] == "chosen"
     await finish()
 
-    run = enrichment_api._slot.run
+    run = await current()
     assert [r.jobId for r in run.results] == ["j3", "j1"]
     assert (run.status, run.total, run.remaining) == ("done", 2, 1)
     assert fake.unread == ["j2"]
@@ -287,7 +311,7 @@ async def test_a_click_during_a_run_queues_the_job_in_it(
 
     # The same run, and the job already in hand is not queued twice.
     assert again.status_code == 200 and again.json()["id"] == first["id"]
-    run = enrichment_api._slot.run
+    run = await current()
     assert [r.jobId for r in run.results] == ["j1", "j3"]
     assert run.total == 2
 
@@ -310,7 +334,7 @@ async def test_queued_jobs_go_ahead_of_the_listing(
     release.set()
     await finish()
 
-    assert [r.jobId for r in enrichment_api._slot.run.results] == ["j1", "j3", "j2"]
+    assert [r.jobId for r in (await current()).results] == ["j1", "j3", "j2"]
 
 
 async def test_process_all_during_a_chosen_run_widens_it(
@@ -332,7 +356,7 @@ async def test_process_all_during_a_chosen_run_widens_it(
     await finish()
 
     assert widened.json()["mode"] == "all"
-    run = enrichment_api._slot.run
+    run = await current()
     assert sorted(r.jobId for r in run.results) == ["j1", "j2", "j3"]
     assert fake.unread == []
 
@@ -341,3 +365,74 @@ async def test_too_many_chosen_jobs_are_refused(api: AsyncClient) -> None:
     ids = [f"j{n}" for n in range(51)]
     response = await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ids})
     assert response.status_code == 422
+
+
+# --- the worker: a separate process, shared through Redis ---------------------------
+
+
+async def started_long_ago(redis: FakeAsyncRedis, run_id: str) -> None:
+    """Past the heartbeat deadline, without waiting for it."""
+    long_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    await redis.hset(enrichment_api._key(run_id, "run"), "startedAt", json.dumps(long_ago))
+
+
+async def test_a_run_no_worker_heartbeats_for_is_failed_and_the_next_start_runs(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch, redis: FakeAsyncRedis
+) -> None:
+    """With no worker running, a run would say "running" forever and refuse every click."""
+
+    async def no_worker(run_id: str, token: str) -> None:
+        return None
+
+    monkeypatch.setattr(enrichment_api.process, "kiq", no_worker)
+    first = (await api.post("/enrichment/start", headers=AUTH)).json()
+    await started_long_ago(redis, first["id"])
+
+    dead = await current()
+    assert (dead.id, dead.status) == (first["id"], "failed")
+    assert "worker" in (dead.error or "")
+    body = (await api.get("/enrichment/events", headers=AUTH)).text
+    assert '"type": "run_done"' in body and '"status": "failed"' in body
+
+    monkeypatch.setattr(enrichment_api, "process", InlineWorker())
+    second = await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    assert second.status_code == 202 and second.json()["id"] != first["id"]
+    assert (await current()).status == "done"
+
+
+async def test_a_heartbeating_worker_keeps_its_run(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch, redis: FakeAsyncRedis
+) -> None:
+    release = asyncio.Event()
+
+    async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
+        await release.wait()
+        fake.unread.remove(job_id)
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", slow)
+    first = (await api.post("/enrichment/start", headers=AUTH)).json()
+    await asyncio.sleep(0.01)
+    await started_long_ago(redis, first["id"])
+    again = await api.post("/enrichment/start", headers=AUTH)
+    release.set()
+    await finish()
+
+    assert again.status_code == 200 and again.json()["id"] == first["id"]
+    assert (await current()).status == "done"
+
+
+async def test_a_task_for_a_replaced_run_does_nothing(api: AsyncClient, fake: FakeClient) -> None:
+    """A late or redelivered task must not run beside the current run."""
+    first = (await api.post("/enrichment/start", headers=AUTH)).json()
+    await finish()
+    fake.unread = ["j1"]
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+
+    await PROCESS(first["id"], "good")
+
+    assert fake.unread == []
+    assert len((await current()).results) == 1
