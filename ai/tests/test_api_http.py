@@ -406,6 +406,48 @@ async def test_another_account_cannot_follow_your_run(api: AsyncClient, name: st
     assert (await api.get(f"/api/runs/{name}/events", headers=OTHER)).status_code == 204
 
 
+async def test_a_quiet_stream_leaves_redis_alone(
+    api: AsyncClient, gate: asyncio.Event, redis: FakeAsyncRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reads: list[str] = []
+    lrange = redis.lrange
+
+    async def counted(key: str, *span: int) -> list[str]:
+        reads.append(key)
+        return await lrange(key, *span)
+
+    gate.clear()
+    await start(api, "scoring")
+    following = asyncio.create_task(api.get("/api/runs/scoring/events", headers=AUTH))
+    await asyncio.sleep(0.05)
+    monkeypatch.setattr(redis, "lrange", counted)
+    await asyncio.sleep(0.7)
+    quiet = len(reads)
+    gate.set()
+    await finish("scoring")
+
+    assert quiet == 0
+    assert [kind for _, kind, _ in parse_stream((await following).text)] == RUNS["scoring"][1]
+
+
+async def test_a_stream_ends_when_a_newer_run_replaces_its_own(
+    api: AsyncClient, gate: asyncio.Event, redis: FakeAsyncRedis
+) -> None:
+    gate.clear()
+    await start(api, "scoring")
+    following = asyncio.create_task(api.get("/api/runs/scoring/events", headers=AUTH))
+    await asyncio.sleep(0.05)
+    current = await scoring_api.store.current()
+    assert current is not None
+    await scoring_api.store.begin(current[0].model_copy(update={"id": "newer"}), "u1")
+
+    body = (await asyncio.wait_for(following, 2)).text
+    gate.set()
+    await finish("scoring")
+
+    assert "run_done" not in body
+
+
 async def test_an_idle_stream_is_kept_alive(
     api: AsyncClient, gate: asyncio.Event, monkeypatch: pytest.MonkeyPatch
 ) -> None:

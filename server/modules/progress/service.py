@@ -1,18 +1,24 @@
+import asyncio
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from beanie import PydanticObjectId
+from pydantic import TypeAdapter
 
 from config.config import CONFIG
 from modules.application import Application
 from modules.job import Job
 from modules.match import Match
 from modules.progress.models import ActiveStep
-from modules.step import Step, StepState, as_reported
+from modules.step import STALE_AFTER, Step, StepState, as_reported, watch_steps
 
 StepName = Literal["process", "match", "tailor", "interviewPrep"]
 
 RECENT = timedelta(seconds=CONFIG["progress"]["recent_seconds"])
+KEEPALIVE_SECONDS = CONFIG["progress"]["keepalive_seconds"]
+
+_ACTIVE = TypeAdapter(list[ActiveStep])
 
 
 def _live(path: str, since: datetime) -> dict[str, Any]:
@@ -76,3 +82,36 @@ async def active_steps(user_id: PydanticObjectId) -> list[ActiveStep]:
         )
     epoch = datetime.min.replace(tzinfo=UTC)
     return sorted(active, key=lambda item: item.startedAt or epoch)
+
+
+async def stream_active(user_id: PydanticObjectId) -> AsyncIterator[str]:
+    """`active_steps` as server-sent events: now, on every step change, and when the clock
+    alone changes the answer. Sent even if your list is the same, because a job page also
+    shows the shared Process step, which another account may have started."""
+    with watch_steps() as changed:
+        while True:
+            # Cleared before the read, so a change during it sends again.
+            changed.clear()
+            steps = await active_steps(user_id)
+            yield f"data: {_ACTIVE.dump_json(steps).decode()}\n\n"
+            due = _next_due(steps)
+            while not changed.is_set() and (due is None or datetime.now(UTC) < due):
+                wait = KEEPALIVE_SECONDS
+                if due is not None:
+                    wait = min(wait, max((due - datetime.now(UTC)).total_seconds(), 0))
+                try:
+                    await asyncio.wait_for(changed.wait(), wait)
+                except TimeoutError:
+                    if wait == KEEPALIVE_SECONDS:
+                        yield ": keepalive\n\n"
+
+
+def _next_due(steps: list[ActiveStep]) -> datetime | None:
+    """When a listed step next changes with nothing written: a finished one drops off, a
+    running one becomes stuck. Just past the limit, which itself still counts as inside."""
+    ends = [
+        step.finishedAt + RECENT if step.finishedAt else step.startedAt + STALE_AFTER
+        for step in steps
+        if step.finishedAt or step.startedAt
+    ]
+    return min(ends) + timedelta(milliseconds=50) if ends else None

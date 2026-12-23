@@ -104,4 +104,6 @@ if __name__ == "__main__":
         host=os.environ.get("HOST", "127.0.0.1"),
         port=int(os.environ.get("PORT", "8000")),
         reload=True,
+        # The dashboard's step stream never ends by itself; without this a reload waits on it.
+        timeout_graceful_shutdown=2,
     )

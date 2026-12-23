@@ -2,22 +2,29 @@ import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Sidebar } from "@/layout/Sidebar";
-import { getActiveSteps, getTierSettings } from "@/services";
+import { followActiveSteps, getTierSettings } from "@/services";
 import { renderWithStore } from "../render";
 
 vi.mock("@/services", async (importOriginal) => ({
     ...(await importOriginal()),
     followRun: vi.fn().mockResolvedValue({ none: true }),
-    getActiveSteps: vi.fn(),
+    followActiveSteps: vi.fn(),
     getTierSettings: vi.fn(),
 }));
 
 afterEach(() => vi.clearAllMocks());
 
+/** A stream that pushes one list and stays open. */
+const pushes = (steps) =>
+    followActiveSteps.mockImplementation(({ onSteps }) => {
+        onSteps(steps);
+        return new Promise(() => {});
+    });
+
 describe("Sidebar agents", () => {
     it("shows a step running from its record, with its job", async () => {
         getTierSettings.mockResolvedValue({ models: { generation: "m", generationHost: "localhost" } });
-        getActiveSteps.mockResolvedValue([
+        pushes([
             {
                 jobId: "j1",
                 step: "process",
@@ -37,7 +44,7 @@ describe("Sidebar agents", () => {
 
     it("shows a step that just failed with its reason", async () => {
         getTierSettings.mockResolvedValue({ models: { generation: "m", generationHost: "localhost" } });
-        getActiveSteps.mockResolvedValue([
+        pushes([
             {
                 jobId: "j2",
                 step: "match",

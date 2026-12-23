@@ -15,7 +15,7 @@ import { ApiError, getJob, listUnenriched } from "@/services";
 import { ROUTES } from "@/routes";
 import { ThinBar } from "@/component/Progress";
 import { useNow } from "@/hooks/useRun";
-import { FAST_MS, msOf } from "@/hooks/useSteps";
+import { msOf, useStepPush } from "@/hooks/useSteps";
 import { clock } from "@/lib/progress";
 
 const PAGE = 50;
@@ -120,23 +120,23 @@ export default function Page() {
 
   const { jobs } = data;
   // Running from another tab, or a run this page is not following: read those rows again
-  // until their Process step ends.
+  // each time a step changes, until their Process step ends.
   const watched = jobs
     .filter((job) => !rows[job.id]?.phase && job.steps?.process?.state === "running")
     .map((job) => job.id)
     .join(",");
+  const push = useStepPush();
   useEffect(() => {
-    if (!watched) return undefined;
-    const timer = setInterval(async () => {
+    if (!watched) return;
+    (async () => {
       for (const id of watched.split(",")) {
         const fresh = await getJob(id).catch(() => null);
         if (!fresh) continue;
         if (fresh.processed) mark(id, { phase: "done", job: fresh });
         setData((current) => ({ ...current, jobs: current.jobs.map((job) => (job.id === id ? fresh : job)) }));
       }
-    }, FAST_MS);
-    return () => clearInterval(timer);
-  }, [watched, mark]);
+    })();
+  }, [watched, push, mark]);
 
   const names = useMemo(() => Object.fromEntries(jobs.map((job) => [job.id, job])), [jobs]);
   const unread = enrichment.unread ?? data.total;

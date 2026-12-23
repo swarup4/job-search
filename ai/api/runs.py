@@ -5,6 +5,8 @@ answer for it.
 
 One run per kind at a time. Keys: `jobpilot:<kind>:current` names the latest run, and
 `jobpilot:<kind>:<run id>:<name>` holds its parts. A finished run is kept for a day.
+Every event, and every new run, is also published on `jobpilot:<kind>:changed`, which
+wakes the open streams.
 
 A running run nobody has heartbeated for in `dead_after_seconds` is failed by the API
 the next time anyone asks: the worker is gone, and nothing else would ever end it.
@@ -57,6 +59,7 @@ class RunStore[Run: BaseModel]:
         self.model = model
         self.done_event = done_event
         self.current_key = f"jobpilot:{kind}:current"
+        self.channel = f"jobpilot:{kind}:changed"
 
     def key(self, run_id: str, name: str) -> str:
         return f"jobpilot:{self.kind}:{run_id}:{name}"
@@ -76,13 +79,18 @@ class RunStore[Run: BaseModel]:
         await queue.redis.hset(self.key(run.id, "run"), mapping=_fields(run, names))
 
     async def emit(self, run_id: str, event: dict[str, Any]) -> None:
-        await queue.redis.rpush(self.key(run_id, "events"), json.dumps(stamped(event), default=str))
+        await self.append(run_id, json.dumps(stamped(event), default=str))
+
+    async def append(self, run_id: str, line: str) -> None:
+        await queue.redis.rpush(self.key(run_id, "events"), line)
+        await queue.redis.publish(self.channel, run_id)
 
     async def begin(self, run: Run, owner: str) -> None:
         run_id: str = run.id
         await self.save(run)
         await queue.redis.set(self.key(run_id, "owner"), owner)
         await queue.redis.set(self.current_key, run_id)
+        await queue.redis.publish(self.channel, run_id)
 
     async def current(self) -> tuple[Run, str | None] | None:
         """The latest run and its owner, failed first if its worker is gone."""
@@ -135,7 +143,9 @@ class RunStore[Run: BaseModel]:
         async def is_current() -> bool:
             return await queue.redis.get(self.current_key) == run_id
 
-        return stream_redis_log(request, self.key(run_id, "events"), last_event_id, is_current)
+        return stream_redis_log(
+            request, self.key(run_id, "events"), self.channel, last_event_id, is_current
+        )
 
     def writer(self, run: Run) -> RunWriter[Run]:
         return RunWriter(self, run)
@@ -160,7 +170,7 @@ class RunWriter[Run: BaseModel]:
 
     def emit(self, event: dict[str, Any]) -> None:
         line = json.dumps(stamped(event), default=str)
-        self._ops.put_nowait(lambda: queue.redis.rpush(self.store.key(self.run_id, "events"), line))
+        self._ops.put_nowait(lambda: self.store.append(self.run_id, line))
 
     def record(self, result: BaseModel) -> None:
         """One finished item: appended to the run's results."""

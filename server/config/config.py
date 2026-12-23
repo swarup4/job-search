@@ -7,8 +7,10 @@ CONFIG = {
         "stale_after_minutes": 20,
     },
     "progress": {
-        # Long enough for a page polling every 3 s to see a step finish at least once.
+        # How long the sidebar shows a finished step's tick or error.
         "recent_seconds": 10,
+        # A comment sent on a quiet stream, so nothing between it and the browser closes it.
+        "keepalive_seconds": 15,
     },
     "application": {
         # An application with no reply this long counts as quiet on the dashboard.

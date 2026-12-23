@@ -10,7 +10,6 @@ from fakeredis import FakeAsyncRedis
 
 import worker
 from agents import steps
-from api import events
 from config import broker, error_log
 
 # Hypothesis resolves this lazily on its first write, so setting it here keeps .hypothesis/ out of the repo.
@@ -44,8 +43,6 @@ def inline_worker(monkeypatch: pytest.MonkeyPatch) -> None:
 
         monkeypatch.setattr(task, "kiq", kiq)
         monkeypatch.setattr(task, "inline", None, raising=False)
-    # The streams poll Redis; at the real interval every live-stream test waits half a second.
-    monkeypatch.setattr(events, "POLL_SECONDS", 0.01)
 
 
 class StepRecorder:

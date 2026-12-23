@@ -124,11 +124,11 @@ const JOB_STEPS = [
 
 /**
  * The job's steps from their records on the server, so a reload, a dropped stream or a
- * run started in another tab shows the same state. `active` polls while a call this
- * page made is still going; `onSettled` runs when a step this page saw running ends.
+ * run started in another tab shows the same state. `active` shows the tracker while a
+ * call this page made is still going; `onSettled` runs when a step this page saw running ends.
  */
 export function JobSteps({ jobId, active = false, onSettled }) {
-    const { steps } = useJobSteps(jobId, { active });
+    const { steps } = useJobSteps(jobId);
     const seenRunning = useRef(new Set());
 
     useEffect(() => {

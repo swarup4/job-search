@@ -1,3 +1,6 @@
+import asyncio
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -10,6 +13,20 @@ from config.errors import Conflict, DomainError
 from modules.step.models import Step, StepChange, StepState
 
 STALE_AFTER = timedelta(minutes=CONFIG["step"]["stale_after_minutes"])
+
+# shortcut: wakes streams in this process only; needs Redis pub/sub once `server` runs several.
+_watchers: set[asyncio.Event] = set()
+
+
+@contextmanager
+def watch_steps() -> Iterator[asyncio.Event]:
+    """An event set each time any step starts or finishes. Clear it before reading."""
+    changed = asyncio.Event()
+    _watchers.add(changed)
+    try:
+        yield changed
+    finally:
+        _watchers.discard(changed)
 
 
 class StepConflict(Conflict):
@@ -70,6 +87,8 @@ async def change_step(
         if current is None:
             raise not_found
         raise StepConflict(path, _at(current, path).get("state", StepState.WAITING.value))
+    for changed in _watchers:
+        changed.set()
     return Step(**_at(document, path))
 
 

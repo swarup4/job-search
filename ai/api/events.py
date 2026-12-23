@@ -11,7 +11,6 @@ a dropped connection. The stream closes after `run_done`.
 
 from __future__ import annotations
 
-import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime
@@ -24,9 +23,6 @@ from config import broker as queue
 from config.config import CONFIG
 
 KEEPALIVE_SECONDS = CONFIG["api"]["keepalive_seconds"]
-# How often a stream over a Redis log looks for new events; the worker that writes them
-# is another process, so there is no in-memory wake-up to wait on.
-POLL_SECONDS = 0.5
 
 
 def stamped(event: dict[str, Any]) -> dict[str, Any]:
@@ -46,32 +42,35 @@ def _first_index(last_event_id: str | None) -> int:
 def stream_redis_log(
     request: Request,
     key: str,
+    channel: str,
     last_event_id: str | None,
     is_current: Callable[[], Awaitable[bool]],
 ) -> StreamingResponse:
-    """`is_current` turns false once a newer run replaces this one."""
+    """`channel` is published to after every write to the log and when a newer run
+    replaces this one, which turns `is_current` false."""
 
     async def events() -> AsyncIterator[str]:
         index = _first_index(last_event_id)
         joined_at = await queue.redis.llen(key)
-        quiet = 0.0
-        while True:
-            if not await is_current():
-                return
-            for raw in await queue.redis.lrange(key, index, -1):
-                event = json.loads(raw)
-                yield _frame(index, event, index < joined_at)
-                index += 1
-                quiet = 0.0
-                if event["type"] == "run_done":
+        async with queue.redis.pubsub() as pubsub:
+            await pubsub.subscribe(channel)
+            while True:
+                # The subscribe confirmation counts as a wake-up: it starts the first read,
+                # and a re-read after a lost Redis connection, so no event falls between.
+                woken = await pubsub.get_message(timeout=KEEPALIVE_SECONDS)
+                if await request.is_disconnected():
                     return
-            if await request.is_disconnected():
-                return
-            await asyncio.sleep(POLL_SECONDS)
-            quiet += POLL_SECONDS
-            if quiet >= KEEPALIVE_SECONDS:
-                quiet = 0.0
-                yield ": keepalive\n\n"
+                if woken is None:
+                    yield ": keepalive\n\n"
+                    continue
+                if not await is_current():
+                    return
+                for raw in await queue.redis.lrange(key, index, -1):
+                    event = json.loads(raw)
+                    yield _frame(index, event, index < joined_at)
+                    index += 1
+                    if event["type"] == "run_done":
+                        return
 
     return StreamingResponse(
         events(),

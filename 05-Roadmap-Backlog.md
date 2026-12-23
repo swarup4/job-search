@@ -2081,6 +2081,15 @@ lost an analysis whose stream closed mid-step, though the run went on for 14 mor
   with its error.
 - ✅ `P18-21` Web: the sidebar and job page drawn from records; a reload mid-step keeps the state.
 
+**No polling**
+- ✅ `P18-22` Every step and run update is pushed. This replaces the 3 s and 30 s reads of
+  `P18-15` and `P18-17`.
+  *2026-12-23: `GET /progress/streamActive` sends the active steps on connect, on every step
+  change and when one drops off or becomes stuck. `change_step` wakes it in memory, so `server`
+  has to stay one process. `hooks/useSteps.js` holds one stream per visible tab; the sidebar,
+  job pages and Unprocessed subscribe to it. The AI tier's run streams wait on Redis pub/sub
+  instead of reading Redis every 0.5 s.*
+
 **Check:** start an analysis, reload the job page, then restart the AI tier mid-step — the page
 shows the step running, then failed with a reason, and never spins forever. A job whose details
 fail stays on Unprocessed with its error and a Retry.
