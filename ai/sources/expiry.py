@@ -17,12 +17,12 @@ from typing import Any
 
 import httpx
 
+from config.config import CONFIG
 from mcp_servers.jobpilot_api import client
 from sources.http import Fetcher, RobotsDisallowed
 
-# Per run, so a sweep after discovery adds a bounded number of requests.
-SWEEP_LIMIT = 50
-STALE_DAYS = 3
+SWEEP_LIMIT = CONFIG["expiry"]["sweep_limit"]
+STALE_DAYS = CONFIG["expiry"]["stale_days"]
 
 # https://{tenant}.{wd}.myworkdayjobs.com/[locale/]{site}/job/... — the shape
 # `externalUrl` has, which is what discovery stores as the listing URL.

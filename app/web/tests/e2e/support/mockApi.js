@@ -44,6 +44,8 @@ function defaultRoutes() {
                 ]),
         ],
         ["GET", "server", "/progress/active", () => json([])],
+        // 204, not an open stream: a test waiting for "networkidle" would never get there.
+        ["GET", "server", "/progress/streamActive", () => ({ status: 204 })],
         ["GET", "server", "/job/steps/:id", () => {
             const step = (state) => ({ state, startedAt: null, finishedAt: null, error: null, note: null, attempts: 0 });
             return json({ process: step("done"), match: step("done"), tailor: step("waiting"), interviewPrep: step("waiting") });

@@ -78,15 +78,19 @@ a{color:var(--accent)}
 .ico{display:inline-flex;width:18px;height:18px;margin-right:8px;vertical-align:-4px}
 .ico svg{width:100%;height:100%}
 /* Architecture diagram (draw.io style) */
-.archbox{overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.archbox{overflow:auto;max-height:86vh;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.archbox{cursor:grab}.archbox.drag{cursor:grabbing;user-select:none}
 .archbox svg{display:block;max-width:none;margin:0 auto}
-.archbox:fullscreen{border:0;border-radius:0;background:var(--bg)}
-/* Mermaid diagrams */
+.archbox:fullscreen{max-height:none;border:0;border-radius:0;background:var(--bg)}
+/* Zoom on every other diagram: .zoomed once a level is chosen, .pan while there is something to drag to */
+.zoomed{max-height:86vh;overflow:auto}
+.pan{cursor:grab}.pan.drag{cursor:grabbing;user-select:none}
+.sbox:fullscreen,.lwrap:fullscreen{max-height:none;overflow:auto;border:0;border-radius:0;background:var(--bg)}
+/* Diagram toolbar */
 .mtools{display:flex;gap:6px;align-items:center;margin:0 0 8px}
 .mtools button{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit}
+.mtools .hint{margin-left:auto;color:var(--muted);font-size:12px}
 .mtools output{min-width:48px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
-.mm{overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;min-height:120px}
-.mm svg{display:block;max-width:none!important;margin:0 auto}
 /* Swimlane flows (Application flow, System flow) */
 .lwrap{overflow-x:auto;padding:2px 0 6px}
 .lflow{position:relative;display:grid;grid-template-columns:160px repeat(var(--n),minmax(150px,1fr));column-gap:34px;min-width:calc(160px + var(--n) * 186px)}
@@ -156,11 +160,18 @@ svg.flinks circle{opacity:.7}
 /* Sequence diagrams and the module graph: SVGs drawn in code, scaled to the panel */
 .sbox{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .sbox svg{display:block;width:100%;height:auto;margin:0 auto}
+.stack{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin:8px 0 0;align-items:center}
+.stack dt{font-weight:600;font-size:13px}.stack dd{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--bg);padding:3px 10px;font-size:12.5px}
+.chip .ico{width:15px;height:15px;margin-right:6px}
+.stack .planned .chip{border-style:dashed;color:var(--muted)}
 .seqh{font-size:15px;margin:22px 0 2px}
 svg.mgraph .mn,svg.mgraph .me{transition:opacity .15s}
 svg.mgraph .mn{outline:none}
 svg.mgraph.focus .mn:not(.hl),svg.mgraph.focus .me:not(.hl){opacity:.15}
 @media (prefers-reduced-motion:reduce){svg.mgraph .mn,svg.mgraph .me{transition:none}}
+.panel > p.cap{margin:10px 0 0}
+.lc .s,.fc .s{overflow-wrap:anywhere}
 .why{color:var(--muted);font-size:12px;margin:0}
 footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 </style>
@@ -168,7 +179,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <body>
 <header>
   <h1>JobPilot System Design</h1>
-  <p class="sub">JobPilot: a job-search co-pilot that runs on this machine. How the dashboard, the Chrome extension, the server, the AI tier and the data fit together. Drawn from the code in <code>server/</code>, <code>ai/</code>, <code>app/web/</code> and <code>app/extension/</code>, not from the design docs, and re-checked on 2 Dec 2026. Where the two disagree, the <b>Guardrails</b> tab lists the drift. Database detail: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
+  <p class="sub">JobPilot: a job-search co-pilot that runs on this machine. How the dashboard, the Chrome extension, the server, the AI tier and the data fit together. Drawn from the code in <code>server/</code>, <code>ai/</code>, <code>app/web/</code> and <code>app/extension/</code>, not from the design docs, checked on 2 Dec 2026, with embeddings, answers, runs, the Taskiq worker and module counts re-checked on 23 Dec. Where the two disagree, the <b>Guardrails</b> tab lists the drift. Database detail: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
   <nav class="tabs" role="tablist">
     <button data-t="overview" class="on" role="tab">Overview</button>
     <button data-t="guard" role="tab">Guardrails</button>
@@ -186,24 +197,37 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <!-- ===================== OVERVIEW ===================== -->
 <section id="tab-overview" class="on">
   <div class="cards">
-    <div class="card"><div class="n">3 + 1</div><div class="l">services on 127.0.0.1 (dashboard, server, ai) plus the jobpilot MCP server</div></div>
-    <div class="card"><div class="n">15 · 95</div><div class="l">server modules and the routes they mount at /api/{name}</div></div>
+    <div class="card"><div class="n">4 + 1</div><div class="l">processes on this machine (dashboard, server, ai, Taskiq worker) plus the jobpilot MCP server</div></div>
+    <div class="card"><div class="n">16 · 102</div><div class="l">server modules and the routes they mount at /api/{name}</div></div>
     <div class="card"><div class="n">21</div><div class="l">collections in one local MongoDB, owned by the server</div></div>
     <div class="card"><div class="n">2</div><div class="l">model calls per posting (brief and compare), or 1 when a gate stops it</div></div>
-    <div class="card"><div class="n">0</div><div class="l">hosted model APIs: generation and embeddings both run on Ollama</div></div>
+    <div class="card"><div class="n">1</div><div class="l">hosted model API: Voyage, for embeddings only. All generation runs on Ollama, on this machine</div></div>
   </div>
   <div class="panel">
     <h2>System at a glance</h2>
-    <p>Only the server touches the database. Solid line: in use. Dashed: read-only or reaching the internet.</p>
-    <div class="mm" data-d="system"></div>
+    <p>Under each icon: what it is, what it does, and what it is built with. Solid line: in use. Dashed: read-only or reaching the internet. ai is two processes: the API on :8001 and a Taskiq worker that does the runs. Only the server touches the database, and only ai calls the internet. Every connector and part is in the <b>Architecture diagram</b> tab.</p>
+    <div class="sbox" id="glance" role="img" aria-label="System at a glance. The dashboard and the Chrome extension call server :8000 and ai :8001. ai calls server with your JWT, generates on Ollama, sends text to Voyage for embeddings and scrapes Workday sites. Only server uses MongoDB and pdflatex. The jobpilot MCP server reads from server for Claude Code. ai queues every run in Redis, and its Taskiq worker does the work."></div>
+    <h3 class="seqh">Tech stack</h3>
+    <dl class="stack">
+      <dt>Dashboard</dt><dd><span class="chip"><span class="ico" data-i="nextjs"></span>Next.js</span><span class="chip"><span class="ico" data-i="react"></span>React</span><span class="chip"><span class="ico" data-i="redux"></span>Redux Toolkit</span><span class="chip">axios</span><span class="chip">Formik + Yup</span><span class="chip">Tailwind CSS</span><span class="chip">shadcn/ui</span><span class="chip">SCSS</span></dd>
+      <dt>Extension</dt><dd><span class="chip"><span class="ico" data-i="chrome"></span>Chrome Manifest V3</span><span class="chip"><span class="ico" data-i="typescript"></span>TypeScript</span><span class="chip"><span class="ico" data-i="react"></span>React</span><span class="chip">esbuild</span><span class="chip">Turndown</span></dd>
+      <dt>server</dt><dd><span class="chip"><span class="ico" data-i="python"></span>Python</span><span class="chip"><span class="ico" data-i="fastapi"></span>FastAPI</span><span class="chip"><span class="ico" data-i="pydantic"></span>Pydantic</span><span class="chip">Beanie + PyMongo async</span><span class="chip"><span class="ico" data-i="jwt"></span>JWT</span><span class="chip">Argon2</span><span class="chip">pypdf</span></dd>
+      <dt>ai</dt><dd><span class="chip"><span class="ico" data-i="python"></span>Python</span><span class="chip"><span class="ico" data-i="fastapi"></span>FastAPI</span><span class="chip"><span class="ico" data-i="pydantic"></span>Pydantic</span><span class="chip">httpx</span><span class="chip">markdownify</span><span class="chip"><span class="ico" data-i="mcp"></span>FastMCP</span><span class="chip">voyageai SDK</span></dd>
+      <dt>Models</dt><dd><span class="chip"><span class="ico" data-i="ollama"></span>Ollama · qwen3.5:9b</span><span class="chip">Voyage · voyage-4-lite</span></dd>
+      <dt>Data and files</dt><dd><span class="chip"><span class="ico" data-i="mongodb"></span>MongoDB</span><span class="chip"><span class="ico" data-i="latex"></span>pdflatex</span></dd>
+      <dt>Queue</dt><dd><span class="chip"><span class="ico" data-i="redis"></span>Redis</span><span class="chip">Taskiq</span></dd>
+      <dt>Tests</dt><dd><span class="chip">pytest</span><span class="chip">Vitest</span><span class="chip">Playwright</span></dd>
+      <dt>Planned</dt><dd class=planned><span class="chip"><span class="ico" data-i="langgraph"></span>LangGraph</span><span class="chip">Ragas</span><span class="chip">Langfuse or Phoenix</span></dd>
+    </dl>
   </div>
   <div class="panel">
     <h2>The applications</h2>
     <div class="cardgrid">
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Dashboard</div><div class="d">Every screen you work in: search, pipeline, keywords, preview, applications</div><div class="s">app/web · Next.js App Router · Redux · :3000</div><div class="u">Holds: <b>your JWT in sessionStorage, this tab only</b></div></div>
       <div class="fc k-web"><div class="t"><span class="ico" data-i="chrome"></span>Chrome extension</div><div class="d">Captures a job page; fills and highlights application forms; never submits</div><div class="s">app/extension · Manifest V3 · TypeScript</div><div class="u">Holds: <b>the token in the service worker only; content scripts make no network calls</b></div></div>
-      <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server :8000</div><div class="d">REST API, no model. Owns every collection, checks every rule</div><div class="s">server · FastAPI · Beanie · 15 modules</div><div class="u">Auth: <b>JWT (HS256) + Argon2 + read-only personal tokens</b></div></div>
-      <div class="fc k-api"><div class="t"><span class="ico" data-i="python"></span>ai :8001</div><div class="d">Runs (discovery, process, analysis, scoring) and requests (tailoring, interview, capture); every model call</div><div class="s">ai · agents/ · rag/ · sources/</div><div class="u">Holds: <b>no database, no credentials; acts with your forwarded JWT</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server :8000</div><div class="d">REST API, no model. Owns every collection, checks every rule</div><div class="s">server · FastAPI · Beanie · 16 modules</div><div class="u">Auth: <b>JWT (HS256) + Argon2 + read-only personal tokens</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="python"></span>ai :8001</div><div class="d">Starts the runs and streams their progress; answers requests itself (tailoring, interview, capture, answers)</div><div class="s">ai · agents/ · rag/ · sources/</div><div class="u">Holds: <b>no database, no credentials; acts with your forwarded JWT</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="redis"></span>Taskiq worker</div><div class="d">Does the work of every run: discovery, process, analysis, scoring. A reload of ai leaves a run going</div><div class="s">ai/worker.py · Redis · --workers 1</div><div class="u">Restart it by hand: <b>it does not reload after a change to agent code</b></div></div>
       <div class="fc k-data"><div class="t"><span class="ico" data-i="mcp"></span>jobpilot MCP server</div><div class="d">Lets Claude Code read your jobs, matches and resumes</div><div class="s">ai/mcp_servers/jobpilot_api · FastMCP · stdio</div><div class="u">Acts with: <b>a jp_pat_ token, 11 read-only tools</b></div></div>
     </div>
   </div>
@@ -214,15 +238,19 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <tr><th>Step</th><th>Runs in</th><th>Model call</th><th>Stored in (MongoDB)</th></tr>
       <tr><td class="k">1 · Set up</td><td>server</td><td>—</td><td>accounts, the 5 profile collections, preferences, career_sources, base_resumes, resume_chunks (text)</td></tr>
       <tr><td class="k">2 · Discover</td><td>ai code → server</td><td>only to parse a page the extension captured (1 LLM call)</td><td>jobs, job_descriptions</td></tr>
-      <tr><td class="k">3 · Process · brief</td><td>ai → Ollama</td><td>LLM ①, one job at a time, no match; skipped when processed</td><td>job_descriptions.brief; jobs.techStack, processed, experience, salary, workMode, jobType</td></tr>
-      <tr><td class="k">4 · Analyze · brief</td><td>ai → Ollama</td><td>LLM ①, once per posting; skipped if Process already read it</td><td>job_descriptions.brief; jobs.techStack and details</td></tr>
+      <tr><td class="k">3 · Process · brief</td><td>ai → Ollama</td><td>LLM ①, two jobs at a time, no match; skipped when processed</td><td>job_descriptions.brief; jobs.techStack, processed, experience, salary, workMode, jobType</td></tr>
+      <tr><td class="k">3 · Process · Search filters</td><td>server</td><td>—</td><td>reads jobs.techStack (every one must match), jobs.workMode</td></tr>
+      <tr><td class="k">4 · Analyze · clean, verify, gates, score</td><td>ai code</td><td>—</td><td>—</td></tr>
+      <tr><td class="k">4 · Analyze · brief</td><td>ai → Ollama</td><td>LLM ①, once per posting; skipped if Process already read it</td><td>job_descriptions.brief; jobs.techStack, experience, salary, workMode, jobType</td></tr>
       <tr><td class="k">4 · Analyze · compare</td><td>ai → Ollama</td><td>LLM ②, skipped when a gate fails</td><td>matches: score, present, missing, risks</td></tr>
       <tr><td class="k">4 · Analyze · inventory</td><td>ai → Ollama</td><td>LLM, once per profile edit, then cached</td><td>skill_inventories</td></tr>
-      <tr><td class="k">4 · Analyze · near misses</td><td>ai → Ollama</td><td>embeddings (bge-m3)</td><td>resume_chunks.embedding; matches.missing[].nearMiss</td></tr>
+      <tr><td class="k">4 · Analyze · near misses</td><td>ai → Voyage</td><td>embeddings (voyage-4-lite)</td><td>resume_chunks.embedding; matches.missing[].nearMiss</td></tr>
       <tr><td class="k">5 · Review keywords</td><td>server</td><td>—</td><td>matches.selectedKeys</td></tr>
       <tr><td class="k">6 · Tailor · placement</td><td>ai → Ollama</td><td>1 LLM call, then code checks</td><td>resumes (re-checked by the server)</td></tr>
-      <tr><td class="k">6 · Tailor · cuts</td><td>ai → Ollama</td><td>embeddings, only if over a page</td><td>resumes (a new version)</td></tr>
+      <tr><td class="k">6 · Tailor · cuts</td><td>ai → Voyage</td><td>embeddings, only if over a page</td><td>resumes (a new version)</td></tr>
       <tr><td class="k">7 · Apply</td><td>extension → server</td><td>—</td><td>applications, answer_bank</td></tr>
+      <tr><td class="k">7 · Apply · answer suggestions</td><td>ai → Voyage, Ollama</td><td>embeddings, then 1 LLM call per question with a close stored answer</td><td>— (you accept or ignore each one)</td></tr>
+      <tr><td class="k">8 · Track · status, insights</td><td>server</td><td>—</td><td>applications</td></tr>
       <tr><td class="k">8 · Track · interview prep</td><td>ai → Ollama</td><td>1 LLM call per job</td><td>applications.interviewPrep</td></tr>
     </table></div>
   </div>
@@ -232,18 +260,18 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-guard">
   <div class="panel">
     <h2>Guardrails: where each one is enforced</h2>
-    <p>The seven invariants from CLAUDE.md, checked against the code on 2 Dec 2026.</p>
-    <div class="tw"><table><thead><tr><th>Invariant</th><th>Status</th><th>Enforced by</th></tr></thead><tbody><tr><td>1 · No fabrication</td><td><span class="pill built">Held</span></td><td>The selection Set starts empty and risk flags are not selectable (keywords/page.jsx). The server accepts only keys ⊆ missing; storeResume needs the gate selected and incorporated ⊆ selected, else 409 / 422. Tailoring's review() refuses unticked keywords and new words, and cuts only delete lines. Every model answer is checked against its source text (agents/evidence), and interview-prep stories must quote the profile. Tests: server/tests/test_no_fabrication.py, test_multi_account.py; ai/tests/test_guardrails.py (compromised-model cases), test_tailoring.py, test_evidence_properties.py, test_cuts.py, test_interview.py.</td></tr><tr><td>2 · No auto-submit</td><td><span class="pill built">Held</span></td><td>scan.ts skips submit, button, reset, image and password controls and any button without type="button". No submit(), requestSubmit, submit event or Enter synthesis appears anywhere; the only dispatchEvent is input/change (test-enforced in ai/tests/test_guardrails.py). Marking a job applied needs confirmedByUser, else 409 — though no test yet sends applied without the flag.</td></tr><tr><td>3 · Generation is local</td><td><span class="pill built">Held — now everything</span></td><td>Every model call goes through ai/config/llm.py to Ollama (localhost:11434, qwen3.5:9b). Embeddings are bge-m3 on the same Ollama, through rag/embeddings.py. Voyage and reranking are gone, so no prompt, resume text or vector leaves the machine. Tests ban hosted URLs, hosted SDKs, :cloud models and Voyage (test_guardrails.py, test_llm.py). Pointing LLM_BASE_URL at a hosted endpoint is still possible by configuration.</td></tr><tr><td>4 · Split store</td><td><span class="pill gate">Changed</span></td><td>One local MongoDB (default mongodb://127.0.0.1:27017), owned by the server. The ai tier and the MCP server open no database: the boundary is HTTP plus a token — your JWT, or a read-only personal access token — and test_guardrails.py fails on a Mongo client under ai/. Some server services still read other modules' collections directly (see Findings).</td></tr><tr><td>5 · .tex only</td><td><span class="pill gate">Partly</span></td><td>Tailoring writes .tex. The server compiles PDFs on demand with pdflatex for downloads, the extension's resume attach, the layout check and the MCP resume_pdf tool — a deliberate reversal noted in resume/compile.py.</td></tr><tr><td>6 · Localhost only</td><td><span class="pill built">Held</span></td><td>server and ai default to 127.0.0.1; the MCP server speaks stdio and opens no port. CORS allows only :3000 and chrome-extension:// origins. A test fails on 0.0.0.0 or a wildcard origin.</td></tr><tr><td>7 · Steps pause</td><td><span class="pill built">Held, differently</span></td><td>The keyword gate is server state (review.state), not a LangGraph interrupt; a match a rule gates lands in skipped. Submitting is human-only, recorded through confirmedByUser. There is still no graph (Phase 8, optional).</td></tr></tbody></table></div>
+    <p>The seven invariants from CLAUDE.md, checked against the code on 2 Dec 2026; invariants 2 and 3 re-checked on 23 Dec.</p>
+    <div class="tw"><table><thead><tr><th>Invariant</th><th>Status</th><th>Enforced by</th></tr></thead><tbody><tr><td>1 · No fabrication</td><td><span class="pill built">Held</span></td><td>The selection Set starts empty and risk flags are not selectable (keywords/page.jsx). The server accepts only keys ⊆ missing; storeResume needs the gate selected and incorporated ⊆ selected, else 409 / 422. Tailoring's review() refuses unticked keywords and new words, and cuts only delete lines. Every model answer is checked against its source text (agents/evidence), and interview-prep stories must quote the profile. Tests: server/tests/test_no_fabrication.py, test_multi_account.py; ai/tests/test_guardrails.py (compromised-model cases), test_tailoring.py, test_evidence_properties.py, test_cuts.py, test_interview.py.</td></tr><tr><td>2 · No auto-submit</td><td><span class="pill built">Held</span></td><td>scan.ts skips submit, button, reset, image and password controls and any button without type="button". No submit(), requestSubmit, submit event or Enter synthesis appears anywhere; the only dispatchEvent is input/change (test-enforced in ai/tests/test_guardrails.py). Marking a job applied needs confirmedByUser, else 409; server/tests/test_no_auto_submit.py sends it without the flag to prove it.</td></tr><tr><td>3 · Generation is local</td><td><span class="pill built">Held</span></td><td>Every generation call goes through ai/config/llm.py to Ollama (localhost:11434, qwen3.5:9b), and a hosted LLM_BASE_URL is refused at import (require_local). Embeddings are the one exception: since 12 Dec 2026 rag/embeddings.py sends profile chunks, requirement labels, screening questions and resume bullets to Voyage (voyage-4-lite). There is no reranker, and Voyage never sees a prompt, a tailored resume file or a whole job description. test_guardrails.py fails if Voyage is named anywhere else, and bans every other hosted SDK and URL.</td></tr><tr><td>4 · Split store</td><td><span class="pill gate">Changed</span></td><td>One local MongoDB (default mongodb://127.0.0.1:27017), owned by the server. The ai tier and the MCP server open no database: the boundary is HTTP plus a token — your JWT, or a read-only personal access token — and test_guardrails.py fails on a Mongo client under ai/. Some server services still read other modules' collections directly (see Findings).</td></tr><tr><td>5 · .tex only</td><td><span class="pill gate">Partly</span></td><td>Tailoring writes .tex. The server compiles PDFs on demand with pdflatex for downloads, the extension's resume attach, the layout check and the MCP resume_pdf tool — a deliberate reversal noted in resume/compile.py.</td></tr><tr><td>6 · Localhost only</td><td><span class="pill built">Held</span></td><td>server and ai default to 127.0.0.1; the MCP server speaks stdio and opens no port. CORS allows only :3000 and chrome-extension:// origins. A test fails on 0.0.0.0 or a wildcard origin.</td></tr><tr><td>7 · Steps pause</td><td><span class="pill built">Held, differently</span></td><td>The keyword gate is server state (review.state), not a LangGraph interrupt; a match a rule gates lands in skipped. Submitting is human-only, recorded through confirmedByUser. There is still no graph (Phase 8, optional).</td></tr></tbody></table></div>
   </div>
   <div class="panel">
     <h2>Drift from CLAUDE.md</h2>
     <p>Where the docs and the implementation disagree. Either the code or the docs should move.</p>
-    <div class="tw"><table><thead><tr><th>CLAUDE.md / rules say</th><th>The code does</th></tr></thead><tbody><tr><td>Two databases: local MongoDB for structure, Atlas for vectors, owned by ai</td><td>One local MongoDB, owned by server; ai has none. No Atlas at all since 2026-11-18</td></tr><tr><td>Atlas holds vectors and ids only; chunk text stays local</td><td>No Atlas. resume_chunks keeps text and vector together, locally. Job descriptions are not embedded</td></tr><tr><td>Voyage embeds and reranks; resume and JD text leave the machine for it</td><td>bge-m3 on Ollama, no reranker; nothing leaves the machine. CLAUDE.md invariant 3 and rag-pipeline.md still describe Voyage</td></tr><tr><td>server → ai over Redis · Celery workers</td><td>No Redis or Celery. Dashboard → ai over HTTP; runs are asyncio tasks, one in-memory slot per kind</td></tr><tr><td>LangGraph supervisor with two interrupts</td><td>Not built, and now optional (Roadmap D8). The gate is server state; the extension handles the submit pause</td></tr><tr><td>jobpilot_api is an MCP server (stdio) the agents use</td><td>It is now a real FastMCP stdio server — for Claude Code, with 11 read-only tools and a personal access token. The agents still call client.py over plain httpx</td></tr><tr><td>No auth, no user table</td><td>accounts + JWT + read-only personal access tokens; per-user data keyed by userId; jobs and descriptions are shared</td></tr><tr><td>Six server modules</td><td>Fifteen: account, career_source, job_description, llm_usage, preference, resume_chunk, skill_inventory, status, template and error_log added</td></tr><tr><td>Two-stage retrieval with Voyage rerank</td><td>nearest_spans only, no rerank; retrieve() and the reranker were deleted</td></tr><tr><td>Jinja2 over LaTeX with \VAR{} / \BLOCK{}</td><td>{{TOKEN}} and loop-block replacement in the template module; no jinja2 dependency</td></tr><tr><td>Extension never sets file inputs (FR-5.5)</td><td>Attaches the base resume PDF with DataTransfer, and falls back to manual attach</td></tr><tr><td>No PDF in v1 (FR-4.4)</td><td>pdflatex on demand: base and tailored downloads, the layout check, the extension&#x27;s attach, MCP resume_pdf</td></tr><tr><td>.claude/rules/server-api.md: no tests in server/</td><td>25 test files in server/tests and 28 in ai/tests; CI runs both</td></tr></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>CLAUDE.md / rules say</th><th>The code does</th></tr></thead><tbody><tr><td>Two databases: local MongoDB for structure, Atlas for vectors, owned by ai</td><td>One local MongoDB, owned by server; ai has none. No Atlas at all since 2026-11-18</td></tr><tr><td>Atlas holds vectors and ids only; chunk text stays local</td><td>No Atlas. resume_chunks keeps text and vector together, locally. Job descriptions are not embedded</td></tr><tr><td>Voyage embeds and reranks; resume and JD text leave the machine for it</td><td>Voyage embeds, but nothing is reranked and job descriptions are not embedded: only profile chunks, requirement labels, screening questions and resume bullets are sent</td></tr><tr><td>server enqueues runs to Redis; ai’s Taskiq workers consume them</td><td>Taskiq on Redis does the runs, but server never touches the queue: the dashboard calls ai over HTTP, ai queues the run, and <code>ai/worker.py</code> does it. A scheduler is defined in <code>ai/config/broker.py</code>, but nothing is scheduled yet (the daily run is P3-07)</td></tr><tr><td>LangGraph supervisor with two interrupts</td><td>Not built, and now optional (Roadmap D8). The gate is server state; the extension handles the submit pause</td></tr><tr><td>jobpilot_api is an MCP server (stdio) the agents use</td><td>It is now a real FastMCP stdio server — for Claude Code, with 11 read-only tools and a personal access token. The agents still call client.py over plain httpx</td></tr><tr><td>No auth, no user table</td><td>accounts + JWT + read-only personal access tokens; per-user data keyed by userId; jobs and descriptions are shared</td></tr><tr><td>Six server modules</td><td>Sixteen mounted: account, career_source, job_description, llm_usage, preference, resume_chunk, skill_inventory, status, progress, template and error_log added, and event gone. step is a shared helper with no routes</td></tr><tr><td>Two-stage retrieval with Voyage rerank</td><td>nearest_spans only, no rerank; retrieve() and the reranker were deleted</td></tr><tr><td>Jinja2 over LaTeX with \VAR{} / \BLOCK{}</td><td>{{TOKEN}} and loop-block replacement in the template module; no jinja2 dependency</td></tr><tr><td>Extension never sets file inputs (FR-5.5)</td><td>Attaches the base resume PDF with DataTransfer, and falls back to manual attach</td></tr><tr><td>No PDF in v1 (FR-4.4)</td><td>pdflatex on demand: base and tailored downloads, the layout check, the extension&#x27;s attach, MCP resume_pdf</td></tr><tr><td>.claude/rules/server-api.md: no tests in server/</td><td>38 test files in server/tests and 38 in ai/tests; CI runs both on pull requests</td></tr></tbody></table></div>
   </div>
   <div class="panel">
     <h2>Findings worth a look</h2>
-    <p>Turned up while mapping the code, re-checked on 2 Dec 2026. Fixed items stay listed so the history is visible.</p>
-    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. migrate_per_user_indexes.py drops the old indexes; test_multi_account.py covers it.</td><td><code>match/models.py:97 · resume/models.py:20</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:177-311 · application/service.py:175-645 · match/service.py:117</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:301-336</code></td></tr><tr><td>Guardrail test</td><td>No test sends applied without confirmedByUser to prove the 409; the board and outcome tests only send it with the flag.</td><td><code>server/tests/test_board.py:184 · test_outcomes.py</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:125 · ai/agents/tailoring.py:170</code></td></tr><tr><td>Unbuilt</td><td>Nothing writes to the answer bank (GET only; upsert_answer is never called), so the extension&#x27;s bank steps match seeded answers only. due_for_follow_up and staged_count are never called, and followUpSentAt is never set though the Applications page reads it.</td><td><code>application/service.py:407-426 · applications/page.jsx:365</code></td></tr><tr><td>Dead code</td><td>job_descriptions.embedding, PUT /job-description/embedding and client.store_description_embedding have no caller since JDs stopped being embedded.</td><td><code>job_description/router.py:58 · jobpilot_api/client.py:156</code></td></tr><tr><td>Stale text</td><td>analysis/models.py still prices a run at &#x27;$0.05&#x27;; routes/index.js says &#x27;no accounts&#x27;; CLAUDE.md and .claude/rules still describe Atlas, Voyage and Redis; config/llm.py labels a &#x27;huggingface&#x27; host. (Settings no longer reports a rerank model.)</td><td><code>ai/api/analysis/models.py:10 · app/web/src/routes/index.js:13</code></td></tr></tbody></table></div>
+    <p>Turned up while mapping the code, checked on 2 Dec 2026; the rows below that changed were updated on 23 Dec. Fixed items stay listed so the history is visible.</p>
+    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. migrate_per_user_indexes.py drops the old indexes; test_multi_account.py covers it.</td><td><code>match/models.py:105 · resume/models.py:57</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:187-506 · application/service.py:182-684 · match/service.py:131</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:322-356</code></td></tr><tr><td>Fixed</td><td>A test now sends applied without confirmedByUser to prove the 409.</td><td><code>server/tests/test_no_auto_submit.py:21</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:135 · ai/agents/tailoring.py:172</code></td></tr><tr><td>Fixed</td><td>Answers you type in the extension's panel are now saved to the answer bank (POST /application/saveAnswers), and /answers/suggest offers a stored one for a question the word match missed. The unused follow-up fields are gone.</td><td><code>application/service.py:463 · ai/agents/answers.py</code></td></tr><tr><td>Dead code</td><td>job_descriptions.embedding, PUT /job-description/embedding and client.store_description_embedding have no caller since JDs stopped being embedded.</td><td><code>job_description/router.py:57 · jobpilot_api/client.py:163</code></td></tr><tr><td>Token</td><td>Each queued run carries your login token as plain text in the Redis stream, and a finished task’s message is acknowledged but not removed (no maxlen is set). The token stops working after 60 minutes, and Redis is local.</td><td><code>ai/api/*/service.py (process.kiq) · ai/config/broker.py:27</code></td></tr><tr><td>Stale text</td><td>routes/index.js says the docs specify no accounts; CLAUDE.md and .claude/rules still describe Atlas, a Voyage reranker and server queueing the runs.</td><td><code>app/web/src/routes/index.js:14</code></td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -251,9 +279,12 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-arch">
   <div class="panel">
     <h2>JobPilot architecture</h2>
-    <p>Every box is a part of the system; arrows show who calls whom. Solid line: in use. Dashed: read-only, third-party or not built. Amber: the one arrow that crosses a guardrail line.</p>
-    <div class="mtools" id="archtools"><button data-z="-" type="button" title="Zoom out">−</button><output>100%</output><button data-z="+" type="button" title="Zoom in">+</button><button data-z="fit" type="button" title="Fit to width">fit</button><button data-z="1" type="button" title="Actual size">1:1</button><button id="archfs" type="button" title="Show the diagram full screen (Esc to close)">Full screen</button><button id="archdl" type="button">Download SVG</button></div>
-    <div class="archbox" id="archbox" role="img" aria-label="Architecture: dashboard and the extension's worker call server :8000 and ai :8001; the content script fills the job page and never submits; ai writes back through the server; the server alone uses MongoDB and pdflatex; ai calls Ollama and scrapes Workday; Claude Code reads through the jobpilot MCP server"></div>
+    <p>The whole system on one canvas, drawn the way diagrams.net draws it. Each module and agent is described in the <b>Internals</b> tab.</p>
+    <div class="mtools" id="archtools"><button data-z="-" type="button" title="Zoom out">−</button><output>100%</output><button data-z="+" type="button" title="Zoom in">+</button><button data-z="fit" type="button" title="Fit to width">fit</button><button data-z="1" type="button" title="Actual size">1:1</button><button id="archfs" type="button" title="Show the diagram full screen (Esc to close)">Full screen</button><button id="archdl" type="button">Download SVG</button><span class="hint">⌘/Ctrl + scroll to zoom · drag to pan</span></div>
+    <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and its worker scrapes Workday. ai queues every run in Redis; the Taskiq worker takes it, scrapes Workday for discovery, and writes progress back to Redis. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
+    <p class="cap">Swimlanes are where each piece runs. The server owns the only database, a local MongoDB; the ai tier and the MCP server hold no connection string. ai acts with your forwarded JWT, and the <code>jobpilot</code> MCP server lets Claude Code read your jobs, matches and resumes with a read-only personal access token.</p>
+    <p class="cap">Discovery, process, analysis and scoring run in the Taskiq worker. ai queues the run in Redis and streams its progress back to the page, so a reload of ai leaves a run going. The worker runs the same agents as ai, so it also calls the server, Ollama and Voyage; only its own scrape line is drawn.</p>
+    <p class="cap">Two things reach the internet from the ai tier. Discovery reads public Workday career sites. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
   </div>
 </section>
 
@@ -272,6 +303,8 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2>A posting from setup to tracking</h2>
     <p>One row per part of the system, one column per stage. Numbers show the order. Amber cards are the guardrail steps: only keywords you tick go forward, the server re-checks them, and only you press Submit.</p>
     <div class="lwrap"><div class="lflow" id="aflow"></div></div>
+    <p class="cap">Steps marked LLM or EMBED are the only model calls; everything else is plain code or a REST call. The dashboard and the extension talk to the server directly and start AI work on ai. The ai tier holds no database connection: every write goes back to the server over HTTP, and only the server touches MongoDB.</p>
+    <p class="cap">A posting costs two LLM calls, brief and compare, or one when a gate stops it. Process makes the brief call early, for the jobs you choose or for all of them, so Search can filter on the tech stack and work mode; Analyze then finds the brief stored and runs only the compare. The skill inventory is read once per profile edit, not per job.</p>
   </div>
 </section>
 
@@ -308,14 +341,14 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-internals">
   <div class="panel">
     <h2><span class="ico" data-i="fastapi"></span>Server modules: who imports whom</h2>
-    <p>15 modules, one per resource. An arrow means a module imports the other through its <code>__init__.py</code>; left imports right. Every router except account's own also imports account's <code>CurrentUser</code>, so those edges are left out. Point at a module to see what it imports and what imports it. <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
-    <div class="sbox" id="modbox" role="img" aria-label="Server module imports: status imports career_source, resume, application, match, resume_chunk and job; resume imports application, template and match; application imports match and job; template imports profile; match imports preference and job; profile imports resume_chunk and account; preference imports job. job_description, skill_inventory, llm_usage and error_log are imported by no other module."></div>
+    <p>16 modules, one per resource. An arrow means a module imports the other through its <code>__init__.py</code>; left imports right. Every router except account's own also imports account's <code>CurrentUser</code>, so those edges are left out. <code>progress</code>'s three imports are written on its card instead of drawn, and <code>step</code>, a helper with no routes used by job, match, application and progress, is not shown. Point at a module to see what it imports and what imports it. <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
+    <div class="sbox" id="modbox" role="img" aria-label="Server module imports: status imports career_source, resume, application, match, resume_chunk and job; resume imports application, template and match; application imports match and job; template imports profile; match imports preference and job; profile imports resume_chunk and account; preference imports job. progress imports application, job and match. progress, job_description, skill_inventory, llm_usage and error_log are imported by no other module."></div>
   </div>
   <div class="panel">
     <h2><span class="ico" data-i="python"></span>AI tier internals</h2>
     <p>api → agents and sources → llm, rag and the client → outside the process. Nothing here opens a database: every agent, source and rag call reaches the server through <code>jobpilot_api/client</code>, with your forwarded token. Point at a card to light up its chain.</p>
     <div class="fmap" id="aimap" aria-label="AI tier map: api routes, agents and sources, llm and rag and the client, and the services outside the ai process"></div>
-    <p class="why">Every model reply is validated against a strict JSON schema, then checked against its source text by agents/evidence or the gates before it counts. Agents never call each other's routes.</p>
+    <p class="why">A run goes route → Redis → worker → agent: one per kind at a time, its progress read back from Redis and streamed as SSE. The links from the run routes skip that hop. Tailoring, interview, capture and answers are plain requests, done inside the API. Every model reply is validated against a strict JSON schema, then checked against its source text by agents/evidence or the gates before it counts. Agents never call each other’s routes. Generation goes to Ollama; embeddings go to Voyage, the only hosted API this tier calls. The MCP server is a separate process for Claude Code, and the runs do not go through it.</p>
   </div>
 </section>
 
@@ -332,10 +365,11 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-data"><div class="t">Isolation</div><div class="d">Every per-account row carries <code>userId</code> and every query filters on it. <code>jobs</code>, <code>job_descriptions</code>, <code>career_sources</code> and <code>templates</code> are shared</div></div>
       <div class="fc k-data"><div class="t">Ownership</div><div class="d">One server module owns each collection. The ai tier and the MCP server reach it only through the REST API and hold no connection string</div></div>
       <div class="fc k-data"><div class="t">References</div><div class="d">MongoDB enforces none. The services keep them consistent; <code>storeResume</code>, for example, re-checks the match's gate before inserting</div></div>
-      <div class="fc k-data"><div class="t">Vectors</div><div class="d">Text and its bge-m3 vector live together in <code>resume_chunks</code>, tagged with the model. Exact cosine in Python; no search index</div></div>
+      <div class="fc k-data"><div class="t">Vectors</div><div class="d">Text and its Voyage vector live together in <code>resume_chunks</code>, tagged with the model. Exact cosine in Python over one user’s chunks; no search index, so any MongoDB works</div></div>
       <div class="fc k-data"><div class="t">Deduplication</div><div class="d"><code>jobs</code> by <code>dedupHash</code>, <code>job_descriptions</code> by <code>contentHash</code>, so a posting is stored and read once</div></div>
       <div class="fc k-data"><div class="t">Copies</div><div class="d">Some facts are stored twice; each copy has one owner. The table is in <a href="10-Data-Model-ER.html">the data model</a> (Overview tab)</div></div>
       <div class="fc k-data"><div class="t">Files</div><div class="d">Tailored <code>.tex</code> on disk (the text is also in <code>resumes.tex</code>). PDFs are compiled on request and never stored</div></div>
+      <div class="fc k-data"><div class="t">Run state</div><div class="d">Runs live in Redis, not MongoDB, and are gone 24 hours after they finish. What a run produced (jobs, briefs, matches, token usage) is saved in MongoDB by the server</div></div>
       <div class="fc k-data"><div class="t">Secrets</div><div class="d">Passwords hashed with Argon2. Personal tokens shown once and stored only as SHA-256, at most five live per account</div></div>
     </div>
   </div>
@@ -345,7 +379,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-tech">
   <div class="panel">
     <h2><span class="ico" data-i="fastapi"></span>Server modules</h2>
-    <p>15 modules, one per resource, mounted at <code>/api/{name}</code>. They import each other only through <code>__init__.py</code>; <code>job</code>, <code>application</code> and <code>match</code> also run <code>$lookup</code> into other modules' collections (see Findings). <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
+    <p>16 modules, one per resource, mounted at <code>/api/{name}</code>. They import each other only through <code>__init__.py</code>; <code>job</code>, <code>application</code> and <code>match</code> also run <code>$lookup</code> into other modules' collections (see Findings). <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
     <div class="cardgrid">
       <div class="fc k-api"><div class="t">account</div><div class="d">Sign-in, refresh, personal access tokens; CurrentUser for every other router</div><div class="s">accounts · api_tokens</div></div>
       <div class="fc k-api"><div class="t">profile</div><div class="d">My details: profile, experience, education, skills, certifications. Every edit re-chunks the profile</div><div class="s">profile · work_experience · education · skills · certifications</div></div>
@@ -361,20 +395,22 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-api"><div class="t">skill_inventory</div><div class="d">Stored here, built by the ai tier, keyed by profileHash</div><div class="s">skill_inventories</div></div>
       <div class="fc k-api"><div class="t">llm_usage</div><div class="d">Tokens and time per model call; the summary behind the cost budgets</div><div class="s">llm_usage</div></div>
       <div class="fc k-api"><div class="t">status</div><div class="d">One call for every badge; reads six modules</div><div class="s">no collection · GET /api/status</div></div>
+      <div class="fc k-api"><div class="t">progress</div><div class="d">Steps running now or just finished, read from the documents that own them; pushed to the sidebar over SSE</div><div class="s">no collection · GET /api/progress/streamActive</div></div>
       <div class="fc k-api"><div class="t">error_log</div><div class="d">Errors from server, ai and web in one file</div><div class="s">no collection · logs/errors.jsonl</div></div>
     </div>
   </div>
   <div class="panel">
     <h2><span class="ico" data-i="python"></span>AI tier</h2>
-    <p>api → agents → llm / rag / client. Nothing here touches a database. Each run kind holds one in-memory slot and streams progress as SSE; start returns 202, your own running run 200, another account's 409.</p>
+    <p>api → agents → llm / rag / client. Nothing here touches a database. Two processes: the API on :8001 and the Taskiq worker. One run per kind at a time: start returns 202, your own running run 200, another account's 409.</p>
     <div class="cardgrid">
+      <div class="fc k-web"><div class="t"><span class="ico" data-i="redis"></span>api/runs · worker.py</div><div class="d">Run state, results, events and heartbeat in Redis. No heartbeat for 30 s: the run is marked failed, and the message says how to start the worker</div><div class="s">config/broker.py · redelivery after 6 h · finished runs kept 24 h</div></div>
       <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday sources, Semaphore(4), shared budget, expiry sweep after every run</div><div class="s">POST /runs/discovery/start · …/events</div></div>
-      <div class="fc k-web"><div class="t">api/enrichment · analysis</div><div class="d">Process: brief and details, no match. Analyze: ≤50 jobs, two at a time, then the match</div><div class="s">/runs/enrichment · /runs/analysis</div></div>
+      <div class="fc k-web"><div class="t">api/enrichment · analysis</div><div class="d">Process: brief and details, two at a time in pages of 10, no match. Analyze: ≤50 jobs, two at a time, then the match</div><div class="s">/runs/enrichment · /runs/analysis</div></div>
       <div class="fc k-web"><div class="t">api/scoring</div><div class="d">≤50 jobs inside your Search targets; a failure is recorded, the run goes on</div><div class="s">POST /runs/scoring/start</div></div>
-      <div class="fc k-web"><div class="t">api/tailoring · interview · capture</div><div class="d">Plain requests: tailor and cuts, interview prep, parse a captured page</div><div class="s">/tailoring/{jobId} · /interview/{jobId} · /capture/{descId}</div></div>
-      <div class="fc k-web"><div class="t">agents/</div><div class="d">matching (rectify), cleaning, gates, inventory, tailoring, cuts, interview, parsing, evidence</div><div class="s">ai/agents</div></div>
+      <div class="fc k-web"><div class="t">api/tailoring · interview · capture · answers</div><div class="d">Plain requests: tailor and cuts, interview prep, parse a captured page, suggest stored answers</div><div class="s">/tailoring/{jobId} · /interview/{jobId} · /capture/{descId} · /answers/suggest</div></div>
+      <div class="fc k-web"><div class="t">agents/</div><div class="d">matching (rectify), cleaning, gates, inventory, tailoring, cuts, interview, parsing, answers, evidence</div><div class="s">ai/agents</div></div>
       <div class="fc k-web"><div class="t">config/llm.generate</div><div class="d">Strict JSON schema, temperature 0, ≤3 attempts, context budget, &lt;document&gt; fence against injection</div><div class="s">roles DEFAULT · BRIEF · INVENTORY · MATCH</div></div>
-      <div class="fc k-web"><div class="t">rag/</div><div class="d">embeddings (bge-m3, 1024 dims checked), indexing (batches of 32), retrieval (nearest_spans, threshold 0.53)</div><div class="s">ai/rag</div></div>
+      <div class="fc k-web"><div class="t">rag/</div><div class="d">embeddings (Voyage voyage-4-lite, 1024 dims checked), indexing (batches of 32), retrieval (nearest_spans, threshold 0.45)</div><div class="s">ai/rag</div></div>
       <div class="fc k-web"><div class="t">jobpilot_api/client</div><div class="d">Plain httpx, token in a ContextVar: the agents' only path to data</div><div class="s">ai/mcp_servers/jobpilot_api/client.py</div></div>
       <div class="fc k-web"><div class="t">jobpilot_api/server</div><div class="d">A separate process for Claude Code; the runs above do not go through it</div><div class="s">FastMCP · stdio · 11 read-only tools</div></div>
     </div>
@@ -382,7 +418,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   <div class="panel">
     <h2>Dashboard and extension layers</h2>
     <div class="cardgrid">
-      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Screens</div><div class="d">Route files hold the screen: pipeline, search, unprocessed, shortlist, applications, insights, profile, resume, settings, job, keywords, preview</div><div class="s">app/web/src/app/</div></div>
+      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Screens</div><div class="d">Route files hold the screen: pipeline, search, unprocessed, process, shortlist, applications, insights, profile, resume, settings, job, keywords, preview</div><div class="s">app/web/src/app/</div></div>
       <div class="fc k-mob"><div class="t">services · lib</div><div class="d">One axios instance for server and one for ai; one service file per resource</div><div class="s">src/services · src/lib</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="redux"></span>State</div><div class="d">Redux Toolkit; JWT in sessionStorage; refresh shared by every call</div><div class="s">src/store · src/hooks</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="chrome"></span>Extension entrypoints</div><div class="d">popup, background worker (holds the token), content script in every frame</div><div class="s">popup/ · background.ts · content.ts</div></div>
@@ -393,11 +429,11 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2>Stack</h2>
     <div class="cardgrid">
       <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server</div><div class="d">Python · FastAPI · Pydantic · Beanie · PyMongo async</div><div class="s">JWT HS256 · Argon2 (pwdlib)</div></div>
-      <div class="fc k-web"><div class="t"><span class="ico" data-i="python"></span>ai</div><div class="d">Python · httpx · FastMCP</div><div class="s">Ollama: qwen3.5:9b · bge-m3</div></div>
+      <div class="fc k-web"><div class="t"><span class="ico" data-i="python"></span>ai</div><div class="d">Python · FastAPI · httpx · FastMCP · voyageai SDK · Taskiq + Redis</div><div class="s">Ollama: qwen3.5:9b · Voyage: voyage-4-lite</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="react"></span>app/web</div><div class="d">JavaScript · Next.js App Router · React · Redux Toolkit</div><div class="s">Tailwind · shadcn/ui · one globals.scss</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="typescript"></span>app/extension</div><div class="d">TypeScript strict · Manifest V3</div><div class="s">Workday · Greenhouse · Lever</div></div>
       <div class="fc k-db"><div class="t"><span class="ico" data-i="mongodb"></span>Data and tools</div><div class="d">Local MongoDB · pdflatex (BasicTeX)</div><div class="s">-no-shell-escape · nonstopmode · 30 s</div></div>
-      <div class="fc k-out"><div class="t"><span class="ico" data-i="langgraph"></span>Not built</div><div class="d">Redis · Celery · LangGraph: in the docs, not in the code</div><div class="s">LangGraph optional (Roadmap D8)</div></div>
+      <div class="fc k-out"><div class="t"><span class="ico" data-i="langgraph"></span>Not built</div><div class="d">LangGraph · Ragas · Langfuse or Phoenix: in the docs, not in the code</div><div class="s">LangGraph optional (Roadmap D8)</div></div>
     </div>
   </div>
   <div class="panel">
@@ -413,9 +449,8 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 </section>
 
 </main>
-<footer>JobPilot System Design · 4 Dec 2026 · drawn from the code on the <code>ai</code> branch; the code wins where it differs from the design docs.</footer>
+<footer>JobPilot System Design · 23 Dec 2026 · drawn from the code on the <code>ai</code> branch; the code wins where it differs from the design docs.</footer>
 
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11.6.0/dist/mermaid.min.js"></script>
 <script>
 // ---------- Icons ----------
 // Embedded so the page works offline. __INK__ is replaced with the theme's text colour so monochrome icons stay visible in dark mode.
@@ -424,96 +459,6 @@ const ICONS = {"prefix": "cx", "icons": {"nextjs": {"body": "<g fill=\"__INK__\"
 const dark = () => document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 const ink = () => dark() ? '#ecebe6' : '#1c1c1a';
 
-const icon = (id, name, label, h = 48) => `${id}@{ icon: "cx:${name}", form: "rounded", label: "${label}", pos: "b", h: ${h} }`;
-
-// ---------- Diagram sources ----------
-const D = {
-system: () => `flowchart TB
-  subgraph BR["Your browser"]
-    direction LR
-    ${icon('dash', 'nextjs', 'Dashboard<br/>Next.js · :3000', 52)}
-    ${icon('ext', 'chrome', 'Chrome extension<br/>fills, never submits', 52)}
-  end
-  subgraph SV["This machine · 127.0.0.1"]
-    direction LR
-    ${icon('cc', 'mcp', 'jobpilot MCP server<br/>for Claude Code · read-only', 52)}
-    ${icon('ai', 'python', 'ai :8001<br/>agents and runs · no database', 60)}
-    ${icon('server', 'fastapi', 'server :8000<br/>15 modules · checks every rule', 64)}
-  end
-  subgraph DT["Data and models"]
-    direction LR
-    ${icon('ollama', 'ollama', 'Ollama<br/>qwen3.5:9b · bge-m3', 52)}
-    ${icon('mongo', 'mongodb', 'MongoDB<br/>21 collections · local', 52)}
-    ${icon('tex', 'latex', 'pdflatex<br/>PDF on demand', 44)}
-  end
-  subgraph NET["Internet"]
-    ${icon('wd', 'web', 'Workday career sites<br/>discovery only', 44)}
-  end
-  dash -->|"REST + JWT"| server
-  dash -->|"runs · SSE"| ai
-  ext -->|"profile · fill · status"| server
-  ext -->|"capture"| ai
-  ai -->|"HTTP · your JWT"| server
-  cc -.->|"PAT · read-only"| server
-  server -->|"Beanie"| mongo
-  server --> tex
-  ai -->|"generate · embed"| ollama
-  ai -.->|"scrape"| wd
-  ${['BR:blue', 'SV:green', 'DT:teal', 'NET:pink'].map(s => { const [g, h] = s.split(':'), v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-    return `style ${g} fill:${v('--h-' + h + '-bg')},stroke:${v('--h-' + h)},stroke-width:1.5px,color:${v('--h-' + h)}`; }).join('\n  ')}`,
-};
-
-// ---------- Rendering ----------
-const T = {
-  dark:  { fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", primaryColor: '#262624', primaryTextColor: '#ecebe6', primaryBorderColor: '#4a4a44', nodeBorder: '#4a4a44', mainBkg: '#262624',
-           lineColor: '#8a8a83', textColor: '#ecebe6', clusterBkg: '#1d1d1b', clusterBorder: '#3a3a35', titleColor: '#9c9b94', edgeLabelBackground: '#1d1d1b', fontSize: '14px' },
-  light: { fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", primaryColor: '#ffffff', primaryTextColor: '#1c1c1a', primaryBorderColor: '#cfcfc8', nodeBorder: '#cfcfc8', mainBkg: '#ffffff',
-           lineColor: '#8b8b85', textColor: '#1c1c1a', clusterBkg: '#ffffff', clusterBorder: '#e2e2dd', titleColor: '#6b6b66', edgeLabelBackground: '#f7f7f5', fontSize: '14px' },
-};
-let ready = null, rid = 0;
-function setup() {
-  if (ready === dark()) return;
-  mermaid.registerIconPacks([{ name: 'cx', icons: JSON.parse(JSON.stringify(ICONS).replaceAll('__INK__', ink())) }]);
-  mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict', themeVariables: T[dark() ? 'dark' : 'light'],
-    flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis', nodeSpacing: 34, rankSpacing: 56 } });
-  ready = dark();
-}
-function tools(box) {
-  if (box.previousElementSibling && box.previousElementSibling.classList.contains('mtools')) return;
-  const t = document.createElement('div'); t.className = 'mtools';
-  t.innerHTML = '<button data-z="-" title="Zoom out">−</button><output>100%</output><button data-z="+" title="Zoom in">+</button><button data-z="fit" title="Fit width">fit</button>';
-  box.before(t);
-  t.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const s = +box.dataset.s || 1, z = b.dataset.z;
-    scaleTo(box, z === 'fit' ? fit(box) : s * (z === '+' ? 1.25 : 0.8));
-  });
-}
-const fit = box => Math.min(1, (box.clientWidth - 30) / (+box.dataset.w || 1));
-function scaleTo(box, s) {
-  const svg = box.querySelector('svg'); if (!svg) return;
-  s = Math.min(4, Math.max(0.25, s)); box.dataset.s = s;
-  svg.style.width = box.dataset.w * s + 'px'; svg.style.height = box.dataset.h * s + 'px';
-  const out = box.previousElementSibling && box.previousElementSibling.querySelector('output');
-  if (out) out.textContent = Math.round(s * 100) + '%';
-}
-async function drawBox(box) {
-  if (typeof mermaid === 'undefined') { box.innerHTML = '<p class="why">The diagram library did not load. It comes from cdn.jsdelivr.net, so check the internet connection.</p>'; return; }
-  setup();
-  box.innerHTML = '<p class="why">Drawing…</p>';
-  try {
-    const { svg } = await mermaid.render('mm' + (++rid), D[box.dataset.d]());
-    box.innerHTML = svg;
-    const el = box.querySelector('svg'), vb = el.viewBox.baseVal;
-    box.dataset.w = vb.width; box.dataset.h = vb.height; el.removeAttribute('width'); el.removeAttribute('height');
-    tools(box); scaleTo(box, fit(box));
-    box.dataset.drawn = String(dark());
-  } catch (e) {
-    box.innerHTML = '<p class="why">Diagram failed to draw: ' + String(e.message || e).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</p>';
-  }
-}
-async function drawSection(sec) {
-  for (const box of sec.querySelectorAll('.mm[data-d]')) if (box.dataset.drawn !== String(dark())) await drawBox(box);
-}
 function paintIcons() {
   document.querySelectorAll('.ico[data-i]').forEach(el => {
     const i = ICONS.icons[el.dataset.i]; if (!i) return;
@@ -528,9 +473,9 @@ const FMAP = {
     { head: ['① What you use', [['nextjs', 'Dashboard'], ['chrome', 'Chrome extension']]], groups: [
       { title: 'Dashboard · :3000', icon: 'nextjs', kind: 'mob', cards: [
         ['d1', 'Sign in', 'Login · signup · token refresh', '/login · /signup'],
-        ['d3', 'Settings', 'Search targets · career sources · API tokens · Run discovery', '/settings'],
+        ['d3', 'Settings', 'Search targets, places by country and city · career sources · API tokens · Run discovery', '/settings'],
         ['d2', 'My details · Resume', 'Profile sections · pick a template → base resume', '/profile · /resume'],
-        ['d4', 'Unprocessed · Search', 'Process briefs · filter by tech stack and work mode', '/unprocessed · /search'],
+        ['d4', 'Unprocessed · Process jobs · Search', 'Process briefs · filter by tech stack, place and work mode', '/unprocessed · /process · /search'],
         ['d5', 'Pipeline · Job page', 'Analyze · score · board columns', '/ · /jobs/[id]'],
         ['d6', 'Keyword Selection ⚠', 'Starts with nothing ticked; risk flags never selectable', '/jobs/[id]/keywords'],
         ['d7', 'Resume Preview', 'Tailor · diff · cuts · download .tex or PDF', '/jobs/[id]/preview'],
@@ -552,8 +497,8 @@ const FMAP = {
         ['res', 'resume', 'storeResume gate · PDF · layout'],
         ['app', 'application', 'Board · fill · status · insights'],
         ['aist', 'resume_chunk · skill_inventory · llm_usage', 'Stores the ai tier writes over HTTP'],
-        ['airun', 'ai runs', 'Discovery · process · analysis · scoring'],
-        ['aireq', 'ai requests', 'Tailoring · interview · capture'],
+        ['airun', 'ai runs', 'Discovery · process · analysis · scoring', 'queued by ai, done by the Taskiq worker'],
+        ['aireq', 'ai requests', 'Tailoring · interview · capture · answer suggestions'],
       ] },
     ] },
     { head: ['③ Data and services', [['mongodb', ''], ['ollama', ''], ['latex', ''], ['web', '']]], spread: true, groups: [
@@ -567,7 +512,9 @@ const FMAP = {
         ['c_app', 'applications · answer_bank · applicant_profile', 'Your pipeline and form answers', '', 'mongodb', 'db'],
         ['c_ai', 'resume_chunks · skill_inventories · llm_usage', 'Built for the ai tier', '', 'mongodb', 'db'],
         ['pdf', 'pdflatex', 'PDF on demand, never stored', '30 s · -no-shell-escape', 'latex', 'svc'],
-        ['ollama', 'Ollama', 'Generation and embeddings', 'qwen3.5:9b · bge-m3', 'ollama', 'svc'],
+        ['redis', 'Redis', 'Queue, state and progress of every run', 'finished runs kept 24 h', 'redis', 'svc'],
+        ['ollama', 'Ollama', 'Every generation call', 'qwen3.5:9b · on this machine', 'ollama', 'svc'],
+        ['voy', 'Voyage', 'Embeddings only; the text sent leaves this machine', 'voyage-4-lite · 1024 dims', 'web', 'svc'],
         ['wd', 'Workday career sites', 'Public CXS API', 'robots.txt · ≤2 per host', 'web', 'svc'],
       ] },
     ] },
@@ -580,7 +527,7 @@ const FMAP = {
     ['e1', 'acc', 'web'], ['e2', 'aireq', 'web'], ['e2', 'job', 'web'], ['e3', 'app', 'web'], ['e3', 'prof', 'web'], ['e4', 'app', 'web'],
     ['acc', 'c_acc', 'data'], ['prof', 'c_prof', 'data'], ['prof', 'c_tpl', 'data'], ['job', 'c_jobs', 'data'], ['match', 'c_match', 'data'],
     ['res', 'c_res', 'data'], ['res', 'c_tpl', 'data'], ['res', 'pdf', 'data'], ['app', 'c_app', 'data'], ['aist', 'c_ai', 'data'],
-    ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'],
+    ['airun', 'redis', 'data'], ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'], ['airun', 'voy', 'data'], ['aireq', 'voy', 'data'], ['e3', 'aireq', 'web'],
   ],
 };
 const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -609,8 +556,8 @@ const DMAP = {
         ['base_resumes', 'base_resumes', 'Your default resume, rendered from a template', 'one per account'],
       ] },
       { title: 'Built for the AI tier', icon: 'mongodb', kind: 'db', cards: [
-        ['resume_chunks', 'resume_chunks', 'Profile spans with their bge-m3 vectors', 'text + vector together'],
-        ['skill_inventories', 'skill_inventories', '≤300 skills, each tied to a line that proves it', 'rebuilt on profileHash change'],
+        ['resume_chunks', 'resume_chunks', 'Profile spans with their Voyage vectors', 'text + vector together'],
+        ['skill_inventories', 'skill_inventories', '≤100 skills, each tied to a line that proves it', 'rebuilt on profileHash change'],
         ['llm_usage', 'llm_usage', 'One row per model call: tokens and time', 'cost and latency budgets'],
       ] },
     ] },
@@ -621,6 +568,7 @@ const DMAP = {
         ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday only today', 'mongodb', 'db'],
         ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', 'previews on disk', 'mongodb', 'db'],
         ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl · templates/previews', 'not in MongoDB', 'latex', 'svc'],
+        ['runs', 'Run state', 'Redis: each run’s fields, results, progress events and heartbeat', 'jobpilot:{kind}:{run id}:* · kept 24 h', 'redis', 'svc'],
       ] },
     ] },
   ],
@@ -634,18 +582,20 @@ const DMAP = {
 const AIMAP = {
   uses: ['Calls', 'Called by'], gap: 64,
   cols: [
-    { head: ['① ai/api: routes', [['python', 'one run slot per kind · SSE']]], groups: [
+    { head: ['① ai/api: routes', [['python', 'one run per kind · Redis · SSE']]], groups: [
       { title: 'Runs · progress over SSE', icon: 'python', kind: 'web', cards: [
-        ['i-disc', 'discovery', 'Your enabled Workday sources; 202, your own run 200, another account’s 409', 'POST /runs/discovery/start'],
-        ['i-anl', 'analysis · enrichment', 'Analyze: ≤50 jobs, two at a time (Semaphore 2). Process: brief and details, no match', '/runs/analysis · /runs/enrichment'],
+        ['i-disc', 'discovery', 'Your enabled Workday sources; 202, your own run 200, another account’s 409', 'POST /runs/discovery/start · GET …/events'],
+        ['i-anl', 'analysis · enrichment', 'Analyze: ≤50 jobs, two at a time. Process: brief and details, two at a time, no match', '/runs/analysis/start · /runs/enrichment/start · /stop'],
         ['i-score', 'scoring', '≤50 jobs inside your Search targets; a failure is recorded, the run goes on', 'POST /runs/scoring/start'],
       ] },
       { title: 'Requests · plain HTTP', icon: 'python', kind: 'web', cards: [
-        ['i-tail', 'tailoring', 'Tailor, then rank cuts and apply the ones you tick', 'POST /tailoring/{jobId} · /cuts · /cut'],
+        ['i-tail', 'tailoring', 'Tailor, then rank cuts and apply the ones you tick', 'POST /tailoring/{jobId} · /cuts/{jobId} · /cut/{jobId}'],
         ['i-int', 'interview', 'Prep pack for a scored job', 'POST /interview/{jobId}'],
         ['i-cap', 'capture', 'Called by the extension', 'POST /capture/{descId}'],
+        ['i-ans', 'answers', 'Called by the extension: stored answers for questions the word match missed', 'POST /answers/suggest'],
       ] },
       { title: 'Shared', icon: 'python', kind: 'web', cards: [
+        ['i-runs', 'api/runs · worker.py', 'Every run above is queued in Redis and done by the worker, which heartbeats every 10 s', 'taskiq worker worker:broker --workers 1'],
         ['i-usage', 'api/usage.py', 'Every model call’s tokens and time, posted at run end', 'POST /llm-usage'],
         ['i-deps', 'api/deps.caller', 'Checks the forwarded token once, then caches it 60 s', 'GET /account/getAccount'],
         ['i-set', 'settings', 'Model and scrape settings, from env values only', 'GET /settings'],
@@ -657,25 +607,28 @@ const AIMAP = {
         ['i-aan', 'agents/analysis', 'techStack → details → match; enrich() runs only the first two', 'uses matching · details'],
         ['i-rect', 'agents/matching · rectify', 'brief → gates → compare → near misses → score', 'uses cleaning · gates · inventory · evidence'],
         ['i-inv', 'agents/inventory', 'Profile → ≤100 verified skills, cached by profileHash', 'uses cleaning · evidence'],
-        ['i-tl', 'agents/tailoring · cuts', 'PlacementPlan → review → apply; cuts rank bullets by bge-m3', 'writes ai/output/tailored/*.tex'],
+        ['i-tl', 'agents/tailoring · cuts', 'PlacementPlan → review → apply; cuts rank bullets by embedding', 'writes ai/output/tailored/*.tex'],
         ['i-iv', 'agents/interview', 'Questions · STAR outlines · gaps; stories must quote the profile', 'uses inventory · evidence'],
         ['i-prs', 'agents/parsing', 'Captured page → job + brief, one call', 'uses cleaning · matching'],
+        ['i-aag', 'agents/answers', 'Closest stored answers by embedding, then the model picks one or none; never writes an answer', 'work-rights and equal-opportunity questions excluded'],
         ['i-pure', 'agents/evidence · cleaning · gates', 'Pure checks, no model: verified_span, occurrences, fence the JD, 6 gates', 'used by every agent above'],
       ] },
     ] },
     { head: ['③ config/llm · rag/ · jobpilot_api', [['ollama', 'models'], ['mcp', 'the data path']]], spread: true, groups: [
       { kind: 'api', cards: [
         ['i-llm', 'config/llm.generate', 'Strict JSON schema · temperature 0 · ≤3 attempts · context budget · <document> fence', 'roles DEFAULT · BRIEF · INVENTORY · MATCH'],
-        ['i-emb', 'rag/embeddings', 'httpx → /v1/embeddings · bge-m3 · 1024 dims checked on every reply', 'ai/rag/embeddings.py'],
+        ['i-emb', 'rag/embeddings', 'voyageai SDK · voyage-4-lite · 1024 dims checked on every reply', 'ai/rag/embeddings.py'],
         ['i-idx', 'rag/indexing', 'embed_pending: chunks with no vector or another model, batches of 32', 'via rag/embeddings and the client'],
-        ['i-ret', 'rag/retrieval', 'nearest_spans: each Missing label, threshold 0.53', 'POST /resume-chunk/search-many'],
+        ['i-ret', 'rag/retrieval', 'nearest_spans: each Missing label, threshold 0.45', 'POST /resume-chunk/search-many'],
         ['i-cli', 'jobpilot_api/client', 'Plain httpx, token in a ContextVar: the agents’ only path to data', 'mcp_servers/jobpilot_api/client.py'],
         ['i-mcp', 'jobpilot_api/server', 'FastMCP · stdio · 11 read-only tools for Claude Code; the runs do not use it', 'acts with JOBPILOT_PAT'],
       ] },
     ] },
     { head: ['④ Outside the ai process', [['web', 'on this machine or the internet']]], spread: true, groups: [
       { kind: 'db', cards: [
-        ['i-oll', 'Ollama', 'qwen3.5:9b generation · bge-m3 embeddings', '127.0.0.1:11434', 'ollama'],
+        ['i-red', 'Redis', 'Taskiq stream · run state, results, events', '127.0.0.1:6379', 'redis'],
+        ['i-oll', 'Ollama', 'qwen3.5:9b · every generation call', '127.0.0.1:11434', 'ollama'],
+        ['i-voy', 'Voyage', 'voyage-4-lite embeddings; the text sent leaves this machine', 'api.voyageai.com', 'web'],
         ['i-srv', 'server :8000', '/api/* with your JWT, or a read-only PAT', 'the only database', 'fastapi'],
         ['i-wd', 'Workday sites', 'Public CXS API · robots-checked fetch', 'discovery and expiry only', 'web'],
       ] },
@@ -683,12 +636,12 @@ const AIMAP = {
   ],
   links: [
     ['i-disc', 'i-src', 'web'], ['i-anl', 'i-aan', 'web'], ['i-score', 'i-rect', 'web'], ['i-tail', 'i-tl', 'web'], ['i-int', 'i-iv', 'web'],
-    ['i-cap', 'i-prs', 'web'], ['i-usage', 'i-cli', 'web'], ['i-deps', 'i-cli', 'web'],
+    ['i-cap', 'i-prs', 'web'], ['i-ans', 'i-aag', 'web'], ['i-aag', 'i-llm', 'mob'], ['i-aag', 'i-emb', 'mob'], ['i-aag', 'i-cli', 'mob'], ['i-runs', 'i-red', 'web'], ['i-usage', 'i-cli', 'web'], ['i-deps', 'i-cli', 'web'],
     ['i-src', 'i-cli', 'mob'], ['i-src', 'i-wd', 'mob'], ['i-aan', 'i-cli', 'mob'],
     ['i-rect', 'i-llm', 'mob'], ['i-rect', 'i-idx', 'mob'], ['i-rect', 'i-ret', 'mob'], ['i-rect', 'i-cli', 'mob'],
     ['i-inv', 'i-llm', 'mob'], ['i-inv', 'i-cli', 'mob'], ['i-tl', 'i-llm', 'mob'], ['i-tl', 'i-emb', 'mob'], ['i-tl', 'i-cli', 'mob'],
     ['i-iv', 'i-llm', 'mob'], ['i-iv', 'i-cli', 'mob'], ['i-prs', 'i-llm', 'mob'], ['i-prs', 'i-cli', 'mob'],
-    ['i-llm', 'i-oll', 'db'], ['i-emb', 'i-oll', 'db'], ['i-idx', 'i-oll', 'db'], ['i-idx', 'i-srv', 'db'], ['i-ret', 'i-oll', 'db'], ['i-ret', 'i-srv', 'db'],
+    ['i-llm', 'i-oll', 'db'], ['i-emb', 'i-voy', 'db'], ['i-idx', 'i-voy', 'db'], ['i-idx', 'i-srv', 'db'], ['i-ret', 'i-voy', 'db'], ['i-ret', 'i-srv', 'db'],
     ['i-cli', 'i-srv', 'db'], ['i-mcp', 'i-srv', 'db'],
   ],
 };
@@ -750,42 +703,46 @@ const APPFLOW = {
   lanes: [
     ['you', 'You', 'dashboard :3000', 'nextjs'],
     ['server', 'server :8000', 'REST API · the only database', 'fastapi'],
-    ['ai', 'ai :8001', 'plain code + every model call', 'python'],
-    ['llm', 'Ollama', 'qwen3.5:9b · bge-m3', 'ollama'],
+    ['ai', 'ai :8001 + worker', 'plain code + every model call', 'python'],
+    ['llm', 'Models', 'Ollama qwen3.5:9b · Voyage for EMBED', 'ollama'],
     ['ext', 'Chrome extension', 'Manifest V3', 'chrome'],
   ],
   steps: [
-    ['y1', 'you', 1, 'Set up your account', 'My Details · Search targets · pick a template', 'API only · once'],
-    ['x1', 'server', 1, 'Store the profile', 'accounts · profile ×5 · preferences · base_resumes', 'no model call'],
-    ['y2', 'you', 2, 'Run discovery', 'Settings: fetch jobs for your targets'],
-    ['a1', 'ai', 2, 'Scrape Workday', 'robots.txt · ≤2 requests per host · expiry sweep'],
-    ['x2', 'server', 2, 'createJob', 'content-hash dedup · jobs, job_descriptions'],
-    ['e1', 'ext', 2, 'Capture a page', 'the posting you are on'],
-    ['l1', 'llm', 2, 'Parse the capture', 'title, company, details, brief', 'LLM · 1 call'],
-    ['y3', 'you', 3, 'Process', 'Unprocessed: one, several or all'],
-    ['a2', 'ai', 3, 'Read the JD once', 'brief, no match yet'],
-    ['l2', 'llm', 3, 'Brief', 'skills · years · salary · mode · languages', 'LLM ①'],
-    ['x3', 'server', 3, 'Store the brief', 'techStack → processed = true · Search filters'],
-    ['y4', 'you', 4, 'Analyze', '≤10 jobs a click, or one job · progress over SSE'],
-    ['a3', 'ai', 4, 'Gates, compare, score', 'brief reused · 6 gates in code · coverage %'],
-    ['l3', 'llm', 4, 'Compare · near misses', 'brief vs your skill inventory', 'LLM ② · EMBED'],
-    ['x4', 'server', 4, 'writeMatch', 'review gate → pending'],
-    ['y5', 'you', 5, 'Keyword Selection', 'starts with nothing ticked; you tick the missing ones', 'FR-2.5', 'gate'],
-    ['x5', 'server', 5, 'Store your selection', 'only keys ⊆ missing, else 422'],
-    ['y6', 'you', 6, 'Tailor resume', 'Preview · diff · cuts · PDF'],
-    ['a4', 'ai', 6, 'Placement and checks', 'unticked keyword → refused · no new words'],
-    ['l4', 'llm', 6, 'Placement', 'sees skill groups, not the .tex', 'LLM · 1 call'],
-    ['x6', 'server', 6, 'storeResume', 're-checks: only ticked keywords · 409 / 422', '', 'gate'],
-    ['e2', 'ext', 7, 'Autofill', 'fills and highlights; never submits', 'no model call', 'gate'],
-    ['x7', 'server', 7, 'Fill recorded', 'status staged · applications, answer_bank'],
+    ['y1', 'you', 1, 'Set up your account', 'My Details: experience, skills · Settings: Search targets, sources · Resume: pick a template', 'API only · once'],
+    ['x1', 'server', 1, 'Store the profile', 'signup / login → JWT · 5 profile endpoints → reindex · render template · PDF. No model call: chunks are embedded later, at Analyze', 'accounts · profile ×5 · preferences · career_sources · base_resumes · resume_chunks'],
+    ['y2', 'you', 2, 'Run discovery', 'Settings: fetch jobs for your targets', 'POST :8001 /runs/discovery/start'],
+    ['a1', 'ai', 2, 'Scrape Workday', 'robots.txt · rate limited · keeps Search-target matches · expiry sweep: removed posting → expired', 'sources/ · no model call'],
+    ['x2', 'server', 2, 'createJob', 'content-hash dedup, repeats skipped · POST /job-description stores the page', 'jobs · job_descriptions'],
+    ['e1', 'ext', 2, 'Capture a page', 'save the posting you are on', 'POST :8001 /capture'],
+    ['l1', 'llm', 2, 'Parse the capture', 'title, company, details, brief', 'LLM · 1 call · qwen3.5:9b'],
+    ['y3', 'you', 3, 'Process', 'Unprocessed: one row, several (queued) or all · Stop ends after the jobs in hand', 'POST :8001 /runs/enrichment/start'],
+    ['a2', 'ai', 3, 'Read the JD once', 'chosen jobs first, then the rest · two at a time, no match · verified against the JD', 'details only where empty'],
+    ['l2', 'llm', 3, 'Brief', 'the call Analyze would make: skills · years · salary · mode · languages', 'LLM ① · 1 call per job'],
+    ['x3', 'server', 3, 'Store the brief', 'GET /job/unenriched, newest first · techStack → processed = true · Search filters on techStack and workMode', 'jobs · job_descriptions'],
+    ['y4', 'you', 4, 'Analyze', 'Pipeline: ≤10 jobs a click, or one job · progress over SSE · Board and Job details show score, findings, tech stack', 'POST :8001 /runs/analysis/start'],
+    ['a3', 'ai', 4, 'Clean and gate', 'strip boilerplate, fence as untrusted text · brief reused if Process read it · your rules: location · visa · deal-breakers · language · mode · years; a fail stops here', 'code, no model'],
+    ['l3', 'llm', 4, 'Compare', 'brief vs your skill inventory → present · missing · risks. The inventory reads your profile once, cached until you edit it', 'LLM ② · LLM inventory'],
+    ['l6', 'llm', 4, 'Near misses', 'missing keywords vs your resume chunks: cosine, a hint, never a tick', 'EMBED · Voyage'],
+    ['a6', 'ai', 4, 'Score', 'keyword coverage, weighted %', 'arithmetic, not the model'],
+    ['x4', 'server', 4, 'writeMatch', 'review gate → pending · every call’s tokens stored at run end', 'matches · llm_usage · skill_inventories · resume_chunks.embedding'],
+    ['y5', 'you', 5, 'Keyword Selection', 'starts with nothing ticked; you tick the missing ones · the pipeline waits for you here', 'FR-2.5', 'gate'],
+    ['x5', 'server', 5, 'Store your selection', 'only what you ticked: keys ⊆ missing, else 422', 'POST /match/selection · matches.selectedKeys'],
+    ['y6', 'you', 6, 'Tailor resume', 'Preview / Diff · tick cuts · download .tex or PDF', 'POST :8001 /tailoring/{job}'],
+    ['a4', 'ai', 6, 'Checks', 'unticked keyword → refused · no new words in a bullet'],
+    ['l4', 'llm', 6, 'Placement', 'where each ticked keyword goes · sees skill groups, not the .tex', 'LLM · 1 call'],
+    ['l7', 'llm', 6, 'Cuts, if over a page', 'least relevant bullets first · nothing cut until you tick', 'EMBED · Voyage'],
+    ['x6', 'server', 6, 'storeResume', 're-checks: only ticked keywords, else 409 / 422 · layout check · pdflatex PDF', 'resumes', 'gate'],
+    ['e2', 'ext', 7, 'Autofill', 'fills and highlights fields; never submits · matching is rule-based', 'job context + saved answers', 'gate'],
+    ['l8', 'llm', 7, 'Suggest answers', 'for questions the rules missed: a stored answer or none; you accept it', 'EMBED, then LLM'],
+    ['x7', 'server', 7, 'Fill recorded', 'what was filled and what is still open · status does not move', 'applications · answer_bank'],
     ['y7', 'you', 7, 'Press Submit yourself', 'then "I submitted this" · confirmedByUser', '', 'gate'],
-    ['y8', 'you', 8, 'Applications · Insights', 'applied → interview → offer · skill gaps'],
-    ['x8', 'server', 8, 'Track', 'status history · follow-up +5 days'],
+    ['y8', 'you', 8, 'Applications · Insights', 'applied → interview → offer · skill gaps across your jobs · open the interview prep', 'POST :8001 /interview/{job}'],
+    ['x8', 'server', 8, 'Track', 'status history · follow-up +5 days · insights: arithmetic over your outcomes', 'PATCH /application/status · PUT /application/prep'],
     ['a5', 'ai', 8, 'Interview prep', 'questions · STAR outlines · gaps'],
     ['l5', 'llm', 8, 'Prep pack', 'stories must quote your profile', 'LLM · 1 call per job'],
   ],
   links: [['y1', 'x1'], ['y1', 'y2'], ['a1', 'x2'], ['e1', 'l1'], ['y2', 'y3'], ['x2', 'x3'], ['a2', 'l2'], ['a2', 'x3'], ['a2', 'a3'],
-    ['a3', 'l3'], ['a3', 'x4'], ['x4', 'y5'], ['y5', 'x5'], ['y5', 'y6'], ['a4', 'l4'], ['a4', 'x6'], ['x6', 'x7'], ['e2', 'x7'], ['y7', 'x7'],
+    ['a3', 'l3'], ['l3', 'l6'], ['a3', 'a6'], ['a6', 'x4'], ['l4', 'l7'], ['e2', 'l8'], ['x4', 'y5'], ['y5', 'x5'], ['y5', 'y6'], ['a4', 'l4'], ['a4', 'x6'], ['x6', 'x7'], ['e2', 'x7'], ['y7', 'x7'],
     ['y7', 'y8'], ['y8', 'x8'], ['a5', 'l5'], ['a5', 'x8']],
 };
 const FLOWS = {
@@ -797,59 +754,61 @@ const FLOWS = {
       ['q2', 'server', 2, 'Check the password', 'Argon2 · one error for bad email or password'],
       ['q3', 'app', 3, 'Keep the tokens', 'access 60 min · refresh 30 days · dashboard: sessionStorage · extension worker: storage.session / storage.local'],
       ['q4', 'ai', 4, 'AI-tier call', 'token forwarded, never minted · checked once, cached 60 s by sha256(token)'],
-      ['q5', 'server', 4, 'Every server call', 'Bearer JWT (HS256, kind = access) or jp_pat_ → CurrentUser'],
+      ['q5', 'server', 4, 'Every server call', 'Bearer JWT (HS256, kind = access) or jp_pat_ → CurrentUser', 'CORS → access log → error middleware'],
       ['q6', 'server', 5, 'Refused', '401: refresh once and replay, else /login · a PAT write gets 403', '', 'gate'],
       ['q7', 'mongo', 5, 'Read or write your rows', 'every query filters on userId; shared jobs need none'],
       ['q8', 'app', 6, 'Response', 'shown on the screen']],
     links: [['q1', 'q2'], ['q2', 'q3'], ['q3', 'q4'], ['q3', 'q5'], ['q4', 'q5'], ['q5', 'q6', 'gate'], ['q5', 'q7'], ['q7', 'q8']],
-    note: 'The ai tier never issues or stores a token. A personal access token (jp_pat_…) is created in Settings, at most five per account, and stored only as SHA-256. It is read-only: every GET plus the job and chunk searches; any other call gets 403, and it cannot create or revoke tokens. The jobpilot MCP server acts with one.',
+    note: 'The ai tier never issues or stores a token. A personal access token (jp_pat_…) is created in Settings, at most five per account, and stored only as SHA-256. Background runs swap your access token for an 8-hour run token at the start, so a long run outlives the login token. It is read-only: every GET plus the job and chunk searches; any other call gets 403, and it cannot create or revoke tokens. The jobpilot MCP server acts with one.',
   },
   discovery: {
     desc: 'Settings → Run discovery → Workday tenants → jobs and descriptions. No model call anywhere in discovery.',
-    lanes: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai', 'api/discovery · sources.run_all', 'python'],
+    lanes: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai', 'api/discovery · worker: sources.run_all', 'python'], ['queue', 'Redis', 'Taskiq broker · run state', 'redis'],
       ['server', 'server', 'job · job-description · career-source', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
     steps: [['d1', 'you', 1, 'Run discovery', 'POST /runs/discovery/start {limit?}'],
-      ['d2', 'ai', 2, 'Start the run', '202 · 409 if another account\'s run · progress over SSE'],
+      ['d2', 'ai', 2, 'Start the run', '202 · yours already running → 200 · another account\'s → 409 · progress over SSE'],
       ['d3', 'server', 2, 'Read your targets', 'enabled career sources · preferences → filters'],
-      ['d4', 'wd', 3, 'Search each company', 'robots.txt checked every request · ≤5 pages × 20 · Semaphore(4)'],
-      ['d5', 'ai', 4, 'Keep the matches', 'word-bounded title match · country facet · already stored?'],
-      ['d6', 'server', 5, 'createJob + description', 'dedupHash · link description to job'],
-      ['d9', 'ai', 5, 'Stop', 'a 401 from the server aborts the whole run', '', 'gate'],
-      ['d7', 'ai', 6, 'Expiry sweep', "each stored posting's own URL checked; gone → expiredAt"],
-      ['d8', 'you', 7, 'Run done', 'SSE: company_done · run_done {new}']],
-    links: [['d1', 'd2'], ['d2', 'd3'], ['d3', 'd4'], ['d4', 'd5'], ['d5', 'd6'], ['d5', 'd9', 'gate'], ['d6', 'd7'], ['d7', 'd8']],
-    note: 'Workday is the only adapter so far. robots.txt is fetched once per site per run and checked before every request; 404/410 means allow, any other error means disallow. dedupHash = sha256(lowercased career_page | company | refId). Skill keywords are searched too: ≤2 pages, kept only if the JD names a skill. After the last company an expiry sweep asks each stored posting’s own URL whether it is still up: GET /job/expiryCheck, then PATCH /job/updateJob with checkedAt, and expiredAt when it is gone.',
+      ['dq', 'queue', 3, 'Queue the run', 'the worker takes it; results and progress come back here', 'discovery.process'],
+      ['d4', 'wd', 4, 'Search each company', 'robots.txt checked every request · ≤5 pages × 20 · Semaphore(4)'],
+      ['d5', 'ai', 5, 'Keep the matches', 'word-bounded title match · country facet · already stored?'],
+      ['d6', 'server', 6, 'createJob + description', 'dedupHash · link description to job'],
+      ['d9', 'ai', 6, 'Stop', 'a 401 from the server aborts the whole run', '', 'gate'],
+      ['d7', 'ai', 7, 'Expiry sweep', "each stored posting's own URL checked; gone → expiredAt"],
+      ['d8', 'you', 8, 'Run done', 'SSE: company_done · run_done {new}']],
+    links: [['d1', 'd2'], ['d2', 'd3'], ['d3', 'dq'], ['dq', 'd4'], ['d4', 'd5'], ['d5', 'd6'], ['d5', 'd9', 'gate'], ['d6', 'd7'], ['d7', 'd8']],
+    note: 'Workday is the only adapter so far (ADAPTERS = {workday}). robots.txt is fetched once per site per run and checked before every request; 404/410 means allow, any other error means disallow. dedupHash = sha256(lowercased career_page | company | refId). Skill keywords are searched too: ≤2 pages, kept only if the JD names a skill. After the last company an expiry sweep asks each stored posting’s own URL whether it is still up: GET /job/expiryCheck, then PATCH /job/updateJob with checkedAt, and expiredAt when it is gone.',
   },
   analysis: {
     desc: 'The two buttons that turn a stored job into a match: Analyze (one job, or up to 10 new ones) and Topbar Refresh (a scoring run).',
-    lanes: [['you', 'Dashboard', 'Pipeline · Job page · Topbar', 'nextjs'], ['ai', 'ai', 'api/analysis · api/scoring', 'python'],
+    lanes: [['you', 'Dashboard', 'Pipeline · Job page · Topbar', 'nextjs'], ['ai', 'ai', 'api/analysis · api/scoring · worker', 'python'], ['queue', 'Redis', 'Taskiq broker · run state', 'redis'],
       ['llm', 'Ollama', 'BRIEF · MATCH', 'ollama'], ['server', 'server', 'job · match · llm-usage', 'fastapi']],
-    steps: [['n1', 'you', 1, 'Analyze', '≤10 new jobs, or one job · Refresh = scoring run (≤50, your targets only)'],
-      ['n2', 'ai', 2, 'Start the run', '≤50 jobs · two at a time (Semaphore 2) · SSE, replayed on reconnect'],
+    steps: [['n1', 'you', 1, 'Analyze', 'Pipeline: {newest: min(10, unscored)} · Job page: {jobIds: [id]} · Refresh: a scoring run, no body, also re-reads /status'],
+      ['n2', 'ai', 2, 'Start the run', '202 + the run · yours running → 200 · another account\'s → 409 · ≤50 jobs, two at a time', 'SSE: run_started · job_started · step_started · step · job_done · run_done; replayed on reconnect'],
+      ['nq', 'queue', 2, 'Queue the run', 'the worker takes it · results, events and a 10 s heartbeat come back here', 'analysis.process · scoring.process'],
       ['n3', 'ai', 3, 'Already done?', 'match stored and techStack set → skip the job', '', 'gate'],
       ['n4', 'llm', 3, 'Brief', 'stored brief (v5) reused, else one BRIEF call', 'LLM'],
-      ['n5', 'server', 4, 'Tech stack + details', 'experience · salary · workMode · jobType · deadline; empty fields only'],
+      ['n5', 'server', 4, 'Tech stack + details', 'no model call: tech-kind requirements → techStack, skipped when already stored · experience · salary · workMode · jobType · deadline, empty fields only', 'PATCH /job/updateJob'],
       ['n6', 'ai', 5, 'Match (rectify)', 'gates → compare → near misses → score'],
       ['n7', 'server', 6, 'writeMatch · llm_usage', 'review gate → pending · every call\'s tokens at run end'],
       ['n8', 'you', 7, 'Board updated', 'score · findings · tech stack']],
-    links: [['n1', 'n2'], ['n2', 'n3', 'gate'], ['n2', 'n4'], ['n4', 'n5'], ['n5', 'n6'], ['n6', 'n7'], ['n7', 'n8']],
-    note: 'Each step is wrapped: a failure is recorded on the job and the next step still runs. The Process buttons (Unprocessed, and Process all on Search) run the brief and details alone through /runs/enrichment, so Search can filter on the tech stack and Analyze later skips straight to the match. A scoring run stops at SCORING_MAX_JOBS (50) and reports how many remain; a 401 from the server ends any run early.',
+    links: [['n1', 'n2'], ['n2', 'nq'], ['nq', 'n3', 'gate'], ['nq', 'n4'], ['n4', 'n5'], ['n5', 'n6'], ['n6', 'n7'], ['n7', 'n8']],
+    note: 'Each step is wrapped: a failure is recorded on the job and the next step still runs. A job with no description text is reported, not analyzed. The details are copies of what the brief already checked against the text, so only the brief and the compare call a model. The Process buttons (Unprocessed, and Process all on Search) run the brief and details alone through /runs/enrichment, so Search can filter on the tech stack and Analyze later skips straight to the match. A scoring run takes GET /match/unscored?limit=50&relevant=true, only jobs inside your Search targets, one job at a time, skips ids it already tried, and records a failure and goes on. It stops at SCORING_MAX_JOBS (50) and reports how many remain; a 401 from the server ends any run early. Runs happen in the Taskiq worker, one per kind at a time across all accounts, and a reload of ai leaves them going. With no worker, or one that died, the run is marked failed after 30 seconds without a heartbeat.',
   },
   rectify: {
     desc: 'How a match is built, and where each model answer gets checked before it counts.',
-    lanes: [['server', 'server', 'reads and writes', 'fastapi'], ['ai', 'ai · rectify', 'deterministic checks', 'python'], ['llm', 'Ollama', 'BRIEF · INVENTORY · MATCH · bge-m3', 'ollama']],
+    lanes: [['server', 'server', 'reads and writes', 'fastapi'], ['ai', 'ai · rectify', 'deterministic checks', 'python'], ['llm', 'Models', 'Ollama: BRIEF · INVENTORY · MATCH · Voyage: embed', 'ollama']],
     steps: [['r1', 'server', 1, 'Load', 'job · description · profile · GET /preference: targets, deal-breakers, work rights, languages'],
       ['r2', 'ai', 2, 'ensure_brief', 'stored with briefVersion 5? reuse it'],
       ['r3', 'llm', 2, 'BRIEF', 'evidence quote verbatim in the JD · mentions counted by regex, not the model · years, location, rights only if stated', 'LLM → PUT /job-description/storeBrief'],
-      ['r4', 'ai', 3, 'Gates in code', 'location → work rights → deal-breakers → language → work mode → experience'],
+      ['r4', 'ai', 3, 'Gates in code', 'location → work rights → deal-breakers → language → work mode → experience · first failure wins'],
       ['r5', 'server', 4, 'Gated match', 'score 0 · review skipped · no compare call', '', 'gate'],
       ['r6', 'ai', 4, 'ensure_inventory', 'profileHash unchanged? reuse it'],
       ['r7', 'llm', 4, 'INVENTORY', '≤100 skills · quote (≥8 chars) must be in the profile · lines addressed to a model are dropped', 'LLM → PUT /skill-inventory/replaceInventory · asyncio.Lock'],
       ['r8', 'ai', 5, 'Compare', 'label in the profile or an alias → Present, no model'],
       ['r9', 'llm', 5, 'MATCH', "'present' cites a real inventory id · risks: closed list, ≤5, never a requirement", 'LLM · work-rights and language risks added in code'],
-      ['r10', 'llm', 6, 'Near misses', 'cosine ≥ 0.53 → a hint; the requirement stays Missing', 'EMBED → search-many: same model, limit 1'],
-      ['r11', 'ai', 7, 'Score', 'Σ mentions(present) ÷ Σ mentions × 100 · regex counts'],
-      ['r12', 'server', 8, 'writeMatch', 'promptVersion 2 · review reset to pending']],
+      ['r10', 'llm', 6, 'Near misses', 'embed_pending, then each Missing label (Voyage) · cosine ≥ 0.45 (provisional) → a hint, advisory only; the requirement stays Missing', 'EMBED → POST /resume-chunk/search-many: exact cosine over your chunks, same model, limit 1'],
+      ['r11', 'ai', 7, 'Score', 'Σ mentions(present) ÷ Σ mentions × 100 · regex counts, not embedding similarity'],
+      ['r12', 'server', 8, 'writeMatch', 'POST /match/writeMatch · model + promptVersion · review reset to pending']],
     links: [['r1', 'r2'], ['r2', 'r3'], ['r3', 'r4'], ['r4', 'r5', 'gate'], ['r4', 'r6'], ['r6', 'r7'], ['r7', 'r8'], ['r8', 'r9'], ['r9', 'r10'], ['r10', 'r11'], ['r11', 'r12']],
     note: 'The gates run in code on the brief and the cleaned posting before the inventory or the compare call is paid for; the first failure wins and the board shows the job as set aside. Silence passes, except work rights, which add an "unverified" risk. The score is arithmetic over regex mention counts, so the model never sets the number. BRIEF, INVENTORY and MATCH are role endpoints on Ollama; each falls back to DEFAULT (qwen3.5:9b).',
   },
@@ -857,14 +816,14 @@ const FLOWS = {
     desc: 'The pause before anything reaches your resume. It is server state on the match, not a LangGraph interrupt.',
     lanes: [['server', 'server', 'matches.review.state', 'fastapi'], ['you', 'Keyword Selection', 'FR-2.5', 'nextjs'], ['ai', 'ai · tailoring', 'needs the gate', 'python']],
     steps: [['g1', 'server', 1, 'Pending', 'set by every ungated writeMatch · selectedKeys empty'],
-      ['g2', 'you', 2, 'Tick the keywords', 'nothing ticked to start · risk flags never selectable · Tailor disabled until one'],
+      ['g2', 'you', 2, 'Tick the keywords', 'nothing ticked to start · risk flags never selectable · Tailor disabled until one', 'POST /match/selection {selectedKeys} or {skip: true}'],
       ['g3', 'server', 3, 'Selected', 'selectedKeys ⊆ missing · unknown key → 422'],
       ['g4', 'server', 3, 'Skipped', 'job set aside, no tailoring · a gated match lands here with no click', '', 'gate'],
       ['g5', 'ai', 4, 'Tailoring allowed', 'POST /tailoring and storeResume both need selected'],
       ['g6', 'ai', 4, 'Refused', 'not selected or no keys → 409', '', 'gate'],
       ['g7', 'server', 5, 'Re-score', 'writeMatch reopens the gate → pending']],
     links: [['g1', 'g2'], ['g2', 'g3'], ['g2', 'g4', 'gate'], ['g3', 'g5'], ['g4', 'g6', 'gate'], ['g5', 'g7']],
-    note: 'The server accepts an empty selection as selected; only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked (see Findings).',
+    note: 'A match written with a gate (location, work rights, deal-breaker, language, work mode or experience) lands in skipped with no click, and the board shows the job as set aside. The server accepts an empty selection as selected; only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked (see Findings).',
   },
   tailoring: {
     desc: 'From the keywords you ticked to a staged application. The model proposes placements only; code decides what is applied, and the server re-checks it.',
@@ -878,9 +837,9 @@ const FLOWS = {
       ['t6', 'server', 5, 'storeResume', 'gate selected? incorporated ⊆ selected?'],
       ['t7', 'server', 6, 'Stage the application', 'new version → application staged'],
       ['t8', 'server', 6, 'Refused', '409 gate · 422 Fabrication', '', 'gate'],
-      ['t9', 'you', 7, 'Preview', 'diff · layout check · PDF compiled on demand']],
+      ['t9', 'you', 7, 'Preview', 'GET /resume/pdf/{job}: pdflatex on demand · GET /resume/layout/{job}: page count, stranded headings']],
     links: [['t1', 't2'], ['t2', 't3'], ['t3', 't4'], ['t4', 't5'], ['t4', 't6'], ['t6', 't7'], ['t6', 't8', 'gate'], ['t7', 't9']],
-    note: 'The layout check compiles the tailored and base PDFs and compares page counts. Over the page target, /tailoring/{job}/cuts ranks bullets by bge-m3 relevance, protecting any bullet with a ticked keyword; /cut deletes only the lines you tick and stores a new version through the same storeResume checks.',
+    note: 'The tailored .tex goes to disk on the ai side; its content and metadata are stored in resumes. The layout check compiles the tailored and base PDFs, compares page counts and flags headings stranded at the foot of a page. Over the page target, /tailoring/cuts/{job} ranks bullets by embedding relevance, protecting any bullet with a ticked keyword; /tailoring/cut/{job} deletes only the lines you tick and stores a new version through the same storeResume checks.',
   },
   capture: {
     desc: 'Turning any job page into a stored, parsed job. The content script makes no network calls; everything goes through the worker.',
@@ -908,11 +867,12 @@ const FLOWS = {
       ['f4', 'content', 4, 'Pick an answer', 'bank exact → applicant → profile → fuzzy > 0.75 → none'],
       ['f5', 'ats', 5, 'Fill + highlight', 'green: filled · amber dashed: pending · base PDF via DataTransfer'],
       ['f6', 'content', 5, 'No confident answer', 'marked pending, never guessed', '', 'gate'],
-      ['f7', 'server', 6, 'Record the fill', 'POST /application/fill/{id} · status staged'],
+      ['f7', 'server', 6, 'Record the fill', 'POST /application/fill/{id}: what was filled and what is pending · status does not move'],
+      ['f10', 'you', 6, 'Suggested answers', 'the panel offers a stored answer for a pending question; you accept or type your own', 'POST :8001 /answers/suggest'],
       ['f8', 'you', 7, 'Submit yourself', 'no submit(), requestSubmit or Enter anywhere', '', 'gate'],
       ['f9', 'server', 8, 'I submitted this', 'applied needs confirmedByUser, else 409 · follow-up +5 days']],
-    links: [['f1', 'f2'], ['f2', 'f3'], ['f3', 'f4'], ['f4', 'f5'], ['f4', 'f6', 'gate'], ['f5', 'f7'], ['f7', 'f8'], ['f8', 'f9']],
-    note: 'The base resume PDF, not the tailored one, is attached with DataTransfer, which reverses the FR-5.5 rule (see Drift); if the page refuses it, the field is marked pending. Nothing writes to the answer bank yet, so its step only matches seeded answers.',
+    links: [['f1', 'f2'], ['f2', 'f3'], ['f3', 'f4'], ['f4', 'f5'], ['f4', 'f6', 'gate'], ['f5', 'f7'], ['f6', 'f10', 'gate'], ['f7', 'f8'], ['f8', 'f9']],
+    note: 'The base resume PDF, not the tailored one, is attached with DataTransfer, which reverses the FR-5.5 rule (see Drift); if the page refuses it, the field is marked pending. What you type in the panel is saved to the answer bank for the next form. Work-rights, sponsorship and equal-opportunity questions never reach a model or a suggestion.',
   },
   lifecycle: {
     desc: 'Statuses on the applications collection, and the board columns they map to.',
@@ -925,42 +885,42 @@ const FLOWS = {
       ['v5', 'you', 4, 'Outcome menu', 'viewed · screening · interview · offer · rejected · withdrawn · no_response'],
       ['v6', 'server', 5, 'History appended', 'offer, rejected, withdrawn and no_response clear the follow-up']],
     links: [['v1', 'v2', 'gate'], ['v2', 'v7'], ['v1', 'v3'], ['v3', 'v4'], ['v4', 'v5'], ['v5', 'v6']],
-    note: 'A job with no application row sits in New. PATCH /application/status accepts any status → any status; the only rule is that applied needs confirmedByUser. Board columns are computed per user, so the shared jobs collection carries no status. Expired postings leave New and Search but keep their application rows.',
+    note: 'Board columns: New · Set aside (a gate stopped it) · Shortlisted · Staged · Applied (applied, viewed, screening) · Interview; offer, rejected, withdrawn and no_response appear in no column. A job with no application row sits in New. Outcomes after applied are set from the Applications screen’s outcome menu. PATCH /application/status accepts any status → any status; the only rule is that applied needs confirmedByUser = true. Board columns are computed per user, so the shared jobs collection carries no status. Expired postings leave New and Search but keep their application rows.',
   },
   rag: {
-    desc: 'Resume chunking, embedding and vector search, all on this machine.',
+    desc: 'Resume chunking and embedding. Chunks, vectors and the search stay on this machine; the text is sent to Voyage to be embedded.',
     lanes: [['you', 'My details', 'structured fields · no upload', 'nextjs'], ['server', 'server', 'profile · resume_chunk', 'fastapi'],
-      ['ai', 'ai', 'rag/indexing · rag/retrieval', 'python'], ['llm', 'Ollama', 'bge-m3 · 1024 dims', 'ollama']],
+      ['ai', 'ai', 'rag/indexing · rag/retrieval', 'python'], ['voy', 'Voyage', 'voyage-4-lite · 1024 dims', 'web']],
     steps: [['g1', 'you', 1, 'Edit your profile', 'experience · education · skills · certs · languages · headline'],
-      ['g2', 'server', 2, 'Re-chunk', 'one chunk per headline, summary, bullet, project, skill, cert…'],
-      ['g3', 'server', 3, 'replace_chunks', 'keeps a vector when the text is unchanged · new → pending'],
-      ['g4', 'ai', 4, 'embed_pending', 'run by rectify step 6 (and the CLI) · batches of 32'],
-      ['g5', 'llm', 5, 'Embed', '1024 dims, checked on every reply', 'EMBED'],
+      ['g2', 'server', 2, 'Re-chunk', 'reindex() → chunk_profile: one chunk per headline, summary, role, bullet, project, skill, cert…'],
+      ['g3', 'server', 3, 'replace_chunks', 'delete + reinsert for you · keeps a vector when the text is unchanged · no vector → pending', 'resume_chunks: text + embedding + embeddingModel'],
+      ['g4', 'ai', 4, 'embed_pending', 'run by rectify step 6 (and the CLI) · pending = no vector or another model · batches of 32', 'GET /resume-chunk/pending'],
+      ['g5', 'voy', 5, 'Embed', '1024 dims, checked on every reply', 'EMBED · hosted'],
       ['g6', 'server', 6, 'Store the vectors', 'PUT /resume-chunk/embeddings · tagged with the model'],
       ['g7', 'ai', 7, 'nearest_spans', 'each Missing label embedded, one call, not reranked'],
-      ['g8', 'server', 8, 'search-many', 'exact cosine in Python · userId + same model · limit 1'],
-      ['g9', 'ai', 9, 'Near-miss hint', 'cosine ≥ 0.53; never moves it to Present']],
+      ['g8', 'server', 8, 'search-many', 'exact cosine in Python · userId + same model · limit 1 → best span + cosine', 'POST /resume-chunk/search-many'],
+      ['g9', 'ai', 9, 'Near-miss hint', 'cosine ≥ 0.45; never moves it to Present']],
     links: [['g1', 'g2'], ['g2', 'g3'], ['g3', 'g4'], ['g4', 'g5'], ['g5', 'g6'], ['g6', 'g7'], ['g7', 'g8'], ['g8', 'g9']],
-    note: 'Changing EMBED_MODEL leaves old vectors out of search and re-queues them rather than mixing two models. Job descriptions are not embedded. agents/cuts embeds tailored bullets the same way, computes the cosine in ai and stores nothing.',
+    note: 'There is no search index: any MongoDB works, because the cosine is plain Python over one user’s chunks. Changing VOYAGE_EMBED_MODEL leaves old vectors out of search and re-queues them rather than mixing two models. Job descriptions are not embedded: PUT /job-description/embedding survives but has no caller. agents/cuts embeds tailored bullets the same way, computes the cosine in ai and stores nothing.',
   },
   base: {
     desc: 'How the .tex that every tailoring run edits comes to exist.',
     lanes: [['you', 'Resume screen', 'dashboard', 'nextjs'], ['server', 'server', 'template · resume', 'fastapi'],
       ['disk', 'pdflatex', 'on demand', 'latex'], ['ai', 'ai · tailoring', 'every run', 'python']],
-    steps: [['b1', 'you', 1, 'Upload a template', 'POST /template/upload · tex + optional preview PNG'],
+    steps: [['b1', 'you', 1, 'Upload a template', 'POST /template/upload · multipart tex + optional preview PNG'],
       ['b2', 'server', 2, 'Validate and store', '{{TOKEN}} and {{#WORK}}…{{/WORK}} loop syntax checked · templates (global)'],
       ['b3', 'you', 3, 'Pick a template', 'GET /template · preview PNG'],
-      ['b4', 'server', 4, 'Render', 'profile → loops → tokens · escaped · fails if one is left'],
+      ['b4', 'server', 4, 'Render', 'profile → loops → tokens · escaped · fails if one is left', 'GET /template/render/{id}'],
       ['b5', 'you', 5, 'Accept', 'PUT /resume/base'],
       ['b6', 'server', 6, 'base_resumes', 'one per user · stored verbatim'],
-      ['b7', 'disk', 7, 'Preview PDF', 'compiled on request · 503 if pdflatex is missing'],
-      ['b8', 'ai', 7, 'Every tailoring run', 'GET /resume/base · edits a copy per job']],
+      ['b7', 'disk', 7, 'Preview PDF', '/resume/preview · compiled on request · 503 if pdflatex is missing', 'GET /resume/base/pdf'],
+      ['b8', 'ai', 7, 'Every tailoring run', 'GET /resume/base · edits a copy per job; this is the base every tailored resume starts from']],
     links: [['b1', 'b2'], ['b2', 'b3'], ['b3', 'b4'], ['b4', 'b5'], ['b5', 'b6'], ['b6', 'b7'], ['b6', 'b8']],
     note: 'Templates are global; base resumes are one per user. PDFs are always compiled on request and never stored.',
   },
 };
 // Each lane has its own hue from the ER palette; cards and the links leaving them take the lane's hue.
-const LANEHUE = { you: 'blue', app: 'blue', popup: 'blue', ext: 'indigo', worker: 'indigo', src: 'lime', content: 'magenta', server: 'green', ai: 'purple', llm: 'orange', mongo: 'teal', wd: 'pink', ats: 'pink', disk: 'yellow' };
+const LANEHUE = { queue: 'yellow', you: 'blue', app: 'blue', popup: 'blue', ext: 'indigo', worker: 'indigo', src: 'lime', content: 'magenta', server: 'green', ai: 'purple', llm: 'orange', mongo: 'teal', wd: 'pink', voy: 'pink', ats: 'pink', disk: 'yellow' };
 const laneHue = id => LANEHUE[id] || 'gray';
 function renderFlow(el, F) {
   const n = Math.max(...F.steps.map(x => x[2])), base = F.stages ? 2 : 1;
@@ -1019,6 +979,7 @@ function pickFlow(k) {
   document.getElementById('fnote').textContent = FLOWS[curFlow].note || '';
   const el = document.getElementById('sflow'); renderFlow(el, FLOWS[curFlow]); requestAnimationFrame(() => drawFlow(el));
   drawSeq();
+  ZOOM.sflow?.(null); ZOOM.seqbox?.(null);
 }
 document.querySelectorAll('.flowpick button').forEach(b => b.addEventListener('click', () => pickFlow(b.dataset.f)));
 function redrawVisible() {
@@ -1043,7 +1004,6 @@ function kit(pid) {
     return `<g filter="url(#${pid}-shadow)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${col}"/></g>`
     + `<path d="M${x + 3},${y} H${x + w - 8} a8,8 0 0 1 8,8 V${y + h - 8} a8,8 0 0 1 -8,8 H${x + 3} Z" fill="${C.box}"/>`
     + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="${col}" stroke-opacity="${hue ? 0.7 : 1}" stroke-width="1.3"${o.dash ? ' stroke-dasharray="6 4"' : ''}/>`; };
-  const status = (x, y, st) => st ? `<text x="${x}" y="${y}" font-family="${font}" font-size="11" font-weight="700" fill="${C.ink}">${esc(st)}</text>` : '';
   const code = (x, y, str) => str ? `<text x="${x}" y="${y}" font-family="${mono}" font-size="11" fill="${C.muted}">${esc(str)}</text>` : '';
   const head = (x, y, ic, title, col) => (ic ? icon(ic, x, y - 13, 16) : '') + T(x + (ic ? 22 : 0), y, title, { size: 13, weight: 700, fill: col || C.ink });
   const cont = (x, y, w, h, title, hue, ic, sub) => { const col = HC(hue), bg = HB(hue);
@@ -1054,11 +1014,6 @@ function kit(pid) {
     + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="${col}" stroke-width="1.8"/>`
     + (ic ? icon(ic, x + 12, y + 9, 18) : '') + T(x + (ic ? 36 : 14), y + 23, title, { size: 13.5, weight: 700, fill: col })
     + (sub ? T(x + w - 12, y + 23, sub, { size: 11, fill: C.muted, anchor: 'end' }) : ''); };
-  // Service card: title, description, optional monospace line, optional bold line (height 82, or 66 without it).
-  const svc = (x, y, w, h, ic, hue, title, sub, cd, st, dash) => card(x, y, w, h, hue, { dash })
-    + head(x + 12, y + 21, ic, title, HC(hue)) + T(x + 12, y + 39, sub, { size: 12.5, fill: C.muted }) + code(x + 12, y + 55, cd) + status(x + 12, y + (cd ? 71 : 56), st);
-  const MW = 180;
-  const mod = (x, y, hue, title, sub) => card(x, y, MW, 50, hue) + head(x + 12, y + 20, null, title, HC(hue)) + T(x + 12, y + 38, sub, { size: 12.5, fill: C.muted });
   const route = (pts, r = 8) => {
     let d = `M${pts[0][0]},${pts[0][1]}`;
     for (let i = 1; i < pts.length - 1; i++) {
@@ -1081,101 +1036,145 @@ function kit(pid) {
     <filter id="${pid}-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#000" flood-opacity="${D ? 0.4 : 0.07}"/></filter>
     ${Object.entries(heads).map(([id, col]) => `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="${col}"/></marker>`).join('')}
   </defs><rect width="${w}" height="${h}" fill="${C.bg}"/>${body}</svg>`;
-  return { C, HC, HB, T, icon, card, code, head, cont, svc, mod, MW, mk, arrow, wrap };
+  return { C, HC, HB, T, icon, card, code, head, cont, mk, arrow, wrap };
 }
 
-// ---------- Architecture diagram ----------
-const ARCH = { w: 1400, h: 832 };
+// ---------- Architecture diagram: icon tiles in swimlanes, the way diagrams.net draws it ----------
+const ARCH = { w: 1640, h: 900 };
+// Line icons for tiles with no product logo; drawn in the tile's colour.
+const GLYPHS = {"chart": "<path d=\"M3 3v18h18\"/><path d=\"M8 17v-5\"/><path d=\"M13 17V8\"/><path d=\"M18 17v-8\"/>", "pulse": "<path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/>", "puzzle": "<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />", "form": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" /> <path d=\"M10 4v4\" /> <path d=\"M2 8h20\" /> <path d=\"M6 4v4\" />", "bot": "<path d=\"M12 8V4H8\" /> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" /> <path d=\"M2 14h2\" /> <path d=\"M20 14h2\" /> <path d=\"M15 13v2\" /> <path d=\"M9 13v2\" />", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\" />", "case": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" /> <rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" />", "term": "<polyline points=\"4 17 10 11 4 5\"/><line x1=\"12\" x2=\"20\" y1=\"19\" y2=\"19\"/>", "vector": "<circle cx=\"5\" cy=\"19\" r=\"2.5\"/><circle cx=\"19\" cy=\"17\" r=\"2.5\"/><circle cx=\"12\" cy=\"5\" r=\"2.5\"/><path d=\"M6.2 16.8 10.9 7.3\"/><path d=\"m13 7.3 5 7.4\"/><path d=\"m7.5 18.7 9-1.3\"/>"};
+// Swimlanes, icon tiles, connectors and label pills.
+function canvasKit(pid) {
+  const { C, HC, HB, T, icon, mk, wrap } = kit(pid);
+  const edge = C.muted, guard = HC('pink');
+  const pic = (name, x, y, size, col) => GLYPHS[name]
+    ? `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</svg>`
+    : icon(name, x, y, size);
+  const lane = (x, y, w, h, hue, ic, title, planned) => { const col = HC(hue), dash = planned ? ' stroke-dasharray="6 5"' : '';
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${planned ? 'none' : HB(hue)}" fill-opacity=".35" stroke="${col}" stroke-width="1.3"${dash}/>`
+      + `<path d="M${x},${y + 30} v-20 a10,10 0 0 1 10,-10 h${w - 20} a10,10 0 0 1 10,10 v20 z" fill="${HB(hue)}" stroke="${col}" stroke-width="1.3"${dash}/>`
+      + (ic ? pic(ic, x + 10, y + 6, 18, col) : '') + T(x + (ic ? 36 : 12), y + 20, title, { size: 12.5, weight: 600, fill: planned ? C.muted : C.ink }); };
+  // (cx, cy) is the centre of the 64 px tile; the name and one line of detail sit under it.
+  const tile = (cx, cy, hue, ic, name, sub, planned) => `<g${planned ? ' opacity=".55"' : ''}><rect x="${cx - 32}" y="${cy - 32}" width="64" height="64" rx="14" fill="${C.box}" stroke="${HC(hue)}" stroke-width="1.3"${planned ? ' stroke-dasharray="4 3"' : ''}/>`
+    + pic(ic, cx - 20, cy - 20, 40, HC(hue)) + T(cx, cy + 50, name, { size: 13, weight: 600, anchor: 'middle' }) + T(cx, cy + 66, sub, { size: 11.5, fill: C.muted, anchor: 'middle' }) + '</g>';
+  const line = (pts, o = {}) => { const col = o.guard ? guard : edge, m = mk(col);
+    return `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.4" marker-end="url(#${m})"${o.both ? ` marker-start="url(#${m})"` : ''}/>`; };
+  const pill = (cx, cy, txt, g) => { const w = Math.round(txt.length * 6.2 + 16);
+    return `<rect x="${cx - w / 2}" y="${cy - 10}" width="${w}" height="20" rx="10" fill="${C.box}" stroke="${g ? guard : C.line}"/>` + T(cx, cy + 4, txt, { size: 11.5, fill: g ? guard : C.ink, anchor: 'middle' }); };
+  const grid = (w, h) => `<defs><pattern id="${pid}-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="${C.line}" stroke-width=".7"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#${pid}-grid)"/>`;
+  return { lane, tile, line, pill, grid, wrap };
+}
 function archSVG(pid = 'arch') {
-  const { C, HC, HB, T, card, code, head, cont, svc, mod, MW, arrow, wrap } = kit(pid);
-  const A = { browser: 'blue', claude: 'indigo', server: 'green', ai: 'purple', data: 'teal', models: 'orange', net: 'pink', plan: 'gray', key: 'gray' };
-  // One of the extension's three parts: where its code runs decides what it may touch.
-  const part = (x, y, title, sub) => `<rect x="${x}" y="${y}" width="184" height="34" rx="6" fill="${HB('blue')}" stroke="${HC('blue')}" stroke-opacity=".4"/>`
-    + T(x + 8, y + 14, title, { size: 12, weight: 700, fill: HC('blue') }) + T(x + 8, y + 28, sub, { size: 11, fill: C.muted });
-
-  // Columns: browser 16–252 · ai over server 392–796 · data and models 916–1384. The gaps hold the labels.
-  const AX = 392, AW = 404, AR = AX + AW, RX = 916, RW = 468, mx = [AX + 16, AX + 16 + MW + 12], KY = 654;
+  const { lane, tile, line, pill, grid, wrap } = canvasKit(pid);
   const body = [
-    // Browser
-    cont(16, 60, 236, 440, 'Your browser', A.browser),
-    svc(30, 108, 208, 82, 'nextjs', 'blue', 'Dashboard', 'Next.js · Redux · :3000', 'app/web', 'JWT in sessionStorage'),
-    card(30, 206, 208, 172, 'blue'),
-    head(42, 227, 'chrome', 'Chrome extension', HC('blue')),
-    T(42, 245, 'Manifest V3 · app/extension', { size: 12.5, fill: C.muted }),
-    part(42, 256, 'Popup', 'sign in · Fill · Capture'),
-    part(42, 296, 'Worker', 'holds the token · all calls'),
-    part(42, 336, 'Content script', 'every frame · no network'),
-    svc(30, 400, 208, 82, 'web', 'blue', 'Job application page', 'Workday · Greenhouse · Lever', 'third-party', 'you press Submit', true),
+    grid(ARCH.w, ARCH.h),
+    lane(40, 60, 400, 820, 'blue', 'chrome', 'User’s browser'),
+    lane(60, 370, 360, 350, 'blue', 'puzzle', 'Chrome extension · MV3'),
+    lane(500, 60, 780, 820, 'gray', 'lock', 'This machine · 127.0.0.1'),
+    lane(850, 718, 414, 156, 'gray', null, 'Planned: in the docs, not in the code', true),
+    lane(1340, 60, 260, 820, 'pink', 'globe', 'Internet'),
 
-    // Claude Code
-    cont(16, 524, 236, 148, 'Claude Code', A.claude),
-    svc(30, 570, 208, 82, 'mcp', 'indigo', 'jobpilot MCP server', 'stdio · 11 read-only tools', 'jobpilot_api/server.py', 'acts with a jp_pat_ token'),
+    line([[272, 160], [645, 160]]),
+    line([[272, 182], [470, 182], [470, 500], [645, 500]]),
+    line([[362, 540], [580, 540], [580, 190], [645, 190]]),
+    line([[362, 520], [645, 520]]),
+    line([[175, 440], [330, 440], [330, 485]], { both: true }),
+    line([[295, 532], [220, 532], [220, 620], [175, 620]], { both: true }),
+    line([[172, 634], [260, 634], [260, 765]], { guard: true }),
+    line([[680, 138], [680, 115], [1180, 115], [1180, 135]]),
+    line([[712, 158], [895, 158]]),
+    line([[680, 488], [680, 290], [760, 290], [760, 176], [715, 176]]),
+    line([[1148, 330], [965, 330]]),
+    line([[898, 330], [790, 330], [790, 194], [715, 194]]),
+    line([[712, 530], [895, 530]]),
+    line([[712, 506], [740, 506], [740, 455], [1196, 455], [1196, 485]]),
+    line([[962, 350], [1010, 350], [1010, 425], [1164, 425], [1164, 485]]),
+    line([[712, 545], [770, 545], [770, 625], [1310, 625], [1310, 520], [1435, 520]]),
+    line([[590, 768], [590, 690], [1435, 690]]),
+    line([[648, 545], [600, 545], [600, 655], [760, 655], [760, 765]], { both: true }),
+    line([[625, 800], [725, 800]], { both: true }),
 
-    // Not built
-    cont(16, 688, 236, 128, 'In the docs, not the code', A.plan),
-    svc(30, 734, 208, 66, 'langgraph', 'gray', 'Redis · Celery · LangGraph', 'no process exists yet', 'LangGraph optional · D8', '', true),
+    tile(240, 170, 'blue', 'nextjs', 'Dashboard', 'Next.js · Redux · :3000'),
+    tile(140, 440, 'blue', 'react', 'Popup', 'sign in · fill · capture'),
+    tile(330, 520, 'blue', 'chrome', 'Service worker', 'holds the token'),
+    tile(140, 620, 'blue', 'typescript', 'Content script', 'every frame · no network'),
+    tile(240, 800, 'pink', 'form', 'Job application page', 'Workday · Greenhouse · Lever'),
+    tile(680, 170, 'green', 'fastapi', 'server', ':8000 · 16 modules · JWT'),
+    tile(930, 170, 'gray', 'latex', 'pdflatex', 'PDF on demand'),
+    tile(1180, 170, 'gray', 'mongodb', 'MongoDB', 'local · 21 collections'),
+    tile(930, 330, 'purple', 'mcp', 'MCP server · jobpilot', 'stdio · 11 read-only tools'),
+    tile(1180, 330, 'gray', 'term', 'Claude Code', 'MCP client · .mcp.json'),
+    tile(680, 520, 'purple', 'bot', 'ai', ':8001 · agents + runs'),
+    tile(930, 520, 'gray', 'ollama', 'Ollama', 'qwen3.5:9b · all generation'),
+    tile(1180, 520, 'gray', 'folder', 'Local files', 'tailored .tex · PDFs · errors.jsonl'),
+    tile(590, 800, 'purple', 'bot', 'Taskiq worker', 'does the four kinds of run'),
+    tile(760, 800, 'orange', 'redis', 'Redis', 'queue · run state · events'),
+    tile(918, 800, 'gray', 'langgraph', 'LangGraph', 'pipeline + interrupts', true),
+    tile(1056, 800, 'gray', 'chart', 'Ragas', 'RAG evaluation', true),
+    tile(1194, 800, 'gray', 'pulse', 'Langfuse / Phoenix', 'tracing', true),
+    tile(1470, 520, 'pink', 'vector', 'Voyage', 'embeddings only · voyage-4-lite'),
+    tile(1470, 690, 'pink', 'case', 'Workday sites', 'public career APIs'),
 
-    // ai
-    cont(AX, 16, AW, 246, 'ai :8001', A.ai, 'python', 'agents + runs · no database'),
-    mod(mx[0], 64, 'purple', 'discovery', 'Workday · expiry sweep'), mod(mx[1], 64, 'purple', 'process · analysis', 'brief → gates → compare'),
-    mod(mx[0], 122, 'purple', 'scoring', '≤50 jobs in your targets'), mod(mx[1], 122, 'purple', 'tailoring', 'placement · checks · cuts'),
-    mod(mx[0], 180, 'purple', 'interview', 'questions · STAR · gaps'), mod(mx[1], 180, 'purple', 'capture', 'page → job + brief'),
-    T(AX + AW / 2, 250, 'one run slot per kind · progress over SSE · jobpilot_api client', { size: 11, fill: C.muted, anchor: 'middle' }),
-
-    // server
-    cont(AX, 300, AW, 400, 'server :8000', A.server, 'fastapi', 'REST · 15 modules · 95 routes'),
-    mod(mx[0], 348, 'green', 'account', 'JWT · personal tokens'), mod(mx[1], 348, 'green', 'profile · preference', 'My details · targets'),
-    mod(mx[0], 406, 'green', 'job · job_description', 'shared postings · brief'), mod(mx[1], 406, 'green', 'career_source · status', 'sources · badges'),
-    mod(mx[0], 464, 'green', 'match', 'score · review gate'), mod(mx[1], 464, 'green', 'resume · template', 'storeResume gate · PDF'),
-    mod(mx[0], 522, 'green', 'application', 'board · fill · answers'), mod(mx[1], 522, 'green', 'ai-tier stores', 'chunks · inventory · usage'),
-    card(mx[0], 584, AW - 32, 84, 'green', { dash: true }),
-    head(mx[0] + 12, 605, 'jwt', 'Every request is checked', HC('green')),
-    T(mx[0] + 12, 623, 'JWT or jp_pat_ → CurrentUser → userId on every query', { size: 12.5, fill: C.muted }),
-    code(mx[0] + 12, 640, 'CORS → access log → error middleware'),
-    code(mx[0] + 12, 656, 'origins: :3000 and chrome-extension:// only'),
-    T(AX + AW / 2, 688, 'One module per resource · imports only through __init__.py · + error_log', { size: 11, fill: C.muted, anchor: 'middle' }),
-
-    // Models
-    cont(RX, 16, RW, 134, 'Local models', A.models, 'ollama', '127.0.0.1:11434'),
-    svc(RX + 16, 60, 214, 66, 'ollama', 'orange', 'Generation', 'qwen3.5:9b · strict JSON', 'BRIEF · INVENTORY · MATCH'),
-    svc(RX + 238, 60, 214, 66, 'ollama', 'orange', 'Embeddings', 'bge-m3 · 1024 dims', 'no reranker'),
-
-    // Internet
-    cont(RX, 166, RW, 120, 'Internet', A.net, 'web'),
-    svc(RX + 16, 210, 436, 66, 'web', 'pink', 'Workday career sites', 'public CXS JSON API · discovery and expiry only', 'robots.txt · ≤2 requests per host'),
-
-    // Data
-    cont(RX, 310, RW, 262, 'Data on this machine', A.data, 'mongodb'),
-    svc(RX + 16, 358, 230, 82, 'mongodb', 'teal', 'MongoDB · local', '21 collections · db jobpilot', '127.0.0.1:27017', 'owned by server only'),
-    svc(RX + 256, 358, 196, 82, 'latex', 'teal', 'pdflatex', 'PDF on demand', '-no-shell-escape', 'never stored'),
-    svc(RX + 16, 474, 436, 82, null, 'teal', 'Local files', 'tailored .tex (written by ai) · logs/errors.jsonl', 'ai/output/tailored/ · templates/previews/', '~/Downloads/jobpilot: PDFs from the MCP resume_pdf tool'),
-
-    // Key
-    cont(RX, KY, RW, 162, 'Key', A.key),
-    arrow([[RX + 20, KY + 50], [RX + 64, KY + 50]], HC(A.browser)), T(RX + 76, KY + 54, 'Browser traffic', { size: 12.5 }),
-    arrow([[RX + 20, KY + 74], [RX + 64, KY + 74]], HC(A.ai)), T(RX + 76, KY + 78, 'ai calls the server', { size: 12.5 }),
-    arrow([[RX + 20, KY + 98], [RX + 64, KY + 98]], HC(A.data)), T(RX + 76, KY + 102, 'Data (MongoDB, PDF)', { size: 12.5 }),
-    arrow([[RX + 240, KY + 50], [RX + 284, KY + 50]], HC(A.models)), T(RX + 296, KY + 54, 'Model calls (Ollama)', { size: 12.5 }),
-    arrow([[RX + 240, KY + 74], [RX + 284, KY + 74]], C.muted, { dash: true }), T(RX + 296, KY + 78, 'Read-only or third-party', { size: 12.5 }),
-    arrow([[RX + 240, KY + 98], [RX + 284, KY + 98]], C.open), T(RX + 296, KY + 102, 'Crosses a guardrail line', { size: 12.5 }),
-    T(RX + 20, KY + 140, 'Cards share their group’s colour · everything binds 127.0.0.1', { size: 11, fill: C.muted }),
-
-    // Arrows (labels sit in the gaps: browser→tiers centre 322, tiers→data centre 856).
-    // Only the extension's worker makes network calls, so its arrows leave from the Worker row.
-    arrow([[238, 134], [AX - 4, 134]], HC(A.browser), { label: [322, 118, 'runs · SSE'] }),
-    arrow([[238, 304], [300, 304], [300, 222], [AX - 4, 222]], HC(A.browser), { label: [322, 206, 'capture'] }),
-    arrow([[238, 322], [330, 322], [330, 372], [AX - 4, 372]], HC(A.browser), { label: [330, 347, 'fill · status'] }),
-    arrow([[30, 176], [8, 176], [8, 512], [AX - 4, 512]], HC(A.browser), { label: [322, 512, 'REST + JWT'] }),
-    arrow([[134, 378], [134, 396]], C.open),
-    T(144, 392, 'never submits', { size: 11, weight: 600, fill: C.open }),
-    arrow([[238, 596], [AX - 4, 596]], HC(A.claude), { dash: true, label: [322, 580, 'PAT · read-only'] }),
-    arrow([[AX + 202, 262], [AX + 202, 296]], HC(A.ai), { label: [AX + 202, 280, 'HTTP · your JWT'] }),
-    arrow([[AR, 93], [RX + 12, 93]], HC(A.models), { label: [856, 77, 'generate · embed'] }),
-    arrow([[AR, 243], [RX + 12, 243]], HC(A.net), { dash: true, label: [856, 227, 'scrape'] }),
-    arrow([[AR, 399], [RX + 12, 399]], HC(A.data), { label: [856, 383, 'Beanie'] }),
-    arrow([[AR, 456], [RX + 354, 456], [RX + 354, 444]], HC(A.data), { label: [856, 456, 'PDF'] }),
+    pill(460, 160, 'REST + JWT'), pill(470, 250, 'runs · SSE · tailoring'), pill(580, 320, 'profile · fill · status'), pill(515, 520, 'capture · answers'),
+    pill(250, 440, 'messages'), pill(220, 580, 'sendMessage'), pill(260, 735, 'fill · highlight · never submits', true),
+    pill(1060, 115, 'Beanie · PyMongo async'), pill(805, 158, 'spawn'), pill(680, 400, 'HTTP · your JWT'),
+    pill(1055, 330, 'stdio'), pill(840, 330, 'PAT · read-only'), pill(805, 530, 'generate'),
+    pill(1080, 455, 'writes .tex'), pill(1087, 425, 'resume_pdf'), pill(1180, 604, 'PDFs → ~/Downloads/jobpilot'),
+    pill(682, 655, 'enqueue · progress'), pill(675, 800, 'tasks'),
+    pill(1040, 625, 'embed · this text leaves the machine'), pill(1190, 690, 'scrape · discovery only'),
   ].join('');
   return wrap(ARCH.w, ARCH.h, body);
+}
+
+// ---------- System at a glance (Overview): layered bands, top to bottom ----------
+function drawGlance() {
+  const box = document.getElementById('glance'); if (!box.offsetParent) return;
+  const { C, HC, HB, T, icon, mk, wrap } = kit('gl');
+  const mid = { anchor: 'middle' };
+  const band = (x, y, w, h, hue, title) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${HB(hue)}" stroke="${HC(hue)}" stroke-width="1.5"/>` + T(x + 12, y + 21, title, { size: 14, weight: 600, fill: HC(hue) });
+  const label = (cx, y, lines) => { const w = Math.max(...lines.map(l => l[0].length)) * 7 + 12;
+    return `<rect x="${cx - w / 2}" y="${y - 15}" width="${w}" height="${lines.length * 19 + 3}" rx="2" fill="${C.bg}"/>` + lines.map(([t, o], i) => T(cx, y + i * 19, t, { ...mid, ...o })).join(''); };
+  // Under each icon: name, what it does, tech stack.
+  const node = (cx, cy, hue, ic, name, does, tech) => `<rect x="${cx - 34}" y="${cy - 34}" width="68" height="68" rx="6" fill="${C.box}"/>` + icon(ic, cx - 26, cy - 26, 52)
+    + label(cx, cy + 54, [[name, { size: 14, weight: 600 }], [does, { size: 13 }], [tech, { size: 12, weight: 600, fill: HC(hue) }]]);
+  const link = (d, dash) => `<path d="${d}" fill="none" stroke="${C.muted}" stroke-width="1.2"${dash ? ' stroke-dasharray="3 3"' : ''} marker-end="url(#${mk(C.muted)})"/>`;
+  const on = (x, y, t) => label(x, y + 4, [[t, { size: 13 }]]);
+  // Capped to the window height, so the whole diagram is visible at once.
+  box.innerHTML = wrap(1400, 810, [
+    band(420, 12, 780, 172, 'blue', 'Your browser'),
+    band(340, 319, 1044, 172, 'green', 'This machine · 127.0.0.1'),
+    band(16, 245, 240, 322, 'pink', 'Internet'),
+    band(340, 626, 1044, 172, 'teal', 'Data, models and queue'),
+
+    link('M560,180 C560,282 530,263 530,345'),
+    link('M920,180 C920,292 560,244 558,363'),
+    link('M640,180 C640,292 865,244 865,345'),
+    link('M1000,180 C1000,282 900,273 900,345'),
+    link('M556,383 L843,383'),
+    link('M1194,383 L918,383', true),
+    link('M484,375 C380,375 300,309 174,309', true),
+    link('M412,445 C340,445 300,459 174,459', true),
+    link('M505,487 C505,576 560,557 560,652'),
+    link('M545,487 C545,595 740,537 740,652'),
+    link('M860,487 C860,586 930,566 930,652'),
+    link('M910,487 C910,595 1190,537 1190,652'),
+
+    node(600, 76, 'blue', 'chrome', 'Chrome extension', 'fills, never submits', 'Manifest V3 · TypeScript · React'),
+    node(960, 76, 'blue', 'nextjs', 'Dashboard :3000', 'every screen you work in', 'Next.js · React · Redux · Tailwind'),
+    node(520, 383, 'purple', 'python', 'ai :8001 + worker', 'agents and runs · no database', 'Python · FastAPI · Taskiq'),
+    node(880, 383, 'green', 'fastapi', 'server :8000', '16 modules · checks every rule', 'Python · FastAPI · Beanie · JWT'),
+    node(1230, 383, 'indigo', 'mcp', 'jobpilot MCP server', 'for Claude Code · read-only', 'FastMCP · stdio'),
+    node(136, 309, 'pink', 'web', 'Workday career sites', 'discovery only', 'public JSON API'),
+    node(136, 459, 'pink', 'web', 'Voyage', 'embeddings only', 'voyage-4-lite · 1024 dims'),
+    node(560, 690, 'orange', 'redis', 'Redis', 'run queue · progress', 'Taskiq broker'),
+    node(740, 690, 'orange', 'ollama', 'Ollama', 'all generation, local', 'qwen3.5:9b'),
+    node(930, 690, 'teal', 'mongodb', 'MongoDB', '21 collections · local', 'Beanie · PyMongo async'),
+    node(1190, 690, 'teal', 'latex', 'pdflatex', 'PDF on demand', 'LaTeX · BasicTeX'),
+
+    on(530, 269, 'capture · answers'), on(690, 238, 'profile · fill · status'), on(850, 238, 'runs · SSE · tailoring'), on(975, 269, 'REST + JWT'),
+    on(700, 383, 'HTTP · your JWT'), on(1056, 383, 'PAT · read-only'), on(318, 335, 'scrape'), on(300, 454, 'embed'),
+    on(522, 557, 'runs'), on(642, 568, 'generate'), on(895, 576, 'Beanie'), on(1050, 568, 'spawn'),
+  ].join(''), ' style="display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 40px)"');
 }
 
 // ---------- Sequence diagrams (System flow) ----------
@@ -1252,6 +1251,7 @@ const SEQ = {
       ['m', 'ai', 'server', 'GET /account/getAccount (same token)'],
       ['m', 'server', 'ai', '200 → cached 60 s by sha256(token)', 'r'],
       ['s', 'ai', 'client.set_token() — every agent call carries it'],
+      ['m', 'ai', 'server', 'POST /account/run-token (background runs: 8 h)'],
       ['m', 'ai', 'server', 'GET /job … POST /match … (your JWT)'],
       ['e'],
       ['f', 'Expiry'],
@@ -1266,15 +1266,18 @@ const SEQ = {
       ['n', 'worker', 'worker', ['content scripts never see the token'], 'g'],
       ['e'],
     ] },
-  discovery: { parts: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai · api/discovery', 'run slot + EventLog', 'python'],
-      ['src', 'sources.run_all', 'workday adapter', 'python'], ['server', 'server', 'job · job-description', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
+  discovery: { parts: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai · api/discovery', 'start + SSE', 'python'],
+      ['src', 'Taskiq worker', 'sources.run_all', 'python'], ['server', 'server', 'job · job-description', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
     rows: [
       ['m', 'you', 'ai', 'POST /runs/discovery/start {limit?}'],
       ['m', 'ai', 'server', 'GET /career-source?enabled=true'],
       ['m', 'ai', 'server', 'GET /preference → Filters'],
+      ['m', 'ai', 'src', 'discovery.process, queued in Redis'],
       ['m', 'ai', 'you', "202 {run} · 409 if another account's run", 'r'],
       ['m', 'you', 'ai', 'GET /runs/discovery/events (fetch + SSE)'],
-      ['m', 'ai', 'src', 'run_all(sources, filters, limit)'],
+      ['m', 'src', 'server', 'POST /account/run-token (8 h)'],
+      ['s', 'src', 'run_all(sources, filters, limit)'],
+      ['n', 'ai', 'src', ['progress and heartbeat go through Redis', 'none for 30 s → the run is marked failed'], 'g'],
       ['f', 'per company · Semaphore(4) · shared Budget'],
       ['m', 'src', 'wd', 'robots.txt: once per site per run, checked every request'],
       ['m', 'src', 'wd', 'POST /wday/cxs/{tenant}/{site}/jobs'],
@@ -1360,6 +1363,8 @@ const SEQ = {
       ['s', 'worker', 'merge · badge count · storage.session'],
       ['m', 'worker', 'server', 'POST /application/fill/{id} (pending: answer null)'],
       ['m', 'content', 'ats', 'in-page panel: pending questions'],
+      ['s', 'worker', 'ai :8001 POST /answers/suggest → stored answers shown in the panel'],
+      ['m', 'worker', 'server', 'POST /application/saveAnswers (what you typed)'],
       ['n', 'ats', 'ats', ['You review and press Submit yourself', 'no submit(), requestSubmit or Enter anywhere'], 'g'],
       ['f', 'after you submit'],
       ['m', 'you', 'worker', 'I submitted this'],
@@ -1379,19 +1384,20 @@ function drawSeq() {
 // [module, column, row, hue, collections, what it does]. Left imports right; row 0 holds the six modules status imports.
 const MODS = [
   ['career_source', 0, 0, 'green', 'career_sources', 'Workday tenants to scrape'],
-  ['resume', 1, 0, 'green', 'resumes · base_resumes', 'storeResume gate · PDF'],
-  ['application', 2, 0, 'green', 'applications · answer_bank', 'board · fill · insights'],
-  ['match', 3, 0, 'green', 'matches', 'writeMatch · review gate'],
+  ['resume', 1, 0, 'green', 'resumes · base_resumes', 'gate · PDF · layout'],
+  ['application', 2, 0, 'green', 'applications · answer_bank', '+ applicant_profile'],
+  ['match', 3, 0, 'green', 'matches · review gate', 'selection · skillGaps'],
   ['resume_chunk', 4, 0, 'purple', 'resume_chunks', 'exact cosine search'],
-  ['job', 5, 0, 'green', 'jobs (shared)', 'search · expiryCheck'],
+  ['job', 5, 0, 'green', 'jobs (shared)', 'search · expiry · places'],
   ['template', 2, 1, 'blue', 'templates (global)', '{{TOKEN}} + loop blocks'],
   ['profile', 3, 1, 'blue', '5 profile collections', 'every edit → re-chunk'],
-  ['preference', 4, 1, 'blue', 'preferences', 'targets · gates'],
+  ['preference', 4, 1, 'blue', 'preferences', 'targets·gates·eligibility'],
   ['account', 5, 1, 'blue', 'accounts · api_tokens', 'JWT + PAT · CurrentUser'],
   ['job_description', 0, 2, 'green', 'job_descriptions (shared)', 'text · brief · raw → parsed'],
   ['skill_inventory', 1, 2, 'purple', 'skill_inventories', 'built by ai, stored here'],
-  ['llm_usage', 2, 2, 'purple', 'llm_usage', 'tokens per model call'],
+  ['llm_usage', 2, 2, 'purple', 'llm_usage', 'per-call tokens · summary'],
   ['error_log', 3, 2, 'gray', 'no collection', 'logs/errors.jsonl'],
+  ['progress', 0, 1, 'indigo', 'no collection · running steps', 'application · job · match'],
 ];
 // [importer, imported, start offset, end offset]: offsets place arcs that run under a row.
 const MODE = [['resume', 'application'], ['resume', 'template'], ['resume', 'match', 0, -36], ['application', 'match'], ['application', 'job', 36, -30],
@@ -1443,9 +1449,10 @@ function drawMod() {
     e.addEventListener('mouseleave', off); e.addEventListener('blur', off);
   });
 }
-// Zoom: the drawing opens fitted to the full width of the panel; −/+ step by 20 %, Ctrl/⌘ + wheel also zooms.
+// Zoom: the drawing opens at 78 %, or smaller if the panel is narrower, and fills the width in full screen; −/+ step by 20 %, Ctrl/⌘ + wheel also zooms.
 let archZoom = null;
 const archFit = box => (box.clientWidth - 2) / ARCH.w;
+const archOpen = box => document.fullscreenElement === box ? archFit(box) : Math.min(0.78, archFit(box));
 function zoomArch(z) {
   const box = document.getElementById('archbox'), svg = box.querySelector('svg'); if (!svg) return;
   archZoom = Math.min(3, Math.max(0.3, z));
@@ -1454,25 +1461,89 @@ function zoomArch(z) {
 }
 function drawArch() {
   const box = document.getElementById('archbox'); if (!box || !box.offsetParent) return;
-  box.innerHTML = archSVG('arch'); zoomArch(archZoom ?? archFit(box));
+  box.innerHTML = archSVG('arch'); zoomArch(archZoom ?? archOpen(box));
 }
 document.querySelectorAll('#archtools button[data-z]').forEach(b => b.addEventListener('click', () => {
   const z = b.dataset.z, box = document.getElementById('archbox');
   zoomArch(z === 'fit' ? archFit(box) : z === '1' ? 1 : archZoom * (z === '+' ? 1.2 : 1 / 1.2));
 }));
 document.getElementById('archfs').addEventListener('click', () => document.getElementById('archbox').requestFullscreen?.());
-document.addEventListener('fullscreenchange', () => { const box = document.getElementById('archbox'); if (box.querySelector('svg')) zoomArch(archFit(box)); });
-window.addEventListener('resize', () => { const box = document.getElementById('archbox'); if (box.offsetParent && box.querySelector('svg')) zoomArch(archFit(box)); });
+document.addEventListener('fullscreenchange', () => { const box = document.getElementById('archbox'); if (box.clientWidth && box.querySelector('svg')) zoomArch(archOpen(box)); });
+window.addEventListener('resize', () => { const box = document.getElementById('archbox'); if (box.offsetParent && box.querySelector('svg')) zoomArch(archOpen(box)); });
 document.getElementById('archbox').addEventListener('wheel', e => {
   if (!e.ctrlKey && !e.metaKey) return;
   e.preventDefault(); zoomArch(archZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
 }, { passive: false });
+// Drag to pan: moves the box's own scroll position, mouse only (touch already scrolls).
+function dragPan(box) {
+  box.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button || (box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight)) return;
+    const x = e.clientX + box.scrollLeft, y = e.clientY + box.scrollTop;
+    const move = m => box.scrollTo(x - m.clientX, y - m.clientY);
+    box.setPointerCapture(e.pointerId); box.classList.add('drag');
+    box.addEventListener('pointermove', move);
+    box.addEventListener('lostpointercapture', () => { box.classList.remove('drag'); box.removeEventListener('pointermove', move); }, { once: true });
+  });
+}
+dragPan(document.getElementById('archbox'));
 document.getElementById('archdl').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([archSVG()], { type: 'image/svg+xml' }));
   a.download = 'jobpilot-architecture' + (dark() ? '-dark' : '') + '.svg'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
+
+// ---------- Zoom for the other diagrams ----------
+// level null: the diagram's own responsive size. SVGs zoom by width; card layouts by CSS zoom at a fixed width, so they scale instead of re-wrapping.
+const ZOOM = {};
+function zoomable(id) {
+  const el = document.getElementById(id), isSvg = el.classList.contains('sbox');
+  let box = isSvg ? el : el.closest('.lwrap');
+  if (!box) { box = document.createElement('div'); box.className = 'lwrap'; el.before(box); box.append(el); }
+  const bar = document.createElement('div'); bar.className = 'mtools';
+  bar.innerHTML = '<button data-z="-" type="button" title="Zoom out">−</button><output>100%</output><button data-z="+" type="button" title="Zoom in">+</button><button data-z="fit" type="button" title="Fit to width">fit</button><button data-z="1" type="button" title="Actual size">1:1</button><button data-z="full" type="button" title="Show the diagram full screen (Esc to close)">Full screen</button><span class="hint">⌘/Ctrl + scroll to zoom · drag to pan</span>';
+  box.before(bar);
+  let level = null;
+  const now = () => { if (!isSvg) return level ?? 1; const g = el.querySelector('svg'); return g ? g.getBoundingClientRect().width / g.viewBox.baseVal.width : 1; };
+  const set = z => {
+    if (!box.clientWidth) return;
+    level = z === null ? null : Math.min(3, Math.max(0.3, z));
+    if (isSvg) {
+      const g = el.querySelector('svg'); if (!g) return;
+      g.dataset.css ??= g.getAttribute('style') || '';
+      const v = g.viewBox.baseVal;
+      g.style.cssText = level === null ? g.dataset.css : `max-width:none;max-height:none;min-width:0;width:${v.width * level}px;height:${v.height * level}px`;
+    } else {
+      el.style.zoom = el.style.width = '';
+      if (level !== null) { el.style.width = el.offsetWidth + 'px'; el.style.zoom = level; }
+      requestAnimationFrame(redrawVisible);
+    }
+    box.classList.toggle('zoomed', level !== null);
+    box.classList.toggle('pan', box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight);
+    bar.querySelector('output').textContent = Math.round(now() * 100) + '%';
+  };
+  const fit = () => { set(null); if (box.scrollWidth > box.clientWidth) set(now() * box.clientWidth / box.scrollWidth); };
+  // Full screen shows the whole diagram, or fills the width when the whole would be too small to read.
+  const fill = () => {
+    set(null);
+    const v = isSvg ? el.querySelector('svg').viewBox.baseVal : { width: el.offsetWidth, height: el.offsetHeight };
+    const w = box.clientWidth / v.width, h = box.clientHeight / v.height;
+    set(h >= 0.6 ? Math.min(w, h) : w);
+  };
+  bar.addEventListener('click', e => {
+    const z = e.target.dataset.z; if (!z) return;
+    if (z === 'full') box.requestFullscreen?.(); else if (z === 'fit') fit(); else set(z === '1' ? 1 : now() * (z === '+' ? 1.2 : 1 / 1.2));
+  });
+  box.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); set(now() * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
+  let full = false;
+  document.addEventListener('fullscreenchange', () => { const on = document.fullscreenElement === box; if (on) fill(); else if (full) set(null); full = on; });
+  // Follow the box: a tab opening, the window resizing, or the drawing being replaced.
+  new ResizeObserver(() => { if (document.fullscreenElement !== box) set(level); }).observe(box.parentElement);
+  if (isSvg) new MutationObserver(() => set(level)).observe(el, { childList: true });
+  dragPan(box);
+  ZOOM[id] = set;
+}
+['glance', 'fmap', 'aflow', 'sflow', 'seqbox', 'modbox', 'aimap', 'dmap'].forEach(zoomable);
 
 // ---------- Card colours ----------
 // The ten fill/border pairs of 10-Data-Model-ER.html (the --h-* tokens). Cards take them in a fixed order,
@@ -1500,7 +1571,7 @@ function show(id) {
   let cur = null;
   document.querySelectorAll('main > section').forEach(s => { const on = s.id === 'tab-' + id; s.classList.toggle('on', on); if (on) cur = s; });
   try { localStorage.setItem('jobpilotarch.tab', id); } catch (e) {}
-  if (cur) drawSection(cur);
+  if (id === 'overview') drawGlance();
   if (id === 'arch') drawArch();
   if (id === 'features') { buildMap('fmap'); requestAnimationFrame(() => drawLinks('fmap')); }
   if (id === 'data') { buildMap('dmap'); requestAnimationFrame(() => drawLinks('dmap')); }
@@ -1510,7 +1581,7 @@ function show(id) {
 }
 tabs.forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', '#' + b.dataset.t); show(b.dataset.t); }));
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paintIcons(); drawArch(); drawMod(); if (document.getElementById('sflow')._flow) drawSeq(); const s = document.querySelector('main > section.on'); if (s) drawSection(s); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paintIcons(); drawGlance(); drawArch(); drawMod(); if (document.getElementById('sflow')._flow) drawSeq(); });
 paintIcons();
 let start = location.hash.slice(1);
 if (!start) { try { start = localStorage.getItem('jobpilotarch.tab') || ''; } catch (e) {} }

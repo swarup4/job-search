@@ -9,15 +9,12 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, Header
 
+from config.config import CONFIG
 from config.errors import BadGateway, Unauthorized
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 
-# Every request on this tier checks its token. Without this, each one would cost the
-# API server a getAccount as well. The price: a token that has just expired is still
-# accepted here for up to this long. Harmless — it can only read progress or start a
-# run, and a run's first call to the API server is refused.
-VERIFIED_FOR = 60.0
+VERIFIED_FOR = CONFIG["api"]["token_verified_for_seconds"]
 
 # sha256 of a token -> (account id, when the server last confirmed it). Hashed so no
 # token sits in memory longer than the request that carried it.

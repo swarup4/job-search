@@ -8,6 +8,7 @@ from typing import Any, Literal
 from beanie import PydanticObjectId
 from pymongo.errors import DuplicateKeyError
 
+from config.config import CONFIG
 from config.errors import Conflict, NotFound
 from modules.application.models import (
     AnswerBank,
@@ -666,7 +667,7 @@ RESPONSES = {
     ApplicationStatus.OFFER,
     ApplicationStatus.REJECTED,
 }
-QUIET_AFTER_DAYS = 10
+QUIET_AFTER_DAYS = CONFIG["application"]["quiet_after_days"]
 
 
 async def insights(

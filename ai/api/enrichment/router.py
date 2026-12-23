@@ -18,7 +18,7 @@ async def start_enrichment(
     """No body: every unread job. `{"jobIds": [...]}`: just those, queued into your run
     when one is already going."""
     token, account_id = who
-    run, started = service.start(token, account_id, body)
+    run, started = await service.start(token, account_id, body)
     if not started:
         response.status_code = status.HTTP_200_OK
     return run
@@ -27,7 +27,7 @@ async def start_enrichment(
 @router.post("/stop", response_model=EnrichmentRun)
 async def stop_enrichment(who: Caller) -> EnrichmentRun:
     _, account_id = who
-    return service.stop(account_id)
+    return await service.stop(account_id)
 
 
 @router.get("/events")
@@ -37,4 +37,4 @@ async def enrichment_events(
     last_event_id: Annotated[str | None, Header()] = None,
 ) -> Response:
     _, account_id = who
-    return service.events(request, account_id, last_event_id)
+    return await service.events(request, account_id, last_event_id)

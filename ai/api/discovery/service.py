@@ -5,6 +5,9 @@ company as it finishes, from `run_started`, which carries the run. The JWT arriv
 the request and is handed to the client with `set_token` for that run only; nothing
 keeps it past the run. One run at a time, because two overlapping runs would race
 each other's duplicate checks and write the same postings twice.
+
+The scrape itself runs in the Taskiq worker (see api/runs.py), so reloading the API
+leaves it going.
 """
 
 from __future__ import annotations
@@ -16,11 +19,12 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
-from fastapi import Request, Response, status
+from fastapi import Request, Response
 
 from api.discovery.models import CompanyResult, DiscoveryRun
-from api.events import EventLog
-from config.errors import BadGateway, Conflict, Invalid, Unauthorized, Upstream
+from api.runs import RunStore
+from config import broker as queue
+from config.errors import BadGateway, Invalid, Unauthorized, Upstream
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 from sources import run as scrape
@@ -31,19 +35,15 @@ logger = logging.getLogger(__name__)
 EXPIRED = "Your session expired mid-run. Run again — jobs already stored are skipped."
 
 
-class _Slot:
-    """The one run. In memory: each company's outcome is written to its career source
-    as it finishes, so a restart loses only the progress view, never the result."""
-
-    def __init__(self) -> None:
-        self.run: DiscoveryRun | None = None
-        self.owner: str | None = None
-        # Held so the event loop's weak reference is not the only one to the task.
-        self.task: asyncio.Task[None] | None = None
-        self.log = EventLog()
+def _done(run: DiscoveryRun, usage: dict[str, Any] | None) -> dict[str, Any]:
+    return {
+        "type": "run_done", "status": run.status, "error": run.error,
+        "finishedAt": run.finishedAt.isoformat() if run.finishedAt else None,
+        "limit": run.limit, "new": sum(result.new for result in run.results),
+    }  # fmt: skip
 
 
-_slot = _Slot()
+store = RunStore("discovery", DiscoveryRun, _done)
 
 
 # The "already running?" check and the claim are split by awaits, so without this two
@@ -58,10 +58,9 @@ async def start(token: str, account_id: str, limit: int | None) -> tuple[Discove
 
 
 async def _start(token: str, account_id: str, limit: int | None) -> tuple[DiscoveryRun, bool]:
-    if _slot.run is not None and _slot.run.status == "running":
-        if _slot.owner != account_id:
-            raise Conflict("a discovery run is already in progress")
-        return _slot.run, False
+    going = await store.running(account_id, "a discovery run is already in progress")
+    if going is not None:
+        return going, False
 
     try:
         sources = await client.list_career_sources(enabled=True)
@@ -83,29 +82,35 @@ async def _start(token: str, account_id: str, limit: int | None) -> tuple[Discov
         filters=filters,
         startedAt=datetime.now(UTC),
     )
-    _slot.run, _slot.owner, _slot.log = run, account_id, EventLog()
-    _slot.task = asyncio.create_task(_execute(run, token, sources, _slot.log))
+    await store.begin(run, account_id)
+    await process.kiq(run.id, token, sources)
     return run, True
 
 
-def events(request: Request, account_id: str, last_event_id: str | None) -> Response:
-    if _slot.run is None or _slot.owner != account_id:
-        # "You have no run yet" is an answer, not an error: nothing to stream.
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
-    run = _slot.run
-    return _slot.log.stream(request, last_event_id, lambda: _slot.run is run)
+async def events(request: Request, account_id: str, last_event_id: str | None) -> Response:
+    return await store.events(request, account_id, last_event_id)
 
 
-async def _execute(
-    run: DiscoveryRun, token: str, sources: list[dict[str, Any]], log: EventLog
-) -> None:
+# --- in the worker ----------------------------------------------------------------
+
+
+@queue.broker.task(task_name="discovery.process")
+async def process(run_id: str, token: str, sources: list[dict[str, Any]]) -> None:
+    run = await store.claim(run_id)
+    if run is not None:
+        await _execute(run, token, sources)
+
+
+async def _execute(run: DiscoveryRun, token: str, sources: list[dict[str, Any]]) -> None:
+    out = store.writer(run)
     client.set_token(token)
-    log.emit({"type": "run_started", "run": run.model_dump(mode="json")})
+    out.emit({"type": "run_started", "run": run.model_dump(mode="json")})
 
     def record(name: str, result: dict[str, Any]) -> None:
         company = CompanyResult(name=name, **result)
         run.results.append(company)
-        log.emit({"type": "company_done", **company.model_dump(), "done": len(run.results)})
+        out.record(company)
+        out.emit({"type": "company_done", **company.model_dump(), "done": len(run.results)})
 
     try:
         await client.use_run_token()
@@ -122,8 +127,4 @@ async def _execute(
         run.error = f"{type(error).__name__}: {error}"[:300]
     finally:
         run.finishedAt = datetime.now(UTC)
-        log.emit(
-            {"type": "run_done", "status": run.status, "error": run.error,
-             "finishedAt": run.finishedAt.isoformat(), "limit": run.limit,
-             "new": sum(result.new for result in run.results)}
-        )  # fmt: skip
+        await out.finish(_done(run, None))

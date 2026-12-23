@@ -64,7 +64,6 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     monkeypatch.setattr(deps, "client", client)
     monkeypatch.setattr(deps, "_verified", {})
     monkeypatch.setattr(discovery, "client", client)
-    monkeypatch.setattr(discovery, "_slot", discovery._Slot())
     return client
 
 
@@ -104,7 +103,7 @@ async def reports_each(sources, on_result):
 
 
 async def finish() -> None:
-    task = discovery._slot.task
+    task = discovery.process.inline
     assert task is not None
     await task
 
@@ -130,7 +129,7 @@ async def test_a_run_reports_every_company(
     release.set()
     await finish()
 
-    run = discovery._slot.run.model_dump(mode="json")
+    run = (await discovery.store.current())[0].model_dump(mode="json")
     assert run["status"] == "done"
     assert [r["name"] for r in run["results"]] == ["Accenture", "Zoom"]
     assert run["results"][0]["new"] == 2
@@ -168,7 +167,7 @@ async def test_two_quick_starts_make_one_run(
         discovery.start("good", "u1", None), discovery.start("good", "u1", None)
     )
 
-    assert first is second
+    assert first.id == second.id
     assert sorted([started_a, started_b]) == [False, True]
     release.set()
     await finish()
@@ -198,7 +197,7 @@ async def test_a_token_that_expires_mid_run_says_so(
     release.set()
     await finish()
 
-    run = discovery._slot.run.model_dump(mode="json")
+    run = (await discovery.store.current())[0].model_dump(mode="json")
     assert run["status"] == "failed"
     assert run["error"] == discovery.EXPIRED
     assert [r["name"] for r in run["results"]] == ["Accenture"]

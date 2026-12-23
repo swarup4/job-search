@@ -302,7 +302,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
 - ⬜ `P3-05` ⚪ Adapt the `linkedin-hiring-scraper` skill as a tool
 - ⬜ `P3-06` ⚪ Naukri and company career-page sources. *Career pages are [Phase 12](#13-phase-12--career-page-scraping)
   now; this task is Naukri only*
-- ⬜ `P3-07` 🟡 Scheduled daily run *(needs Redis + Celery, below)*
+- ⬜ `P3-07` 🟡 Scheduled daily run *(on `P3-27`, below)*
 - ✅ `P3-08` **`job_description` module**, renamed from `capture` on 2026-09-19. The
   `job_descriptions` collection holds the page as markdown (`jdText`), the HTML the job page
   renders (`htmlString`) and the `embedding` behind search, plus `url`, `pageTitle`, `region`,
@@ -486,7 +486,16 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   shown nowhere*
 
 **Infrastructure**
-- ⬜ `P3-27` ⚪ Redis + Celery for scheduling
+- ✅ `P3-27` Redis + Taskiq for scheduling. `ai/config/broker.py` holds a Redis stream broker
+  (`REDIS_URL`, default local) and a scheduler that reads each task's `schedule` label. Taskiq,
+  not Celery, because Celery 5.7 still runs only sync tasks and every agent here is `async def`.
+  A task is redelivered only after `CONFIG["queue"]["redeliver_after_minutes"]`, which must
+  outlast the longest run. No task is scheduled yet: the daily run is `P3-07`.
+  *2026-12-23: Process (`P3-18`) runs in the Taskiq worker, with its run, queue, stop flag and
+  progress in Redis, so reloading `ai` no longer ends it. A run whose worker stops
+  heartbeating for 30s is marked failed rather than left `running`. Discovery, analysis and
+  scoring followed the same day, on one shared store (`ai/api/runs.py`); `ai/worker.py` is
+  the worker's entry*
 
 **Sequence that matters:** one source working end to end beats four half-built connectors. The
 Indeed connector plus content-hash dedup is the smallest thing that makes the three screens real.
@@ -1410,7 +1419,7 @@ only".
 
 #### Stage 10 — Running it
 🟡 **runs by hand.** Turning a set of adapters into something you use every day. The run itself is
-`P12-06`. The daily schedule is Phase 3's `P3-07` on `P3-27` (Redis + Celery), shared with every
+`P12-06`. The daily schedule is Phase 3's `P3-07` on `P3-27` (Redis + Taskiq), shared with every
 other source.
 
 **API**
@@ -2071,6 +2080,15 @@ lost an analysis whose stream closed mid-step, though the run went on for 14 mor
 - ✅ `P18-20` AI tier: every step started and finished around its call, and a failure recorded
   with its error.
 - ✅ `P18-21` Web: the sidebar and job page drawn from records; a reload mid-step keeps the state.
+
+**No polling**
+- ✅ `P18-22` Every step and run update is pushed. This replaces the 3 s and 30 s reads of
+  `P18-15` and `P18-17`.
+  *2026-12-23: `GET /progress/streamActive` sends the active steps on connect, on every step
+  change and when one drops off or becomes stuck. `change_step` wakes it in memory, so `server`
+  has to stay one process. `hooks/useSteps.js` holds one stream per visible tab; the sidebar,
+  job pages and Unprocessed subscribe to it. The AI tier's run streams wait on Redis pub/sub
+  instead of reading Redis every 0.5 s.*
 
 **Check:** start an analysis, reload the job page, then restart the AI tier mid-step — the page
 shows the step running, then failed with a reason, and never spins forever. A job whose details

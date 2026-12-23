@@ -1,14 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { getActiveSteps, getJobSteps } from "@/services";
-import { RUN_STARTED, STEPS_CHANGED, expected } from "@/lib/progress";
-
-// A model step takes over a minute, so 3 s is invisible; idle, a run started in another
-// tab or from Claude Code still shows within half a minute.
-export const FAST_MS = 3000;
-export const IDLE_MS = 30000;
+import { followActiveSteps, getActiveSteps, getJobSteps } from "@/services";
+import { expected } from "@/lib/progress";
+import { RETRY_DELAYS_MS } from "@/hooks/useRun";
 
 /** A server time as milliseconds since the epoch, or null. */
 export function msOf(iso) {
@@ -16,79 +12,97 @@ export function msOf(iso) {
     return Number.isNaN(at) ? null : at;
 }
 
-/**
- * Reads `read()` now, then again every FAST_MS while `busy(answer)` or `active`, else
- * every `idleMs` (null: not until something changes). A page that starts a run or a
- * step announces it, and every poller reads at once.
- */
-function usePoll(read, busy, { key, active = false, idleMs = IDLE_MS }) {
-    const [answer, setAnswer] = useState(null);
-    const timer = useRef(null);
-    // Each read gets a number; only the newest schedules the next, so reads never pile up.
-    const latest = useRef(0);
-    const mounted = useRef(true);
-    const live = useRef({ read, busy, active, idleMs });
-    live.current = { read, busy, active, idleMs };
+// One stream per tab, shared by everything that shows steps: open while anything
+// subscribes and the tab is visible, since browsers allow about six connections per host.
+// `pushed` is a new object on every message, so a subscriber sees a change even when the
+// list itself is the same.
+let pushed = null;
+let connection = null;
+const listeners = new Set();
 
-    const poll = useCallback(async () => {
-        const mine = ++latest.current;
-        clearTimeout(timer.current);
-        let next = null;
+async function connect() {
+    if (connection || document.hidden) return;
+    const mine = new AbortController();
+    connection = mine;
+    let attempt = 0;
+    while (!mine.signal.aborted) {
         try {
-            next = await live.current.read();
-        } catch {
-            // Progress is a view of the records: a missed read keeps the last answer shown.
-            next = undefined;
+            await followActiveSteps({
+                signal: mine.signal,
+                onSteps: (steps) => {
+                    if (mine.signal.aborted) return;
+                    attempt = 0;
+                    pushed = { steps };
+                    for (const listener of listeners) listener();
+                },
+            });
+        } catch (failure) {
+            // A plain call renews the token, or goes to the login page when the session is over.
+            if (failure?.status === 401 && !mine.signal.aborted) await getActiveSteps().catch(() => {});
         }
-        if (!mounted.current || mine !== latest.current) return;
-        if (next !== undefined) setAnswer(next);
-        const fast = live.current.active || (next != null && live.current.busy(next));
-        const wait = fast ? FAST_MS : live.current.idleMs;
-        if (wait != null) timer.current = setTimeout(poll, wait);
-    }, []);
-
-    useEffect(() => {
-        mounted.current = true;
-        poll();
-        const again = () => poll();
-        window.addEventListener(RUN_STARTED, again);
-        window.addEventListener(STEPS_CHANGED, again);
-        return () => {
-            mounted.current = false;
-            clearTimeout(timer.current);
-            window.removeEventListener(RUN_STARTED, again);
-            window.removeEventListener(STEPS_CHANGED, again);
-        };
-    }, [poll, key]);
-
-    useEffect(() => {
-        if (active) poll();
-    }, [active, poll]);
-
-    return [answer, poll];
+        if (mine.signal.aborted) return;
+        const wait = RETRY_DELAYS_MS[Math.min(attempt++, RETRY_DELAYS_MS.length - 1)];
+        await new Promise((resolve) => setTimeout(resolve, wait));
+    }
 }
 
-const anyListed = (steps) => steps.length > 0;
-const anyRunning = (steps) => Object.values(steps).some((step) => step?.state === "running");
+function disconnect() {
+    connection?.abort();
+    connection = null;
+}
+
+const followVisibility = () => (document.hidden ? disconnect() : connect());
+
+function subscribe(listener) {
+    listeners.add(listener);
+    if (listeners.size === 1) {
+        document.addEventListener("visibilitychange", followVisibility);
+        connect();
+    }
+    return () => {
+        listeners.delete(listener);
+        if (listeners.size) return;
+        document.removeEventListener("visibilitychange", followVisibility);
+        disconnect();
+        pushed = null;
+    };
+}
+
+/**
+ * The latest push, `{ steps }`: a new object each time any step starts or ends, and on
+ * every reconnect. Use it as an effect dependency to re-read a record once per change.
+ */
+export function useStepPush() {
+    return useSyncExternalStore(subscribe, () => pushed, () => null);
+}
 
 /**
  * Your running and just-finished steps, from every tab and from Claude Code: the
  * sidebar's source. Null before the first answer.
  */
 export function useActiveSteps() {
-    const [steps] = usePoll(getActiveSteps, anyListed, { key: "active" });
-    return steps;
+    return useStepPush()?.steps ?? null;
 }
 
-/**
- * One job's steps — `{ process, match, tailor, interviewPrep }` — kept current while
- * any runs, or while `active` (a call this page started that has not answered yet).
- * Idle, it waits for an announcement rather than polling.
- */
-export function useJobSteps(jobId, { active = false } = {}) {
-    const read = useCallback(() => getJobSteps(jobId), [jobId]);
-    const [steps, reload] = usePoll(read, anyRunning, { key: jobId, active, idleMs: null });
-    return { steps, reload };
+/** One job's steps — `{ process, match, tailor, interviewPrep }` — read again on each push. */
+export function useJobSteps(jobId) {
+    const push = useStepPush();
+    const [steps, setSteps] = useState(null);
+
+    useEffect(() => {
+        let stale = false;
+        getJobSteps(jobId)
+            .then((next) => {
+                if (!stale) setSteps(next);
+            })
+            // Progress is a view of the records: a missed read keeps the last answer shown.
+            .catch(() => {});
+        return () => {
+            stale = true;
+        };
+    }, [jobId, push]);
+
+    return { steps };
 }
 
 /**

@@ -6,6 +6,9 @@ progress is pushed as server-sent events from `events`, one per step as it start
 ends, from `run_started`, which carries the run. One run at a time: each job costs a
 few LLM calls, and two runs would compete for the same hosted rate limit while making
 the cost of a click hard to predict.
+
+The work runs in the Taskiq worker (see api/runs.py), so reloading the API leaves a run
+going.
 """
 
 from __future__ import annotations
@@ -14,16 +17,19 @@ import asyncio
 import logging
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx
-from fastapi import Request, Response, status
+from fastapi import Request, Response
 
 from agents import analysis
 from agents.analysis import AnalysisOutcome
 from api.analysis.models import AnalysisRequest, AnalysisRun
-from api.events import EventLog
+from api.runs import RunStore
 from api.usage import store_usage
-from config.errors import BadGateway, Conflict, Invalid
+from config import broker as queue
+from config.config import CONFIG
+from config.errors import BadGateway, Invalid
 from config.llm import track_usage
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
@@ -33,18 +39,14 @@ logger = logging.getLogger(__name__)
 EXPIRED = "Your session expired mid-run. Run again — finished jobs keep their results."
 
 
-class _Slot:
-    """The one run, in memory. Each job's results are written to the server as it
-    finishes, so a restart here loses only the progress view."""
-
-    def __init__(self) -> None:
-        self.run: AnalysisRun | None = None
-        self.owner: str | None = None
-        self.task: asyncio.Task[None] | None = None
-        self.log = EventLog()
+def _done(run: AnalysisRun, usage: dict[str, Any] | None) -> dict[str, Any]:
+    return {
+        "type": "run_done", "status": run.status, "error": run.error,
+        "finishedAt": run.finishedAt.isoformat() if run.finishedAt else None, "usage": usage,
+    }  # fmt: skip
 
 
-_slot = _Slot()
+store = RunStore("analysis", AnalysisRun, _done)
 
 
 # The "already running?" check and the claim are split by awaits, so without this two
@@ -59,10 +61,9 @@ async def start(token: str, account_id: str, request: AnalysisRequest) -> tuple[
 
 
 async def _start(token: str, account_id: str, request: AnalysisRequest) -> tuple[AnalysisRun, bool]:
-    if _slot.run is not None and _slot.run.status == "running":
-        if _slot.owner != account_id:
-            raise Conflict("an analysis run is already in progress")
-        return _slot.run, False
+    going = await store.running(account_id, "an analysis run is already in progress")
+    if going is not None:
+        return going, False
 
     if request.jobIds is not None:
         job_ids = list(dict.fromkeys(request.jobIds))
@@ -76,36 +77,50 @@ async def _start(token: str, account_id: str, request: AnalysisRequest) -> tuple
             raise Invalid("no new jobs to analyze")
 
     run = AnalysisRun(
-        id=uuid.uuid4().hex, status="running", jobIds=job_ids, startedAt=datetime.now(UTC)
+        id=uuid.uuid4().hex,
+        status="running",
+        jobIds=job_ids,
+        atOnce=CONFIG["analysis"]["parallel_jobs"],
+        startedAt=datetime.now(UTC),
     )
-    _slot.run, _slot.owner, _slot.log = run, account_id, EventLog()
-    _slot.task = asyncio.create_task(_execute(run, token))
+    await store.begin(run, account_id)
+    await process.kiq(run.id, token)
     return run, True
 
 
-def events(request: Request, account_id: str, last_event_id: str | None) -> Response:
-    if _slot.run is None or _slot.owner != account_id:
-        # "You have no run yet" is an answer, not an error: nothing to stream.
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
-    run = _slot.run
-    return _slot.log.stream(request, last_event_id, lambda: _slot.run is run)
+async def events(request: Request, account_id: str, last_event_id: str | None) -> Response:
+    return await store.events(request, account_id, last_event_id)
+
+
+# --- in the worker ----------------------------------------------------------------
+
+
+@queue.broker.task(task_name="analysis.process")
+async def process(run_id: str, token: str) -> None:
+    run = await store.claim(run_id)
+    if run is not None:
+        await _execute(run, token)
 
 
 async def _execute(run: AnalysisRun, token: str) -> None:
+    out = store.writer(run)
     client.set_token(token)
-
-    log = _slot.log
-    log.emit({"type": "run_started", "run": run.model_dump(mode="json")})
+    out.emit({"type": "run_started", "run": run.model_dump(mode="json")})
 
     def finished(outcome: AnalysisOutcome) -> None:
         run.results.append(outcome)
-        log.emit({"type": "job_done", **outcome.model_dump()})
+        out.record(outcome)
+        out.emit({"type": "job_done", **outcome.model_dump()})
 
     with track_usage() as usage:
         try:
             await client.use_run_token()
             await analysis.analyze_many(
-                run.jobIds, on_result=finished, on_event=log.emit, run_id=run.id
+                run.jobIds,
+                on_result=finished,
+                at_once=run.atOnce,
+                on_event=out.emit,
+                run_id=run.id,
             )
             run.status = "done"
         except JobPilotApiError as error:
@@ -122,8 +137,5 @@ async def _execute(run: AnalysisRun, token: str) -> None:
             logger.info(
                 "analysis run %s: %d jobs, tokens %s", run.id, len(run.jobIds), usage.summary()
             )
-            log.emit(
-                {"type": "run_done", "status": run.status, "error": run.error,
-                 "finishedAt": run.finishedAt.isoformat(), "usage": usage.summary()}
-            )  # fmt: skip
+            await out.finish(_done(run, usage.summary()))
             await store_usage("analysis", run.id, usage)

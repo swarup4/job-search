@@ -21,7 +21,7 @@ describe("services public interface", () => {
             "getProfile", "updateCertification", "updateEducation", "updateExperience", "updateProfile", "updateSkill",
             "getStatus", "getTierSettings", "listCareerSources", "updateCareerSource", "getPreferences",
             "savePreferences", "createApiToken", "listApiTokens", "revokeApiToken", "getInsights", "getSkillGaps",
-            "buildInterviewPrep", "getInterviewPrep", "followRun", "startRun", "stopRun", "applyCuts", "suggestCuts",
+            "buildInterviewPrep", "getInterviewPrep", "followRun", "followActiveSteps", "startRun", "stopRun", "applyCuts", "suggestCuts",
             "tailorResume", "clearErrorLog", "getErrorLog", "login", "signup", "updateAccount",
         ];
         for (const name of calls) expect(typeof services[name], name).toBe("function");

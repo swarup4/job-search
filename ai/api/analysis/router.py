@@ -30,4 +30,4 @@ async def analysis_events(
     """The caller's latest run as a stream: every event so far, then each new one,
     closing after `run_done`. `Last-Event-ID` resumes after a dropped connection."""
     _, account_id = who
-    return service.events(request, account_id, last_event_id)
+    return await service.events(request, account_id, last_event_id)

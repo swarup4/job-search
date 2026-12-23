@@ -3614,8 +3614,36 @@
           "progress"
         ],
         "summary": "Active",
-        "description": "Polled by the sidebar: every 3 s while anything runs, every 30 s otherwise.",
+        "description": "One read of what `streamActive` pushes.",
         "operationId": "active_api_progress_active_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/progress/streamActive": {
+      "get": {
+        "tags": [
+          "progress"
+        ],
+        "summary": "Stream Active",
+        "description": "The active steps as server-sent events, sent again whenever any step changes.",
+        "operationId": "stream_active_api_progress_streamActive_get",
         "parameters": [
           {
             "name": "authorization",
