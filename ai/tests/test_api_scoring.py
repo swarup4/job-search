@@ -56,7 +56,6 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     monkeypatch.setattr(deps, "client", client)
     monkeypatch.setattr(deps, "_verified", {})
     monkeypatch.setattr(scoring_api, "client", client)
-    monkeypatch.setattr(scoring_api, "_slot", scoring_api._Slot())
 
     async def score_job(job_id: str, run_id: str | None = None) -> dict[str, Any]:
         client.unscored.remove(job_id)
@@ -74,7 +73,7 @@ async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
 
 
 async def finish() -> None:
-    task = scoring_api._slot.task
+    task = scoring_api.process.inline
     assert task is not None
     await task
 
@@ -104,7 +103,7 @@ async def test_every_unscored_job_is_scored(api: AsyncClient, fake: FakeClient) 
     assert started.status_code == 202
     await finish()
 
-    run = scoring_api._slot.run.model_dump(mode="json")
+    run = (await scoring_api.store.current())[0].model_dump(mode="json")
 
     assert run["status"] == "done"
     assert (run["scored"], run["failed"]) == (3, 0)
@@ -121,7 +120,7 @@ async def test_it_keeps_asking_past_one_page(
     await api.post("/scoring/start", headers=AUTH)
     await finish()
 
-    assert scoring_api._slot.run.scored == 5
+    assert (await scoring_api.store.current())[0].scored == 5
 
 
 async def test_a_run_stops_at_its_cap_and_reports_what_is_left(
@@ -135,7 +134,7 @@ async def test_a_run_stops_at_its_cap_and_reports_what_is_left(
     await api.post("/scoring/start", headers=AUTH)
     await finish()
 
-    run = scoring_api._slot.run
+    run = (await scoring_api.store.current())[0]
     assert (run.status, run.scored, run.remaining) == ("done", 3, 4)
     assert fake.unscored == ["j4", "j5", "j6", "j7"]
 
@@ -165,7 +164,7 @@ async def test_a_failing_job_is_tried_once_and_the_rest_still_scored(
     await api.post("/scoring/start", headers=AUTH)
     await finish()
 
-    run = scoring_api._slot.run.model_dump(mode="json")
+    run = (await scoring_api.store.current())[0].model_dump(mode="json")
     assert (run["status"], run["scored"], run["failed"]) == ("done", 2, 1)
     assert "no job description" in run["results"][1]["error"]
     # Still unscored, so it counts among what the next run will take.
@@ -210,6 +209,6 @@ async def test_a_dead_token_ends_the_run(api: AsyncClient, monkeypatch: pytest.M
     await api.post("/scoring/start", headers=AUTH)
     await finish()
 
-    run = scoring_api._slot.run.model_dump(mode="json")
+    run = (await scoring_api.store.current())[0].model_dump(mode="json")
     assert run["status"] == "failed"
     assert run["error"] == scoring_api.EXPIRED

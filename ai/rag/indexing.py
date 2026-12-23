@@ -13,13 +13,11 @@ import asyncio
 import sys
 from typing import Any
 
+from config.config import CONFIG
 from mcp_servers import jobpilot_api
 from rag.embeddings import Embeddings
 
-# A local model embeds a batch in one pass and holds all of it in memory while it
-# does. An ordinary profile is forty chunks, so this is two requests, and a long one
-# never sends a batch the model server has to refuse.
-EMBED_BATCH = 32
+EMBED_BATCH = CONFIG["embedding"]["batch_size"]
 
 
 async def embed_pending(batch_size: int = EMBED_BATCH) -> int:

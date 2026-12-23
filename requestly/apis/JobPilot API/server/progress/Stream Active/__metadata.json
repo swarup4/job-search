@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "74bf9d2e-70cc-44fe-92c3-5539c97205fe",
+  "rank": "a1",
+  "url": "{{base_url}}/api/progress/streamActive",
+  "method": "GET",
+  "contentType": "none"
+}

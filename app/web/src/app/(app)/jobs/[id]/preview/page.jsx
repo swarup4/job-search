@@ -43,7 +43,7 @@ export default function Page() {
     const [tailorError, setTailorError] = useState(null);
     // The step's record outlives this page: tailoring started before a reload, or in
     // another tab, still shows its bar.
-    const { steps } = useJobSteps(jobId, { active: tailoring });
+    const { steps } = useJobSteps(jobId);
     const record = steps?.tailor;
     const local = useActivity(`tailor:${jobId}`);
     const activity = record?.state === "running" ? activityOf(record, TIMING) : local;

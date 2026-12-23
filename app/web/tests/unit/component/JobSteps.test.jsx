@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { JobSteps } from "@/component/Analysis";
 import { getJobSteps } from "@/services";
 
-vi.mock("@/services", async (importOriginal) => ({ ...(await importOriginal()), getJobSteps: vi.fn() }));
+vi.mock("@/services", async (importOriginal) => ({ ...(await importOriginal()), getJobSteps: vi.fn(), followActiveSteps: vi.fn(() => new Promise(() => {})) }));
 
 const WAITING = { state: "waiting", startedAt: null, finishedAt: null, error: null };
 

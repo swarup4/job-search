@@ -13,6 +13,7 @@ from fastapi import Depends, Header, Request
 from pwdlib import PasswordHash
 from pwdlib.exceptions import PwdlibError
 
+from config.config import CONFIG
 from config.errors import Forbidden, Unauthorized
 from modules.account.models import ApiToken
 
@@ -52,14 +53,13 @@ BEARER = "Bearer "
 
 # A personal access token is told apart from a JWT by this prefix alone.
 API_TOKEN_PREFIX = "jp_pat_"
-MAX_LIVE_API_TOKENS = 5
+MAX_LIVE_API_TOKENS = CONFIG["account"]["max_live_api_tokens"]
 READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # POST routes that only read. A read token is refused on every other POST.
 READ_POSTS = frozenset(
     {"/api/job/search", "/api/resume-chunk/search", "/api/resume-chunk/search-many"}
 )
-# lastUsedAt is written at most this often, so a busy client is not a write per call.
-LAST_USED_RESOLUTION = timedelta(minutes=1)
+LAST_USED_RESOLUTION = timedelta(minutes=CONFIG["account"]["last_used_resolution_minutes"])
 
 
 def hash_password(password: str) -> str:

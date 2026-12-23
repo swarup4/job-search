@@ -27,7 +27,7 @@ export function InterviewPrep({ jobId }) {
     const [building, setBuilding] = useState(false);
     // The step's record outlives this page: a build started before a reload, or in
     // another tab, still shows its bar.
-    const { steps } = useJobSteps(jobId, { active: building });
+    const { steps } = useJobSteps(jobId);
     const record = steps?.interviewPrep;
     const local = useActivity(`interview:${jobId}`);
     const activity = record?.state === "running" ? activityOf(record, TIMING) : local;

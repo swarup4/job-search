@@ -9,10 +9,12 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 import pytest
+from fakeredis import FakeAsyncRedis
 from httpx import ASGITransport, AsyncClient
 
 from agents import analysis, matching
@@ -25,6 +27,7 @@ from api.discovery import service as discovery_api
 from api.enrichment import service as enrichment_api
 from api.interview import service as interview_api
 from api.scoring import service as scoring_api
+from config import broker
 from config.llm import BudgetExceeded, GenerationError
 from main import create_app
 from mcp_servers.jobpilot_api.client import JobPilotApiError
@@ -117,6 +120,15 @@ class FakeClient:
         return {"total": len(self.unscored), "jobs": jobs}
 
 
+async def logged(name: str) -> list[dict[str, Any]]:
+    """The run's events as its worker wrote them to Redis."""
+    store = SERVICES[name].store
+    found = await store.current()
+    assert found is not None
+    key = store.key(found[0].id, "events")
+    return [json.loads(event) for event in await broker.redis.lrange(key, 0, -1)]
+
+
 @pytest.fixture
 def gate() -> asyncio.Event:
     """Open by default; a test clears it to hold every run's work until it is set."""
@@ -132,7 +144,6 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
     monkeypatch.setattr(deps, "_verified", {})
     for service in SERVICES.values():
         monkeypatch.setattr(service, "client", client)
-        monkeypatch.setattr(service, "_slot", service._Slot())
 
     async def run_all(
         sources: list[dict[str, Any]],
@@ -185,7 +196,7 @@ async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
 
 
 async def finish(name: str) -> None:
-    task = SERVICES[name]._slot.task
+    task = SERVICES[name].process.inline
     assert task is not None
     await task
 
@@ -345,17 +356,19 @@ async def test_a_page_following_a_live_run_hears_each_event_as_new(
 ) -> None:
     gate.clear()
     await start(api, name)
+    # Let the run reach its held work: enrichment lists and scoring announces a job first.
+    await asyncio.sleep(0.05)
+    before = len(await logged(name))
     following = asyncio.create_task(api.get(f"/api/runs/{name}/events", headers=AUTH))
     # Let the stream connect and replay what is already there before the work is let go.
     await asyncio.sleep(0.05)
-    # Enrichment lists and scoring announces a job before the held work begins.
-    before = len(SERVICES[name]._slot.log.events)
     gate.set()
     await finish(name)
 
     events = parse_stream((await following).text)
 
-    assert [kind for _, kind, _ in events] == RUNS[name][1]
+    # The log, not RUNS: held together, enrichment's two jobs interleave with its listing.
+    assert [kind for _, kind, _ in events] == [e["type"] for e in await logged(name)]
     assert [data["replay"] for _, _, data in events] == [
         index < before for index in range(len(events))
     ]
@@ -393,6 +406,48 @@ async def test_another_account_cannot_follow_your_run(api: AsyncClient, name: st
     assert (await api.get(f"/api/runs/{name}/events", headers=OTHER)).status_code == 204
 
 
+async def test_a_quiet_stream_leaves_redis_alone(
+    api: AsyncClient, gate: asyncio.Event, redis: FakeAsyncRedis, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reads: list[str] = []
+    lrange = redis.lrange
+
+    async def counted(key: str, *span: int) -> list[str]:
+        reads.append(key)
+        return await lrange(key, *span)
+
+    gate.clear()
+    await start(api, "scoring")
+    following = asyncio.create_task(api.get("/api/runs/scoring/events", headers=AUTH))
+    await asyncio.sleep(0.05)
+    monkeypatch.setattr(redis, "lrange", counted)
+    await asyncio.sleep(0.7)
+    quiet = len(reads)
+    gate.set()
+    await finish("scoring")
+
+    assert quiet == 0
+    assert [kind for _, kind, _ in parse_stream((await following).text)] == RUNS["scoring"][1]
+
+
+async def test_a_stream_ends_when_a_newer_run_replaces_its_own(
+    api: AsyncClient, gate: asyncio.Event, redis: FakeAsyncRedis
+) -> None:
+    gate.clear()
+    await start(api, "scoring")
+    following = asyncio.create_task(api.get("/api/runs/scoring/events", headers=AUTH))
+    await asyncio.sleep(0.05)
+    current = await scoring_api.store.current()
+    assert current is not None
+    await scoring_api.store.begin(current[0].model_copy(update={"id": "newer"}), "u1")
+
+    body = (await asyncio.wait_for(following, 2)).text
+    gate.set()
+    await finish("scoring")
+
+    assert "run_done" not in body
+
+
 async def test_an_idle_stream_is_kept_alive(
     api: AsyncClient, gate: asyncio.Event, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -409,6 +464,33 @@ async def test_an_idle_stream_is_kept_alive(
     assert ": keepalive\n\n" in body
     # A comment line is not an event: the run's events are still all there, in order.
     assert [kind for _, kind, _ in parse_stream(body)] == RUNS["scoring"][1]
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_a_run_no_worker_picks_up_is_failed_and_the_next_start_runs(
+    api: AsyncClient, name: str, monkeypatch: pytest.MonkeyPatch, redis: FakeAsyncRedis
+) -> None:
+    """With no worker running, a run would say "running" forever and refuse every click."""
+
+    async def no_worker(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    service = SERVICES[name]
+    inline = service.process.kiq
+    monkeypatch.setattr(service.process, "kiq", no_worker)
+    first = (await start(api, name)).json()
+    long_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    await redis.hset(service.store.key(first["id"], "run"), "startedAt", json.dumps(long_ago))
+
+    events = parse_stream((await api.get(f"/api/runs/{name}/events", headers=AUTH)).text)
+
+    done = events[-1][2]
+    assert (done["type"], done["status"]) == ("run_done", "failed")
+    assert "worker" in done["error"]
+    monkeypatch.setattr(service.process, "kiq", inline)
+    second = await start(api, name)
+    await finish(name)
+    assert second.status_code == 202 and second.json()["id"] != first["id"]
 
 
 # --- starting and stopping -----------------------------------------------------------
@@ -451,7 +533,7 @@ async def test_stop_answers_the_run_and_the_stream_ends_stopped(
 ) -> None:
     gate.clear()
     started = (await start(api, "enrichment")).json()
-    # Let the run take its first job, so stop lands while it is in hand.
+    # Let the run take both jobs, so stop lands while they are in hand.
     await asyncio.sleep(0.01)
     stopped = await api.post("/api/runs/enrichment/stop", headers=AUTH)
     gate.set()
@@ -461,8 +543,8 @@ async def test_stop_answers_the_run_and_the_stream_ends_stopped(
     assert stopped.json()["id"] == started["id"]
     events = parse_stream((await api.get("/api/runs/enrichment/events", headers=AUTH)).text)
     done = events[-1][2]
-    assert (done["type"], done["status"], done["enriched"]) == ("run_done", "stopped", 1)
-    assert done["remaining"] == 1
+    assert (done["type"], done["status"], done["enriched"]) == ("run_done", "stopped", 2)
+    assert done["remaining"] == 0
 
 
 async def test_stop_after_the_run_has_ended_is_refused(api: AsyncClient) -> None:
@@ -487,7 +569,7 @@ async def test_bulk_analysis_with_nothing_unscored_is_invalid(
 
     assert response.status_code == 422
     assert response.json() == {"detail": "no new jobs to analyze"}
-    assert analysis_api._slot.run is None
+    assert await analysis_api.store.current() is None
 
 
 @pytest.mark.parametrize(
@@ -510,7 +592,7 @@ async def test_a_malformed_start_body_is_refused_before_any_run(api: AsyncClient
     response = await api.post("/api/runs/enrichment/start", json={"jobIds": []}, headers=AUTH)
 
     assert response.status_code == 422
-    assert enrichment_api._slot.run is None
+    assert await enrichment_api.store.current() is None
 
 
 @pytest.mark.parametrize(
@@ -531,7 +613,7 @@ async def test_discovery_that_cannot_list_its_sources_maps_the_failure(
         response = await http.post("/api/runs/discovery/start", headers=AUTH)
 
     assert response.status_code == expected
-    assert discovery_api._slot.run is None
+    assert await discovery_api.store.current() is None
 
 
 # --- POST /api/interview/{job_id} -----------------------------------------------------

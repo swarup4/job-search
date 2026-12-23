@@ -168,14 +168,14 @@ A2A (Agent2Agent protocol) is useful when agents need to run as independently sc
 - **Backend:** FastAPI, run locally (`localhost` only, no public exposure by default)
 - **Frontend:** Local dashboard — Streamlit/Gradio for MVP, optional React upgrade later
 - **Browser layer:** Chrome extension, loaded unpacked in developer mode (no Chrome Web Store publish needed)
-- **Queue/scheduling:** Redis + Celery for scheduled discovery runs
+- **Queue/scheduling:** Redis + Taskiq for scheduled discovery runs
 - **CI/CD:** GitHub Actions for tests/linting; no production deployment target beyond your own machine
 
 ```
 ┌─────────────────────────────── Your Mac ───────────────────────────────┐
 │                                                                          │
 │  Ollama/vLLM (local LLM)     FastAPI backend      Local MongoDB          │
-│  Redis + Celery              Chrome (extension)   Streamlit/Gradio dash  │
+│  Redis + Taskiq              Chrome (extension)   Streamlit/Gradio dash  │
 │                                                                          │
 └──────────────────────────────────┬───────────────────────────────────┘
                                     │ vector search calls only
@@ -189,7 +189,7 @@ A2A (Agent2Agent protocol) is useful when agents need to run as independently sc
 
 ### 6.1 Daily Job Discovery
 ```
-Scheduler (Celery beat) → Job Discovery Agent → [Google/SerpAPI, Indeed MCP, LinkedIn]
+Scheduler (Taskiq) → Job Discovery Agent → [Google/SerpAPI, Indeed MCP, LinkedIn]
    → normalize + dedup → write to local `jobs`
 ```
 
@@ -229,7 +229,7 @@ User opens ATS page in Chrome → Extension popup shows job context
 | Browser automation (discovery) | Playwright |
 | Application autofill | Custom Chrome Extension (Manifest V3) |
 | Resume templating | Jinja2 (custom delimiters) over existing `base_resume.tex` |
-| Cache/queue | Redis + Celery |
+| Cache/queue | Redis + Taskiq |
 | Eval/observability | Langfuse or Phoenix (Arize) — self-hosted |
 
 ---

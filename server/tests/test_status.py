@@ -3,6 +3,8 @@ read: the badges, the Pipeline totals, job counts, the last discovery, the profi
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from httpx import AsyncClient
 
 from tests.test_board import make_job, score, sign_up, stage
@@ -86,7 +88,8 @@ async def test_the_last_discovery_sums_what_each_company_stored(signed_in: Async
         3, 1, 1, 1,
     )  # fmt: skip
     assert discovery["newJobs"] == 3
-    assert discovery["lastRunAt"] is not None
+    # With an offset, or a browser reads the UTC time as its own local time.
+    assert datetime.fromisoformat(discovery["lastRunAt"]).utcoffset() is not None
 
 
 async def test_status_is_yours_alone(client: AsyncClient) -> None:

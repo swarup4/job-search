@@ -32,4 +32,4 @@ async def discovery_events(
     """Your latest run: `run_started` (the run itself), `company_done` as each company
     finishes, then `run_done`. 204 when you have none."""
     _, account_id = who
-    return service.events(request, account_id, last_event_id)
+    return await service.events(request, account_id, last_event_id)

@@ -1,4 +1,5 @@
-import { axiosInstance, orNull } from "@/lib/axiosInstance";
+import { API_URL, axiosInstance, orNull } from "@/lib/axiosInstance";
+import { followEvents } from "@/lib/eventStream";
 
 /**
  * GET /api/progress/active — your running steps and those that finished in the last
@@ -8,6 +9,14 @@ import { axiosInstance, orNull } from "@/lib/axiosInstance";
  */
 export function getActiveSteps() {
     return axiosInstance.get("/progress/active");
+}
+
+/**
+ * GET /api/progress/streamActive — the same list, pushed on connect and again whenever
+ * any step starts or ends. Never ends by itself; abort `signal` to close it.
+ */
+export function followActiveSteps({ onSteps, signal }) {
+    return followEvents("/progress/streamActive", { baseURL: API_URL, tier: "API", onEvent: onSteps, signal });
 }
 
 /**

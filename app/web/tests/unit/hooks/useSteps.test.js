@@ -1,12 +1,13 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FAST_MS, activityOf, msOf, useActiveSteps, useJobSteps } from "@/hooks/useSteps";
-import { announceSteps } from "@/lib/progress";
-import { getActiveSteps, getJobSteps } from "@/services";
+import { activityOf, msOf, useActiveSteps, useJobSteps } from "@/hooks/useSteps";
+import { RETRY_DELAYS_MS } from "@/hooks/useRun";
+import { followActiveSteps, getActiveSteps, getJobSteps } from "@/services";
 
 vi.mock("@/services", async (importOriginal) => ({
     ...(await importOriginal()),
+    followActiveSteps: vi.fn(),
     getActiveSteps: vi.fn(),
     getJobSteps: vi.fn(),
 }));
@@ -21,48 +22,99 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
+/** Stands in for the server's stream: each call opens a connection the test pushes on or drops. */
+function mockStream() {
+    const connections = [];
+    followActiveSteps.mockImplementation(
+        ({ onSteps, signal }) =>
+            new Promise((resolve, reject) => {
+                connections.push({ push: onSteps, drop: resolve, fail: reject, signal });
+                signal.addEventListener("abort", () => resolve());
+            })
+    );
+    return connections;
+}
+
+function setHidden(hidden) {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+    document.dispatchEvent(new Event("visibilitychange"));
+}
+
+const ROW = { jobId: "j1", step: "match", state: "running", title: "Engineer" };
+
 describe("useJobSteps", () => {
-    it("polls while a step runs, then stops once it ends", async () => {
+    it("reads once on open and once per push, never on a timer", async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
+        const connections = mockStream();
         getJobSteps.mockResolvedValueOnce(steps(RUNNING)).mockResolvedValue(steps(DONE));
 
         const { result } = renderHook(() => useJobSteps("j1"));
         await waitFor(() => expect(result.current.steps?.process.state).toBe("running"));
+        await act(() => vi.advanceTimersByTimeAsync(120_000));
+        expect(getJobSteps).toHaveBeenCalledTimes(1);
 
-        await act(() => vi.advanceTimersByTimeAsync(FAST_MS));
+        await act(async () => connections[0].push([]));
         expect(result.current.steps.process.state).toBe("done");
-
-        const calls = getJobSteps.mock.calls.length;
-        await act(() => vi.advanceTimersByTimeAsync(FAST_MS * 5));
-        expect(getJobSteps).toHaveBeenCalledTimes(calls);
+        expect(getJobSteps).toHaveBeenCalledTimes(2);
     });
 
-    it("reads again when a step is announced", async () => {
-        getJobSteps.mockResolvedValueOnce(steps(WAITING)).mockResolvedValue(steps(RUNNING));
+    it("keeps the last answer when a read fails", async () => {
+        const connections = mockStream();
+        getJobSteps.mockResolvedValueOnce(steps(RUNNING)).mockRejectedValue(new Error("offline"));
         const { result } = renderHook(() => useJobSteps("j1"));
-        await waitFor(() => expect(result.current.steps?.process.state).toBe("waiting"));
-
-        act(() => announceSteps());
-        await waitFor(() => expect(result.current.steps.process.state).toBe("running"));
+        await waitFor(() => expect(result.current.steps?.process.state).toBe("running"));
+        await act(async () => connections[0].push([]));
+        expect(result.current.steps.process.state).toBe("running");
     });
 });
 
 describe("useActiveSteps", () => {
-    it("answers your running steps", async () => {
-        getActiveSteps.mockResolvedValue([{ jobId: "j1", step: "match", state: "running", title: "Engineer" }]);
-        const { result } = renderHook(() => useActiveSteps());
-        await waitFor(() => expect(result.current).toHaveLength(1));
+    it("shares one connection, closed when the last subscriber leaves", async () => {
+        const connections = mockStream();
+        const first = renderHook(() => useActiveSteps());
+        const second = renderHook(() => useActiveSteps());
+        expect(first.result.current).toBeNull();
+        act(() => connections[0].push([ROW]));
+        expect(first.result.current).toEqual([ROW]);
+        expect(second.result.current).toEqual([ROW]);
+        expect(connections).toHaveLength(1);
+
+        first.unmount();
+        expect(connections[0].signal.aborted).toBe(false);
+        second.unmount();
+        expect(connections[0].signal.aborted).toBe(true);
     });
 
-    it("keeps the last answer when a read fails", async () => {
+    it("reconnects after a drop, keeping the last list", async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
-        getActiveSteps
-            .mockResolvedValueOnce([{ jobId: "j1", step: "process", state: "running" }])
-            .mockRejectedValue(new Error("offline"));
+        const connections = mockStream();
         const { result } = renderHook(() => useActiveSteps());
-        await waitFor(() => expect(result.current).toHaveLength(1));
-        await act(() => vi.advanceTimersByTimeAsync(FAST_MS));
-        expect(result.current).toHaveLength(1);
+        act(() => connections[0].push([ROW]));
+
+        await act(async () => connections[0].fail(new Error("offline")));
+        expect(result.current).toEqual([ROW]);
+        await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0]));
+        expect(connections).toHaveLength(2);
+        act(() => connections[1].push([]));
+        expect(result.current).toEqual([]);
+    });
+
+    it("renews the session through a plain read when the stream answers 401", async () => {
+        const connections = mockStream();
+        getActiveSteps.mockResolvedValue([]);
+        renderHook(() => useActiveSteps());
+        await act(async () => connections[0].fail(Object.assign(new Error("expired"), { status: 401 })));
+        expect(getActiveSteps).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes while the tab is hidden and opens again when it shows", async () => {
+        const connections = mockStream();
+        renderHook(() => useActiveSteps());
+        act(() => setHidden(true));
+        expect(connections[0].signal.aborted).toBe(true);
+        act(() => setHidden(false));
+        expect(connections).toHaveLength(2);
+        expect(connections[1].signal.aborted).toBe(false);
     });
 });
 

@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
+import pytest
 from beanie import PydanticObjectId
 from httpx import AsyncClient
 
 from modules.job import Job
 from modules.match import Match, pending_counts
+from modules.progress import service as progress
 from tests.test_search import add_job
 
 START = {"state": "running", "runId": "run-1"}
@@ -231,3 +237,105 @@ async def test_active_shows_only_your_steps(signed_in: AsyncClient) -> None:
     others = (await signed_in.get(f"/job/steps/{job}")).json()
     assert others["process"]["state"] == "running"
     assert others["match"]["state"] == "waiting"
+
+
+# --- the stream. Driven directly: the in-memory client reads a response to its end, and this
+# one has none ---
+
+
+async def user_id(client: AsyncClient) -> PydanticObjectId:
+    job = await add_job(client, "whoami", "Probe")
+    started = await client.post(f"/match/steps/{job}", json=START)
+    await client.post(f"/match/steps/{job}", json=DONE)
+    await Match.get_pymongo_collection().delete_many({"jobId": PydanticObjectId(job)})
+    return PydanticObjectId(started.json()["startedBy"])
+
+
+async def pushed(stream: AsyncIterator[str], within: float = 2) -> list[dict[str, Any]]:
+    frame = await asyncio.wait_for(anext(stream), within)
+    assert frame.startswith("data: ") and frame.endswith("\n\n")
+    return json.loads(frame[len("data: ") :])
+
+
+async def test_the_stream_pushes_each_start_and_finish(signed_in: AsyncClient) -> None:
+    job = await add_job(signed_in, "r1", "Engineer", company="Acme")
+    stream = progress.stream_active(await user_id(signed_in))
+    assert await pushed(stream) == []
+
+    await signed_in.post(f"/match/steps/{job}", json=START)
+    [row] = await pushed(stream)
+    assert (row["jobId"], row["step"], row["state"]) == (job, "match", "running")
+    assert (row["title"], row["company"]) == ("Engineer", "Acme")
+
+    await signed_in.post(f"/match/steps/{job}", json=DONE)
+    assert [row["state"] for row in await pushed(stream)] == ["done"]
+    await stream.aclose()
+
+
+async def test_a_change_between_two_reads_is_not_lost(signed_in: AsyncClient) -> None:
+    job = await add_job(signed_in, "r1", "Engineer")
+    stream = progress.stream_active(await user_id(signed_in))
+    await pushed(stream)
+    # Nobody is waiting on the stream while these two happen.
+    await signed_in.post(f"/match/steps/{job}", json=START)
+    await signed_in.post(f"/match/steps/{job}", json=DONE)
+    assert [row["state"] for row in await pushed(stream)] == ["done"]
+    await stream.aclose()
+
+
+async def test_the_stream_drops_a_finished_step_by_itself(
+    signed_in: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(progress, "RECENT", timedelta(seconds=0.5))
+    job = await add_job(signed_in, "r1", "Engineer")
+    me = await user_id(signed_in)
+    await signed_in.post(f"/match/steps/{job}", json=START)
+    await signed_in.post(f"/match/steps/{job}", json=DONE)
+    stream = progress.stream_active(me)
+    assert [row["state"] for row in await pushed(stream)] == ["done"]
+    assert await pushed(stream) == []
+    await stream.aclose()
+
+
+async def test_the_stream_reports_a_step_that_becomes_stuck(signed_in: AsyncClient) -> None:
+    job = await add_job(signed_in, "r1", "Engineer")
+    me = await user_id(signed_in)
+    await signed_in.post(f"/match/steps/{job}", json=START)
+    almost = datetime.now(UTC) - timedelta(minutes=20) + timedelta(seconds=0.5)
+    await Match.get_pymongo_collection().update_one(
+        {"jobId": PydanticObjectId(job)}, {"$set": {"steps.match.startedAt": almost}}
+    )
+    stream = progress.stream_active(me)
+    assert [row["state"] for row in await pushed(stream)] == ["running"]
+    [row] = await pushed(stream)
+    assert (row["state"], row["error"]) == ("failed", "no word from the AI tier")
+    await stream.aclose()
+
+
+async def test_the_stream_lists_only_your_steps(signed_in: AsyncClient) -> None:
+    job = await add_job(signed_in, "r1", "Engineer")
+    stream = progress.stream_active(PydanticObjectId())
+    await pushed(stream)
+    await signed_in.post(f"/match/steps/{job}", json=START)
+    # Told that something changed, but not what.
+    assert await pushed(stream) == []
+    await stream.aclose()
+
+
+async def test_a_quiet_stream_is_kept_alive_and_reads_nothing(
+    signed_in: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(progress, "KEEPALIVE_SECONDS", 0.01)
+    stream = progress.stream_active(await user_id(signed_in))
+    await pushed(stream)
+
+    async def unexpected(_: PydanticObjectId) -> None:
+        raise AssertionError("read with nothing changed")
+
+    monkeypatch.setattr(progress, "active_steps", unexpected)
+    assert [await anext(stream) for _ in range(3)] == [": keepalive\n\n"] * 3
+    await stream.aclose()
+
+
+async def test_the_stream_needs_a_token(client: AsyncClient) -> None:
+    assert (await client.get("/progress/streamActive")).status_code == 401

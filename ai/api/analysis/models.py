@@ -6,10 +6,9 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from agents.analysis import AnalysisOutcome
+from config.config import CONFIG
 
-# A bulk click analyzes at most this many — about $0.05 and several minutes. More is
-# another click, so the cost of each one stays small and visible.
-MAX_PER_RUN = 50
+MAX_PER_RUN = CONFIG["analysis"]["max_per_run"]
 
 
 class AnalysisRequest(BaseModel):
@@ -30,6 +29,8 @@ class AnalysisRun(BaseModel):
     status: Literal["running", "done", "failed"]
     # Every job in the run, so the board can mark which cards are waiting.
     jobIds: list[str]
+    # Jobs analyzed side by side, so the progress bar can estimate time left.
+    atOnce: int = 1
     results: list[AnalysisOutcome] = Field(default_factory=list)
     error: str | None = None
     startedAt: datetime

@@ -18,14 +18,15 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 import config  # noqa: F401 — imported for its .env load
+from config.config import CONFIG
 
 USER_AGENT = os.environ.get("SCRAPE_USER_AGENT", "JobPilot/1.0 (personal job-search assistant)")
 MAX_PER_HOST = int(os.environ.get("SCRAPE_MAX_PER_HOST", "2"))
 TIMEOUT = float(os.environ.get("SCRAPE_TIMEOUT", "30"))
-ATTEMPTS = 3
+ATTEMPTS = CONFIG["discovery"]["http_attempts"]
 # Workday answers the odd request with a 500 that succeeds on the next try.
 RETRY_STATUSES = {429, 500, 502, 503, 504}
-MAX_BACKOFF = 30.0
+MAX_BACKOFF = CONFIG["discovery"]["max_backoff_seconds"]
 
 
 class RobotsDisallowed(RuntimeError):

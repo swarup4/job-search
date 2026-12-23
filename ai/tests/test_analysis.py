@@ -310,7 +310,6 @@ async def api(
     monkeypatch.setattr(deps, "client", fake_api)
     monkeypatch.setattr(deps, "_verified", {})
     monkeypatch.setattr(analysis_api, "client", fake_api)
-    monkeypatch.setattr(analysis_api, "_slot", analysis_api._Slot())
 
     release = asyncio.Event()
     seen: list[list[str]] = []
@@ -330,7 +329,7 @@ async def api(
 
 
 async def finish() -> None:
-    task = analysis_api._slot.task
+    task = analysis_api.process.inline
     assert task is not None
     await task
 
@@ -346,7 +345,7 @@ async def test_one_job_from_its_card(api) -> None:
 
     release.set()
     await finish()
-    run = analysis_api._slot.run.model_dump(mode="json")
+    run = (await analysis_api.store.current())[0].model_dump(mode="json")
     assert run["status"] == "done"
     assert [r["jobId"] for r in run["results"]] == ["j9"]
 

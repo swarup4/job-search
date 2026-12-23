@@ -10,12 +10,13 @@ import { Button } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { toast } from "@/component/ui/toast";
 
-const WHAT = "Reads the posting with the local model and fills its tech stack, experience, salary, work mode and job type, so Search can filter on them. One model call per job, one job at a time. No match score — Analyze still does that, and reuses this read.";
+const WHAT = "Reads the posting with the local model and fills its tech stack, experience, salary, work mode and job type, so Search can filter on them. One model call per job, a few jobs side by side. No match score — Analyze still does that, and reuses this read.";
 
 /**
  * The processing run (`enrichment` on the AI tier): jobs whose posting the model has
- * not read yet, one at a time. `start()` takes every one until none is left or you stop
- * it; `process(jobIds)` takes just those, queued into your run if one is going.
+ * not read yet, `run.atOnce` side by side (processing.parallel_jobs in ai/config/config.py).
+ * `start()` takes every one until none is left or you stop it; `process(jobIds)` takes
+ * just those, queued into your run if one is going.
  *
  * `onEvent(event, { replay })` sees every event, so a page can mark rows as they go;
  * `onFinished` runs when a run this page watched ends.
@@ -114,7 +115,8 @@ export function EnrichmentProgress({ enrichment, names, className }) {
             startedAt={run?.startedAt ? Date.parse(run.startedAt) : null}
             finishedAt={run?.finishedAt ? Date.parse(run.finishedAt) : null}
             durations={durations}
-            note={running ? "One local model call per job, one job at a time." : null}
+            atOnce={run?.atOnce ?? 1}
+            note={running ? `One local model call per job, ${run?.atOnce ?? 1} at a time.` : null}
             onStop={stop}
             stopping={stopping}
             error={error ?? (run?.status === "failed" ? run.error : null)}
@@ -125,22 +127,22 @@ export function EnrichmentProgress({ enrichment, names, className }) {
 }
 
 /**
- * Each job in run order — finished, then the one in hand, then the rest — with its
+ * Each job in run order — finished, then those in hand, then the rest — with its
  * state, name and time, plus how long each finished one took. Shared by every run over
  * jobs. `names` (jobId → { title, company }) names jobs the run has not reached yet.
  */
 export function batchOf(run, timeline = {}, running, names = {}) {
     const results = run?.results ?? [];
     const byId = Object.fromEntries(results.map((result) => [result.jobId, result]));
-    const inHand = running ? Object.keys(timeline).find((id) => timeline[id].startedAt && !timeline[id].finishedAt) : null;
-    const ids = [...new Set([...results.map((result) => result.jobId), ...(inHand ? [inHand] : []), ...(run?.jobIds ?? [])])];
+    const inHand = running ? Object.keys(timeline).filter((id) => timeline[id].startedAt && !timeline[id].finishedAt && !byId[id]) : [];
+    const ids = [...new Set([...results.map((result) => result.jobId), ...inHand, ...(run?.jobIds ?? [])])];
 
     const items = ids.map((id) => {
         const result = byId[id];
         const timing = timeline[id];
         let state = "waiting";
         if (result) state = result.skipped ? "skipped" : hadProblem(result) ? "failed" : "done";
-        else if (id === inHand) state = "running";
+        else if (inHand.includes(id)) state = "running";
         return {
             id,
             state,
@@ -157,8 +159,8 @@ export function batchOf(run, timeline = {}, running, names = {}) {
     const durations = items
         .filter((item) => item.state !== "skipped" && item.startedAt && item.finishedAt)
         .map((item) => item.finishedAt - item.startedAt);
-    const current = items.find((item) => item.id === inHand);
-    return { items, states, durations, now: current ? [current.title, current.company].filter(Boolean).join(" · ") : null };
+    const current = items.filter((item) => inHand.includes(item.id)).map((item) => [item.title, item.company].filter(Boolean).join(" · "));
+    return { items, states, durations, now: current.length ? current.join(" | ") : null };
 }
 
 export function hadProblem(result) {
