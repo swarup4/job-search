@@ -46,21 +46,6 @@ class FakeClient:
         return {"total": len(self.unread), "jobs": jobs}
 
 
-class InlineWorker:
-    """The Taskiq worker, run in the test's event loop: `kiq` runs the real task."""
-
-    def __init__(self) -> None:
-        self.task: asyncio.Task[None] | None = None
-        self.calls = 0
-
-    async def kiq(self, run_id: str, token: str) -> None:
-        self.calls += 1
-        self.task = asyncio.create_task(PROCESS(run_id, token))
-
-
-PROCESS = enrichment_api.process.original_func
-
-
 def read(job_id: str) -> AnalysisOutcome:
     ok = StepResult(ok=True, note="")
     return AnalysisOutcome(jobId=job_id, steps={"techStack": ok, "details": ok})
@@ -72,7 +57,6 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeClient:
     monkeypatch.setattr(deps, "client", client)
     monkeypatch.setattr(deps, "_verified", {})
     monkeypatch.setattr(enrichment_api, "client", client)
-    monkeypatch.setattr(enrichment_api, "process", InlineWorker())
 
     async def enrich(
         job_id: str, on_event: Any = None, run_id: str | None = None
@@ -92,13 +76,13 @@ async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
 
 
 async def finish() -> None:
-    task = enrichment_api.process.task
+    task = enrichment_api.process.inline
     assert task is not None
     await task
 
 
 async def current() -> EnrichmentRun:
-    found = await enrichment_api._current()
+    found = await enrichment_api.store.current()
     assert found is not None
     return found[0]
 
@@ -373,7 +357,7 @@ async def test_too_many_chosen_jobs_are_refused(api: AsyncClient) -> None:
 async def started_long_ago(redis: FakeAsyncRedis, run_id: str) -> None:
     """Past the heartbeat deadline, without waiting for it."""
     long_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
-    await redis.hset(enrichment_api._key(run_id, "run"), "startedAt", json.dumps(long_ago))
+    await redis.hset(enrichment_api.store.key(run_id, "run"), "startedAt", json.dumps(long_ago))
 
 
 async def test_a_run_no_worker_heartbeats_for_is_failed_and_the_next_start_runs(
@@ -384,6 +368,7 @@ async def test_a_run_no_worker_heartbeats_for_is_failed_and_the_next_start_runs(
     async def no_worker(run_id: str, token: str) -> None:
         return None
 
+    inline = enrichment_api.process.kiq
     monkeypatch.setattr(enrichment_api.process, "kiq", no_worker)
     first = (await api.post("/enrichment/start", headers=AUTH)).json()
     await started_long_ago(redis, first["id"])
@@ -394,7 +379,7 @@ async def test_a_run_no_worker_heartbeats_for_is_failed_and_the_next_start_runs(
     body = (await api.get("/enrichment/events", headers=AUTH)).text
     assert '"type": "run_done"' in body and '"status": "failed"' in body
 
-    monkeypatch.setattr(enrichment_api, "process", InlineWorker())
+    monkeypatch.setattr(enrichment_api.process, "kiq", inline)
     second = await api.post("/enrichment/start", headers=AUTH)
     await finish()
 
@@ -432,7 +417,7 @@ async def test_a_task_for_a_replaced_run_does_nothing(api: AsyncClient, fake: Fa
     await api.post("/enrichment/start", headers=AUTH)
     await finish()
 
-    await PROCESS(first["id"], "good")
+    await enrichment_api.process.original_func(first["id"], "good")
 
     assert fake.unread == []
     assert len((await current()).results) == 1

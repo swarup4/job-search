@@ -12,6 +12,9 @@ touched, so keyword selections survive. Progress streams from `GET /api/runs/sco
 
 Starting while your run is going returns that run rather than a second one: Refresh
 clicked twice means "show me the progress". Another account gets a 409.
+
+The work runs in the Taskiq worker (see api/runs.py), so reloading the API leaves a run
+going.
 """
 
 from __future__ import annotations
@@ -21,15 +24,16 @@ import logging
 import os
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
-from fastapi import Request, Response, status
+from fastapi import Request, Response
 
 from agents import matching
-from api.events import EventLog
+from api.runs import RunStore, RunWriter
 from api.scoring.models import ScoringResult, ScoringRun
 from api.usage import store_usage
+from config import broker as queue
 from config.config import CONFIG
-from config.errors import Conflict
 from config.llm import track_usage
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
@@ -44,44 +48,51 @@ MAX_JOBS = int(os.environ.get("SCORING_MAX_JOBS", "50"))
 EXPIRED = "Your session expired mid-run. Refresh again — jobs already scored keep their match."
 
 
-class _Slot:
-    """The one run, in memory. Each match is written to the server as it is made, so a
-    restart here loses only the progress view."""
-
-    def __init__(self) -> None:
-        self.run: ScoringRun | None = None
-        self.owner: str | None = None
-        self.task: asyncio.Task[None] | None = None
-        self.log = EventLog()
+def _done(run: ScoringRun, usage: dict[str, Any] | None) -> dict[str, Any]:
+    return {
+        "type": "run_done", "status": run.status, "error": run.error,
+        "scored": run.scored, "failed": run.failed, "remaining": run.remaining,
+        "finishedAt": run.finishedAt.isoformat() if run.finishedAt else None, "usage": usage,
+    }  # fmt: skip
 
 
-_slot = _Slot()
+store = RunStore("scoring", ScoringRun, _done)
+
+# The "already running?" check and the claim are split by awaits, so without this two
+# quick clicks both pass the check and start two runs.
+_starting = asyncio.Lock()
 
 
-def start(token: str, account_id: str) -> tuple[ScoringRun, bool]:
+async def start(token: str, account_id: str) -> tuple[ScoringRun, bool]:
     """The run, and whether this call started it — False when yours was already going."""
-    if _slot.run is not None and _slot.run.status == "running":
-        if _slot.owner != account_id:
-            raise Conflict("a scoring run is already in progress")
-        return _slot.run, False
-
-    run = ScoringRun(id=uuid.uuid4().hex, status="running", startedAt=datetime.now(UTC))
-    _slot.run, _slot.owner, _slot.log = run, account_id, EventLog()
-    _slot.task = asyncio.create_task(_execute(run, token, _slot.log))
-    return run, True
-
-
-def events(request: Request, account_id: str, last_event_id: str | None) -> Response:
-    if _slot.run is None or _slot.owner != account_id:
-        # "You have no run yet" is an answer, not an error: nothing to stream.
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
-    run = _slot.run
-    return _slot.log.stream(request, last_event_id, lambda: _slot.run is run)
+    async with _starting:
+        going = await store.running(account_id, "a scoring run is already in progress")
+        if going is not None:
+            return going, False
+        run = ScoringRun(id=uuid.uuid4().hex, status="running", startedAt=datetime.now(UTC))
+        await store.begin(run, account_id)
+        await process.kiq(run.id, token)
+        return run, True
 
 
-async def _execute(run: ScoringRun, token: str, log: EventLog) -> None:
+async def events(request: Request, account_id: str, last_event_id: str | None) -> Response:
+    return await store.events(request, account_id, last_event_id)
+
+
+# --- in the worker ----------------------------------------------------------------
+
+
+@queue.broker.task(task_name="scoring.process")
+async def process(run_id: str, token: str) -> None:
+    run = await store.claim(run_id)
+    if run is not None:
+        await _execute(run, token)
+
+
+async def _execute(run: ScoringRun, token: str) -> None:
+    out = store.writer(run)
     client.set_token(token)
-    log.emit({"type": "run_started", "run": run.model_dump(mode="json")})
+    out.emit({"type": "run_started", "run": run.model_dump(mode="json")})
     # A job that failed stays unscored and would come back in every batch.
     attempted: set[str] = set()
     with track_usage() as usage:
@@ -97,13 +108,15 @@ async def _execute(run: ScoringRun, token: str, log: EventLog) -> None:
                     break
                 for job in batch[: MAX_JOBS - len(attempted)]:
                     attempted.add(job["id"])
-                    result = await _score_one(job, log, run.id)
+                    result = await _score_one(job, out, run.id)
                     if result.error is None:
                         run.scored += 1
                     else:
                         run.failed += 1
                     run.results.append(result)
-                    log.emit(
+                    out.record(result)
+                    out.save("scored", "failed")
+                    out.emit(
                         {"type": "job_done", **result.model_dump(), "scored": run.scored,
                          "failed": run.failed}
                     )  # fmt: skip
@@ -123,19 +136,15 @@ async def _execute(run: ScoringRun, token: str, log: EventLog) -> None:
         finally:
             run.finishedAt = datetime.now(UTC)
             logger.info("scoring run %s: %d jobs, tokens %s", run.id, run.scored, usage.summary())
-            log.emit(
-                {"type": "run_done", "status": run.status, "error": run.error,
-                 "scored": run.scored, "failed": run.failed, "remaining": run.remaining,
-                 "finishedAt": run.finishedAt.isoformat(), "usage": usage.summary()}
-            )  # fmt: skip
+            await out.finish(_done(run, usage.summary()), "remaining")
             await store_usage("scoring", run.id, usage)
 
 
-async def _score_one(job: dict[str, str], log: EventLog, run_id: str) -> ScoringResult:
+async def _score_one(job: dict[str, str], out: RunWriter[ScoringRun], run_id: str) -> ScoringResult:
     """One job; its failure is recorded, not raised — except a dead token, which would
     fail every later job the same way and so ends the run."""
     title = job.get("title", "")
-    log.emit({"type": "job_started", "jobId": job["id"], "title": title})
+    out.emit({"type": "job_started", "jobId": job["id"], "title": title})
     try:
         match = await matching.rectify(job["id"], run_id=run_id)
     except JobPilotApiError as error:

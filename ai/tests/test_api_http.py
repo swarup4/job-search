@@ -9,10 +9,12 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 import pytest
+from fakeredis import FakeAsyncRedis
 from httpx import ASGITransport, AsyncClient
 
 from agents import analysis, matching
@@ -118,32 +120,12 @@ class FakeClient:
         return {"total": len(self.unscored), "jobs": jobs}
 
 
-class InlineWorker:
-    """Enrichment's Taskiq worker, run in the test's event loop."""
-
-    def __init__(self) -> None:
-        self.task: asyncio.Task[None] | None = None
-
-    async def kiq(self, run_id: str, token: str) -> None:
-        self.task = asyncio.create_task(PROCESS(run_id, token))
-
-
-PROCESS = enrichment_api.process.original_func
-
-
-def task_of(name: str) -> asyncio.Task[None] | None:
-    if name == "enrichment":
-        return enrichment_api.process.task
-    return SERVICES[name]._slot.task
-
-
 async def logged(name: str) -> list[dict[str, Any]]:
-    """The run's events as emitted; enrichment's live in Redis, written by its worker."""
-    if name != "enrichment":
-        return SERVICES[name]._slot.log.events
-    found = await enrichment_api._current()
+    """The run's events as its worker wrote them to Redis."""
+    store = SERVICES[name].store
+    found = await store.current()
     assert found is not None
-    key = enrichment_api._key(found[0].id, "events")
+    key = store.key(found[0].id, "events")
     return [json.loads(event) for event in await broker.redis.lrange(key, 0, -1)]
 
 
@@ -162,10 +144,6 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
     monkeypatch.setattr(deps, "_verified", {})
     for service in SERVICES.values():
         monkeypatch.setattr(service, "client", client)
-        if service is enrichment_api:
-            monkeypatch.setattr(service, "process", InlineWorker())
-        else:
-            monkeypatch.setattr(service, "_slot", service._Slot())
 
     async def run_all(
         sources: list[dict[str, Any]],
@@ -218,7 +196,7 @@ async def api(fake: FakeClient) -> AsyncIterator[AsyncClient]:
 
 
 async def finish(name: str) -> None:
-    task = task_of(name)
+    task = SERVICES[name].process.inline
     assert task is not None
     await task
 
@@ -446,6 +424,33 @@ async def test_an_idle_stream_is_kept_alive(
     assert [kind for _, kind, _ in parse_stream(body)] == RUNS["scoring"][1]
 
 
+@pytest.mark.parametrize("name", RUNS)
+async def test_a_run_no_worker_picks_up_is_failed_and_the_next_start_runs(
+    api: AsyncClient, name: str, monkeypatch: pytest.MonkeyPatch, redis: FakeAsyncRedis
+) -> None:
+    """With no worker running, a run would say "running" forever and refuse every click."""
+
+    async def no_worker(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    service = SERVICES[name]
+    inline = service.process.kiq
+    monkeypatch.setattr(service.process, "kiq", no_worker)
+    first = (await start(api, name)).json()
+    long_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    await redis.hset(service.store.key(first["id"], "run"), "startedAt", json.dumps(long_ago))
+
+    events = parse_stream((await api.get(f"/api/runs/{name}/events", headers=AUTH)).text)
+
+    done = events[-1][2]
+    assert (done["type"], done["status"]) == ("run_done", "failed")
+    assert "worker" in done["error"]
+    monkeypatch.setattr(service.process, "kiq", inline)
+    second = await start(api, name)
+    await finish(name)
+    assert second.status_code == 202 and second.json()["id"] != first["id"]
+
+
 # --- starting and stopping -----------------------------------------------------------
 
 
@@ -522,7 +527,7 @@ async def test_bulk_analysis_with_nothing_unscored_is_invalid(
 
     assert response.status_code == 422
     assert response.json() == {"detail": "no new jobs to analyze"}
-    assert analysis_api._slot.run is None
+    assert await analysis_api.store.current() is None
 
 
 @pytest.mark.parametrize(
@@ -545,7 +550,7 @@ async def test_a_malformed_start_body_is_refused_before_any_run(api: AsyncClient
     response = await api.post("/api/runs/enrichment/start", json={"jobIds": []}, headers=AUTH)
 
     assert response.status_code == 422
-    assert await enrichment_api._current() is None
+    assert await enrichment_api.store.current() is None
 
 
 @pytest.mark.parametrize(
@@ -566,7 +571,7 @@ async def test_discovery_that_cannot_list_its_sources_maps_the_failure(
         response = await http.post("/api/runs/discovery/start", headers=AUTH)
 
     assert response.status_code == expected
-    assert discovery_api._slot.run is None
+    assert await discovery_api.store.current() is None
 
 
 # --- POST /api/interview/{job_id} -----------------------------------------------------

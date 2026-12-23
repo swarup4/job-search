@@ -5,7 +5,7 @@ Run both from ai/, naming the task modules after the target so their labels load
     taskiq worker config.broker:broker <task modules>
     taskiq scheduler config.broker:scheduler <task modules>
 
-The task modules today: api.enrichment.service (the Process run).
+`worker.py` names the task modules: `taskiq worker worker:broker --workers 1`.
 """
 
 from __future__ import annotations

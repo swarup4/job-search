@@ -14,7 +14,7 @@ router = APIRouter(tags=["scoring"])
 @router.post("/start", response_model=ScoringRun, status_code=status.HTTP_202_ACCEPTED)
 async def start_scoring(who: Caller, response: Response) -> ScoringRun:
     token, account_id = who
-    run, started = service.start(token, account_id)
+    run, started = await service.start(token, account_id)
     if not started:
         response.status_code = status.HTTP_200_OK
     return run
@@ -27,4 +27,4 @@ async def scoring_events(
     last_event_id: Annotated[str | None, Header()] = None,
 ) -> Response:
     _, account_id = who
-    return service.events(request, account_id, last_event_id)
+    return await service.events(request, account_id, last_event_id)
