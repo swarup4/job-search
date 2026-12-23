@@ -5,12 +5,11 @@ from beanie import PydanticObjectId
 from pymongo import ReturnDocument
 from pymongo.asynchronous.collection import AsyncCollection
 
+from config.config import CONFIG
 from config.errors import Conflict, DomainError
 from modules.step.models import Step, StepChange, StepState
 
-# The AI tier holds no credentials, so it cannot clean up after a restart. A step
-# running this long is treated as failed by readers, and may be started again.
-STALE_AFTER = timedelta(minutes=20)
+STALE_AFTER = timedelta(minutes=CONFIG["step"]["stale_after_minutes"])
 
 
 class StepConflict(Conflict):

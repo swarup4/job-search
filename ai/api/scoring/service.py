@@ -28,6 +28,7 @@ from agents import matching
 from api.events import EventLog
 from api.scoring.models import ScoringResult, ScoringRun
 from api.usage import store_usage
+from config.config import CONFIG
 from config.errors import Conflict
 from config.llm import track_usage
 from mcp_servers.jobpilot_api import client
@@ -35,8 +36,7 @@ from mcp_servers.jobpilot_api.client import JobPilotApiError
 
 logger = logging.getLogger(__name__)
 
-# The server's page size for unscored jobs.
-BATCH = 50
+BATCH = CONFIG["scoring"]["batch_size"]
 # How many jobs one run scores. A run is a bounded spend: the catalogue grows with
 # every discovery, and "until none are left" grew with it.
 MAX_JOBS = int(os.environ.get("SCORING_MAX_JOBS", "50"))

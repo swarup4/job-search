@@ -91,6 +91,7 @@ async def test_every_unread_job_is_read(api: AsyncClient, fake: FakeClient) -> N
     assert (run.status, run.enriched, run.failed, run.remaining) == ("done", 3, 0, 0)
     assert [r.jobId for r in run.results] == ["j1", "j2", "j3"]
     assert run.total == 3
+    assert run.atOnce == enrichment_api.PARALLEL_JOBS
     assert fake.unread == []
 
 
@@ -99,7 +100,7 @@ async def test_it_has_no_cap(
 ) -> None:
     """Unlike scoring, "all" means all: it keeps asking past one page."""
     fake.unread = [f"j{n}" for n in range(1, 8)]
-    monkeypatch.setattr(enrichment_api, "BATCH", 2)
+    monkeypatch.setattr(enrichment_api, "BATCH_SIZE", 2)
 
     await api.post("/enrichment/start", headers=AUTH)
     await finish()
@@ -132,7 +133,7 @@ async def test_a_page_of_failures_does_not_end_the_run(
 ) -> None:
     """Failed jobs stay unread at the head of the listing; the next page asks past them."""
     fake.unread = [f"j{n}" for n in range(1, 6)]
-    monkeypatch.setattr(enrichment_api, "BATCH", 2)
+    monkeypatch.setattr(enrichment_api, "BATCH_SIZE", 2)
 
     async def enrich(
         job_id: str, on_event: Any = None, run_id: str | None = None
@@ -178,7 +179,7 @@ async def test_stop_ends_the_run_after_the_jobs_in_hand(
 
     async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
         in_hand.append(job_id)
-        if len(in_hand) == enrichment_api.AT_ONCE:
+        if len(in_hand) == enrichment_api.PARALLEL_JOBS:
             started.set()
         await release.wait()
         fake.unread.remove(job_id)

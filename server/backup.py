@@ -28,10 +28,11 @@ from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
 
 import config  # noqa: F401 — loads server/.env
+from config.config import CONFIG
 
 BACKUP_DIR = Path(__file__).resolve().parent.parent / "backup"
 RAW = CodecOptions(document_class=RawBSONDocument)
-BATCH = 500
+BATCH = CONFIG["backup"]["batch_size"]
 
 
 async def backup(db: AsyncDatabase, target: Path) -> dict[str, int]:

@@ -4,7 +4,7 @@ Search:
     curl -X POST http://127.0.0.1:8001/api/runs/enrichment/start -H "Authorization: Bearer <token>"
 
 With no body the run takes every unread job, until none is left or you stop it. With
-`{"jobIds": [...]}` it takes only those, in order. Either way, `AT_ONCE` jobs side by
+`{"jobIds": [...]}` it takes only those, in order. Either way, `PARALLEL_JOBS` jobs side by
 side: each is one BRIEF call, and its tech stack, experience, salary, work mode, job
 type and deadline are written to the job so Search can filter on them. No match is
 made; Analyze later finds the brief stored and only runs the compare.
@@ -34,6 +34,7 @@ from agents.analysis import AnalysisOutcome
 from api.enrichment.models import EnrichmentRequest, EnrichmentRun
 from api.events import EventLog
 from api.usage import store_usage
+from config.config import CONFIG
 from config.errors import Conflict, Invalid
 from config.llm import track_usage
 from mcp_servers.jobpilot_api import client
@@ -41,10 +42,8 @@ from mcp_servers.jobpilot_api.client import JobPilotApiError
 
 logger = logging.getLogger(__name__)
 
-# Jobs fetched per page; the next page is fetched once these are taken.
-BATCH = 10
-# Jobs read side by side. Match OLLAMA_NUM_PARALLEL: past it, calls only queue at Ollama.
-AT_ONCE = 2
+BATCH_SIZE = CONFIG["processing"]["batch_size"]
+PARALLEL_JOBS = CONFIG["processing"]["parallel_jobs"]
 
 EXPIRED = "Your session expired mid-run. Process again — jobs already read keep their fields."
 
@@ -93,6 +92,7 @@ def start(
         mode="chosen" if job_ids else "all",
         jobIds=job_ids,
         total=len(job_ids),
+        atOnce=PARALLEL_JOBS,
         startedAt=datetime.now(UTC),
     )
     _slot.run, _slot.owner, _slot.log = run, account_id, EventLog()
@@ -149,7 +149,7 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
         if dry:
             return None
         # A failed job stays unread and heads the listing again, so ask past those (server caps at 100).
-        page = await client.unenriched_jobs(limit=min(BATCH + run.failed, 100))
+        page = await client.unenriched_jobs(limit=min(BATCH_SIZE + run.failed, 100))
         fresh = [job for job in page["jobs"] if job["id"] not in _slot.attempted]
         # A failed job is still unread, so it is still in the server's count.
         run.total = len(run.results) + max(page["total"] - run.failed, 0)
@@ -173,7 +173,7 @@ async def _execute(run: EnrichmentRun, token: str, log: EventLog) -> None:
     async def drain() -> None:
         try:
             async with asyncio.TaskGroup() as workers:
-                for _ in range(AT_ONCE):
+                for _ in range(PARALLEL_JOBS):
                     workers.create_task(worker())
         except ExceptionGroup as group:
             raise group.exceptions[0] from None

@@ -3,6 +3,7 @@ from typing import Any, Literal
 
 from beanie import PydanticObjectId
 
+from config.config import CONFIG
 from modules.application import Application
 from modules.job import Job
 from modules.match import Match
@@ -11,8 +12,7 @@ from modules.step import Step, StepState, as_reported
 
 StepName = Literal["process", "match", "tailor", "interviewPrep"]
 
-# Long enough for a page polling every 3 s to see a step finish at least once.
-RECENT = timedelta(seconds=10)
+RECENT = timedelta(seconds=CONFIG["progress"]["recent_seconds"])
 
 
 def _live(path: str, since: datetime) -> dict[str, Any]:

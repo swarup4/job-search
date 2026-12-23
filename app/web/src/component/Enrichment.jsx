@@ -10,12 +10,13 @@ import { Button } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { toast } from "@/component/ui/toast";
 
-const WHAT = "Reads the posting with the local model and fills its tech stack, experience, salary, work mode and job type, so Search can filter on them. One model call per job, two jobs at a time. No match score — Analyze still does that, and reuses this read.";
+const WHAT = "Reads the posting with the local model and fills its tech stack, experience, salary, work mode and job type, so Search can filter on them. One model call per job, a few jobs side by side. No match score — Analyze still does that, and reuses this read.";
 
 /**
  * The processing run (`enrichment` on the AI tier): jobs whose posting the model has
- * not read yet, two at a time. `start()` takes every one until none is left or you stop
- * it; `process(jobIds)` takes just those, queued into your run if one is going.
+ * not read yet, `run.atOnce` side by side (processing.parallel_jobs in ai/config/config.py).
+ * `start()` takes every one until none is left or you stop it; `process(jobIds)` takes
+ * just those, queued into your run if one is going.
  *
  * `onEvent(event, { replay })` sees every event, so a page can mark rows as they go;
  * `onFinished` runs when a run this page watched ends.
@@ -114,8 +115,8 @@ export function EnrichmentProgress({ enrichment, names, className }) {
             startedAt={run?.startedAt ? Date.parse(run.startedAt) : null}
             finishedAt={run?.finishedAt ? Date.parse(run.finishedAt) : null}
             durations={durations}
-            atOnce={2}
-            note={running ? "One local model call per job, two jobs at a time." : null}
+            atOnce={run?.atOnce ?? 1}
+            note={running ? `One local model call per job, ${run?.atOnce ?? 1} at a time.` : null}
             onStop={stop}
             stopping={stopping}
             error={error ?? (run?.status === "failed" ? run.error : null)}

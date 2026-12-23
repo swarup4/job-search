@@ -16,14 +16,13 @@ from datetime import UTC, datetime
 from html import unescape
 from typing import Any
 
+from config.config import CONFIG
 from sources.base import Filters, Harvest, Posting
 from sources.http import Fetcher, RobotsDisallowed
 
-# Workday answers 400 to anything larger.
-PAGE_SIZE = 20
-# Stored-checks go to the local server; a 2,000-listing tenant would otherwise open
-# 2,000 requests at once. Detail fetches are already capped per host by the Fetcher.
-STORED_CHECKS_AT_ONCE = 10
+PAGE_SIZE = CONFIG["discovery"]["workday_page_size"]
+# Detail fetches are already capped per host by the Fetcher.
+STORED_CHECKS_AT_ONCE = CONFIG["discovery"]["stored_checks_at_once"]
 
 JOB_TYPES = {"full time": "full_time", "part time": "part_time"}
 WORK_MODES = {"remote": "remote", "hybrid": "hybrid", "on-site": "on_site", "onsite": "on_site"}

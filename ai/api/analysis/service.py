@@ -23,6 +23,7 @@ from agents.analysis import AnalysisOutcome
 from api.analysis.models import AnalysisRequest, AnalysisRun
 from api.events import EventLog
 from api.usage import store_usage
+from config.config import CONFIG
 from config.errors import BadGateway, Conflict, Invalid
 from config.llm import track_usage
 from mcp_servers.jobpilot_api import client
@@ -76,7 +77,11 @@ async def _start(token: str, account_id: str, request: AnalysisRequest) -> tuple
             raise Invalid("no new jobs to analyze")
 
     run = AnalysisRun(
-        id=uuid.uuid4().hex, status="running", jobIds=job_ids, startedAt=datetime.now(UTC)
+        id=uuid.uuid4().hex,
+        status="running",
+        jobIds=job_ids,
+        atOnce=CONFIG["analysis"]["parallel_jobs"],
+        startedAt=datetime.now(UTC),
     )
     _slot.run, _slot.owner, _slot.log = run, account_id, EventLog()
     _slot.task = asyncio.create_task(_execute(run, token))
@@ -105,7 +110,11 @@ async def _execute(run: AnalysisRun, token: str) -> None:
         try:
             await client.use_run_token()
             await analysis.analyze_many(
-                run.jobIds, on_result=finished, on_event=log.emit, run_id=run.id
+                run.jobIds,
+                on_result=finished,
+                at_once=run.atOnce,
+                on_event=log.emit,
+                run_id=run.id,
             )
             run.status = "done"
         except JobPilotApiError as error:

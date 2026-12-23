@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from config.config import CONFIG
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 from sources import workday
@@ -32,9 +33,7 @@ Adapter = Callable[
 
 ADAPTERS: dict[str, Adapter] = {"workday": workday.fetch}
 
-# Companies are on different hosts, so a few at once costs no site anything; the
-# per-host cap in `Fetcher` still holds inside each one.
-COMPANIES_AT_ONCE = 4
+COMPANIES_AT_ONCE = CONFIG["discovery"]["companies_at_once"]
 
 
 class Budget:

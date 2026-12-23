@@ -19,9 +19,9 @@ from typing import Any
 from fastapi import Request
 from fastapi.responses import StreamingResponse
 
-# A comment line this often keeps an idle stream from being closed as dead while a
-# slow model call is in flight.
-KEEPALIVE_SECONDS = 15
+from config.config import CONFIG
+
+KEEPALIVE_SECONDS = CONFIG["api"]["keepalive_seconds"]
 
 
 class EventLog:
