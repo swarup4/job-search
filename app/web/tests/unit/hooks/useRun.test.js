@@ -110,12 +110,13 @@ describe("useRun", () => {
         expect(result.current.error).toBe("Could not start the run.");
     });
 
-    it("says so when there is no run to follow", async () => {
+    it("says the run has ended when it is gone, and stops showing it as running", async () => {
         startRun.mockResolvedValue(started);
         streaming([], { none: true });
         const { result } = renderHook(() => useRun("scoring"));
         await act(() => result.current.start());
-        await waitFor(() => expect(result.current.error).toBe("There is no run to follow."));
+        await waitFor(() => expect(result.current.error).toMatch(/This run has ended/));
+        expect(result.current.running).toBe(false);
     });
 
     it("reconnects after the last event when the stream closes mid-run", async () => {

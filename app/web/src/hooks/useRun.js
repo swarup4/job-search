@@ -116,10 +116,11 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
                 signal: controller.signal,
             });
             if (controller.signal.aborted) return;
-            // 204: the run is gone — the AI tier restarted.
+            // 204: the run is gone — it ended while the connection was down, and was deleted.
             if (outcome?.none) {
                 if (quiet) return "none";
-                setError("There is no run to follow.");
+                setRun(null);
+                setError("This run has ended. Reload the page to see its results.");
                 return;
             }
             if (ended.current) return;

@@ -78,6 +78,8 @@ export function EnrichmentProvider({ children }) {
         hold();
         const outcome = await follower.join();
         if (outcome === "none") {
+            // A finished run is deleted a minute after it ends, so its totals are gone.
+            if (shown()?.status === "running") toast.info("Processing ended while you were away.");
             follower.reset();
             release();
         }
