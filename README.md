@@ -203,13 +203,26 @@ One terminal each. `server` and `ai` restart themselves when a `.py` file change
 `npm run dev` does for the dashboard.
 
 ```bash
-cd server && .venv/bin/python main.py      # http://127.0.0.1:8000/docs — start this first
-cd ai && .venv/bin/python main.py          # http://127.0.0.1:8001/docs
-cd ai && .venv/bin/taskiq worker worker:broker --workers 1
-cd app/web && npm run dev                  # http://localhost:3000
+# Terminal 1: server, start this first (http://127.0.0.1:8000/docs)
+cd server && source .venv/bin/activate
+python main.py
+
+# Terminal 2: ai (http://127.0.0.1:8001/docs)
+cd ai && source .venv/bin/activate
+python main.py
+
+# Terminal 3: the Taskiq worker
+cd ai && source .venv/bin/activate
+taskiq worker worker:broker --workers 1
+
+# Terminal 4: dashboard (http://localhost:3000)
+cd app/web && npm run dev
 ```
 
-The third line is the worker. Discovery, Analyze, Refresh (scoring) and Process all run in
+Keep the word `source`: running `.venv/bin/activate` on its own fails with "permission denied".
+Run `deactivate` before switching a terminal to the other tier.
+
+Terminal 3 is the worker. Discovery, Analyze, Refresh (scoring) and Process all run in
 it, outside the `ai` API, so a reload of `ai` leaves a run going. The worker does not reload
 itself: restart it after changing agent code. With no worker running, a run fails after 30
 seconds with a message saying so.
