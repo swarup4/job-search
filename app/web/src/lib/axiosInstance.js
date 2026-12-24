@@ -196,8 +196,10 @@ function handleResponses(instance) {
                 url: error.config?.url ?? null,
                 cause: error,
             });
-            if (worthLogging(instance, error, failure)) {
-                reportError({
+            if (worthLogging(error, failure)) {
+                // The server logged its own 500s, with the traceback, so those are only shown.
+                const report = instance === axiosInstance && failure.status >= 500 ? showError : reportError;
+                report({
                     message: failure.message,
                     context: {
                         method: error.config?.method?.toUpperCase() ?? null,
@@ -219,17 +221,30 @@ const ERROR_LOG_PATH = "/errorLog";
 
 /**
  * 401 is the session ending and 404 is how `orNull` reads "not there yet" — neither is
- * a fault. The server's own 500s are skipped too: it logged them, with the traceback.
+ * a fault.
  */
-function worthLogging(instance, error, failure) {
+function worthLogging(error, failure) {
     if (typeof window === "undefined" || axios.isCancel(error)) return false;
     if (failure.status === 401 || failure.status === 404) return false;
-    if (instance === axiosInstance && failure.status >= 500) return false;
     return !failure.url?.endsWith(ERROR_LOG_PATH);
 }
 
+/** Fired with an error log entry as it happens; the header's error log keeps it in the store. */
+export const ERROR_SHOWN = "jobpilot:error-shown";
+
+function showError({ message, context }) {
+    announceError({ source: "server", message, context });
+}
+
+function announceError(entry) {
+    const detail = { id: crypto.randomUUID(), at: new Date().toISOString(), level: "error", detail: null, ...entry };
+    window.dispatchEvent(new CustomEvent(ERROR_SHOWN, { detail }));
+    return detail;
+}
+
 /**
- * Adds a browser-side failure to the shared error log. Bare axios, so a failed report
+ * Shows a browser-side failure in the header's error log, then saves it to the shared one
+ * under the same id. Bare axios, so a failed report
  * cannot re-enter the interceptors, and it never throws: with the API down there is
  * nowhere to write it, and the error the user already sees has to stand alone.
  */
@@ -237,10 +252,13 @@ export function reportError({ message, detail = null, context = {} }) {
     const token = readToken();
     if (typeof window === "undefined" || !token) return;
 
+    const report = { message: String(message).slice(0, 2000), detail: detail?.slice(0, 20000) ?? null, context };
+    const { id } = announceError({ ...report, source: "web", reported: true });
+
     axios
         .post(
             `${API_URL}${ERROR_LOG_PATH}`,
-            { message: String(message).slice(0, 2000), detail: detail?.slice(0, 20000) ?? null, context },
+            { id, ...report },
             { headers: { Authorization: `Bearer ${token}` } }
         )
         .catch(() => {});

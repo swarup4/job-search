@@ -33,6 +33,11 @@ async def test_reports_and_log_records_read_back_newest_first(signed_in: AsyncCl
     assert "ValueError: boom" in entries[1]["detail"]
 
 
+async def test_a_report_keeps_the_browsers_id(signed_in: AsyncClient) -> None:
+    await signed_in.post("/errorLog", json={"id": "from-the-browser", "message": "Failed."})
+    assert [e["id"] for e in (await signed_in.get("/errorLog")).json()] == ["from-the-browser"]
+
+
 async def test_a_torn_line_is_skipped(signed_in: AsyncClient, log_file: Path) -> None:
     error_log.append_error("ai", "scoring run failed")
     with log_file.open("a") as file:
