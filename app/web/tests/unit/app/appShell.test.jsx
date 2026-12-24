@@ -1,9 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "@/layout/AppShell";
-import { getStatus, getTierSettings } from "@/services";
+import { followActiveSteps, getStatus, getTierSettings } from "@/services";
 import { sessionRestored } from "@/store/auth/authSlice";
 import { readSession } from "@/lib/session";
 import { STATUS, renderWithStore } from "../render";
@@ -11,6 +11,7 @@ import { router } from "../next.js";
 
 vi.mock("@/services", async (importOriginal) => ({
     ...(await importOriginal()),
+    followActiveSteps: vi.fn(() => new Promise(() => {})),
     getErrorLog: vi.fn().mockResolvedValue([]),
     getStatus: vi.fn(),
     getTierSettings: vi.fn(),
@@ -34,15 +35,31 @@ describe("AppShell", () => {
     it("renders the page with header and sidebar, and loads the status", async () => {
         getStatus.mockResolvedValue({ ...STATUS, badges: { ...STATUS.badges, pending: 2, shortlisted: 3 } });
         getTierSettings.mockResolvedValue({ models: { generation: "local-model", generationHost: "localhost" } });
+        followActiveSteps.mockImplementationOnce(({ onSteps }) => {
+            onSteps([]);
+            return new Promise(() => {});
+        });
         const { store } = renderWithStore(<AppShell>page body</AppShell>, { user });
 
         expect(screen.getByText("page body")).toBeInTheDocument();
         expect(screen.getAllByText("Test User").length).toBeGreaterThan(0);
         await waitFor(() => expect(store.getState().status.badges.pending).toBe(2));
+        expect(getStatus).toHaveBeenCalledTimes(1);
         expect(await screen.findByText("local-model · local")).toBeInTheDocument();
         for (const label of ["Pipeline", "Search jobs", "Shortlist", "Applications", "Settings"]) {
             expect(screen.getAllByRole("link", { name: new RegExp(label) }).length).toBeGreaterThan(0);
         }
+    });
+
+    it("loads the status without the stream when it does not connect", async () => {
+        vi.useFakeTimers();
+        getStatus.mockResolvedValue(STATUS);
+        getTierSettings.mockResolvedValue({ models: { generation: "m", generationHost: "localhost" } });
+        renderWithStore(<AppShell>page</AppShell>, { user });
+        expect(getStatus).not.toHaveBeenCalled();
+        await act(() => vi.advanceTimersByTimeAsync(3000));
+        vi.useRealTimers();
+        expect(getStatus).toHaveBeenCalledTimes(1);
     });
 
     it("says the AI tier is offline when its settings cannot be read", async () => {

@@ -22,9 +22,6 @@ const PAGE = 50;
 
 const STEP = { techStack: "Reading the tech stack…", details: "Copying the details…" };
 
-// A row's state from its Process record when this page saw nothing happen to it.
-const RECORD_PHASE = { running: "processing", failed: "failed" };
-
 /**
  * Every job the model has not read yet, newest first. Process one row, several (each
  * click queues behind the one in hand), or all of them from the header. A processed row
@@ -32,52 +29,21 @@ const RECORD_PHASE = { running: "processing", failed: "failed" };
  */
 export default function Page() {
   const [data, setData] = useState({ status: "loading", jobs: [], total: 0 });
-  // jobId → { phase: queued | processing | done | failed | skipped, step, error, job }
-  const [rows, setRows] = useState({});
+  // jobId → { phase, error, at, sent } for a click the run has not answered yet
+  const [clicks, setClicks] = useState({});
+  // jobId → the job read again since the list loaded, with what the model filled
+  const [fresh, setFresh] = useState({});
   const [loadingMore, setLoadingMore] = useState(false);
   const fetching = useRef(false);
+  const readAfter = useRef({});
+  const enrichment = useEnrichment();
+  const { run, timeline, running } = enrichment;
 
-  const mark = useCallback((jobId, change) => {
-    setRows((current) => ({ ...current, [jobId]: { ...current[jobId], ...change } }));
+  const refresh = useCallback(async (jobId) => {
+    // The row already says what happened; the fields are a bonus.
+    const job = await getJob(jobId).catch(() => null);
+    if (job) setFresh((current) => ({ ...current, [jobId]: job }));
   }, []);
-
-  /** The fields the model filled, so the row can show them. */
-  const refresh = useCallback(
-    async (jobId) => {
-      try {
-        const job = await getJob(jobId);
-        if (job) mark(jobId, { job });
-      } catch {
-        // The row already says it was processed; the fields are a bonus.
-      }
-    },
-    [mark]
-  );
-
-  const enrichment = useEnrichment({
-    onEvent: (event, { replay }) => {
-      switch (event.type) {
-        case "queued":
-          for (const id of event.jobIds) mark(id, { phase: "queued" });
-          break;
-        case "job_started":
-          mark(event.jobId, { phase: "processing", step: null, error: null });
-          break;
-        case "step_started":
-          mark(event.jobId, { step: event.step });
-          break;
-        case "job_done":
-          if (event.skipped) mark(event.jobId, { phase: "skipped" });
-          else if (hadProblem(event)) mark(event.jobId, { phase: "failed", error: problemOf(event) });
-          else mark(event.jobId, { phase: "done" });
-          // A joined run replays every job it has done; one fetch each would be a burst.
-          if (!event.error && !replay) refresh(event.jobId);
-          break;
-        default:
-          break;
-      }
-    },
-  });
 
   const load = useCallback(async () => {
     try {
@@ -113,34 +79,48 @@ export default function Page() {
   }
 
   async function processOne(jobId) {
-    mark(jobId, { phase: "queued", error: null });
+    const at = Date.now();
+    const mark = (click) => setClicks((current) => ({ ...current, [jobId]: { at, ...click } }));
+    mark({ phase: "queued" });
     const outcome = await enrichment.process([jobId]);
-    if (outcome?.error) mark(jobId, { phase: "failed", error: outcome.error });
+    mark(outcome?.error ? { phase: "failed", error: outcome.error } : { phase: "queued", sent: true });
   }
 
-  const { jobs } = data;
-  // Running from another tab, or a run this page is not following: read those rows again
-  // each time a step changes, until their Process step ends.
+  const jobs = useMemo(() => data.jobs.map((job) => fresh[job.id] ?? job), [data.jobs, fresh]);
+  const rows = useMemo(() => {
+    const results = Object.fromEntries((run?.results ?? []).map((result) => [result.jobId, result]));
+    const queued = new Set(running ? run.jobIds : []);
+    return Object.fromEntries(
+      jobs.map((job) => [
+        job.id,
+        rowOf(job, { click: clicks[job.id], result: results[job.id], timing: timeline[job.id], queued: queued.has(job.id), running }),
+      ])
+    );
+  }, [jobs, clicks, run, timeline, running]);
+
+  // Each listed job the run finishes is read once more, for the fields the model filled.
+  useEffect(() => {
+    for (const { jobId } of run?.results ?? []) {
+      if (!rows[jobId] || readAfter.current[jobId] === run.id) continue;
+      readAfter.current[jobId] = run.id;
+      refresh(jobId);
+    }
+  }, [run, rows, refresh]);
+
+  // Running outside this run (Analyze, Claude Code): read those jobs again each time a step
+  // changes, until their Process step ends.
   const watched = jobs
-    .filter((job) => !rows[job.id]?.phase && job.steps?.process?.state === "running")
+    .filter((job) => rows[job.id].recorded && job.steps?.process?.state === "running")
     .map((job) => job.id)
     .join(",");
   const push = useStepPush();
   useEffect(() => {
-    if (!watched) return;
-    (async () => {
-      for (const id of watched.split(",")) {
-        const fresh = await getJob(id).catch(() => null);
-        if (!fresh) continue;
-        if (fresh.processed) mark(id, { phase: "done", job: fresh });
-        setData((current) => ({ ...current, jobs: current.jobs.map((job) => (job.id === id ? fresh : job)) }));
-      }
-    })();
-  }, [watched, push, mark]);
+    if (watched) watched.split(",").forEach(refresh);
+  }, [watched, push, refresh]);
 
   const names = useMemo(() => Object.fromEntries(jobs.map((job) => [job.id, job])), [jobs]);
   const unread = enrichment.unread ?? data.total;
-  const loadedUnread = jobs.filter((job) => !["done", "skipped"].includes(rows[job.id]?.phase)).length;
+  const loadedUnread = jobs.filter((job) => !["done", "skipped"].includes(rows[job.id].phase)).length;
 
   return (
     <>
@@ -192,7 +172,6 @@ export default function Page() {
                 key={job.id}
                 job={job}
                 row={rows[job.id]}
-                timing={enrichment.timeline[job.id]}
                 onProcess={() => processOne(job.id)}
               />
             ))}
@@ -211,14 +190,31 @@ export default function Page() {
   );
 }
 
-function Row({ job, row, timing, onProcess }) {
-  const item = toListItem(row?.job ?? job, null);
-  // What this page saw happen wins; otherwise the job's Process record, so a reload keeps it.
+/** One row's state: a click still waiting for an answer, else the run, else the job's own record. */
+function rowOf(job, { click, result, timing, queued, running }) {
+  const answered = Math.max(timing?.startedAt ?? 0, timing?.finishedAt ?? 0) > click?.at;
+  // A run that ended without reaching the job gives the row back.
+  const waiting = click && !answered && (click.phase === "failed" || !click.sent || running);
+  if (waiting) return click;
+  if (result) {
+    if (result.skipped) return { phase: "skipped", timing };
+    if (hadProblem(result)) return { phase: "failed", error: problemOf(result), timing };
+    return { phase: "done", timing };
+  }
+  if (running && timing?.startedAt) return { phase: "processing", step: timing.step, timing };
+  if (queued) return { phase: "queued" };
+
   const record = job.steps?.process;
-  const phase = row?.phase ?? RECORD_PHASE[record?.state] ?? "idle";
-  const error = row?.phase ? row.error : record?.state === "failed" ? record.error : null;
-  const started = timing ?? (record?.state === "running" ? { startedAt: msOf(record.startedAt) } : null);
-  const read = row?.job;
+  const recorded = { recorded: true, timing: { startedAt: msOf(record?.startedAt), finishedAt: msOf(record?.finishedAt) } };
+  if (job.processed) return { ...recorded, phase: "done" };
+  if (record?.state === "running") return { ...recorded, phase: "processing" };
+  if (record?.state === "failed") return { ...recorded, phase: "failed", error: record.error };
+  return { recorded: true, phase: "idle" };
+}
+
+function Row({ job, row, onProcess }) {
+  const item = toListItem(job, null);
+  const { phase, step, error, timing } = row;
 
   return (
     <Panel className="px-5 py-4">
@@ -242,7 +238,7 @@ function Row({ job, row, timing, onProcess }) {
             </span>
             <Badge variant="source">{item.source}</Badge>
           </div>
-          {read && phase === "done" ? <ReadFields job={read} item={item} /> : null}
+          {job.processed && phase === "done" ? <ReadFields job={job} item={item} /> : null}
           {phase === "failed" && error ? (
             <p className="mt-2 flex items-start gap-1.5 text-[12.5px] text-risk-ink">
               <AlertTriangle className="mt-0.5 size-[13px] shrink-0" />
@@ -252,7 +248,7 @@ function Row({ job, row, timing, onProcess }) {
         </div>
 
         <div className="flex w-[220px] shrink-0 justify-end">
-          <RowAction phase={phase} step={row?.step} timing={started} onProcess={onProcess} />
+          <RowAction phase={phase} step={step} timing={timing} onProcess={onProcess} />
         </div>
       </div>
     </Panel>
