@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -35,10 +35,13 @@ from pydantic import BaseModel, Field
 from agents import matching
 from agents import steps as step_records
 from agents.details import DETAIL_FIELDS
+from config.config import CONFIG
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 
 logger = logging.getLogger(__name__)
+
+QUEUE_CHECK_SECONDS = CONFIG["analysis"]["queue_check_seconds"]
 
 
 class StepResult(BaseModel):
@@ -170,24 +173,38 @@ async def analyze(
 
 
 async def analyze_many(
-    job_ids: list[str],
+    take: Callable[[], Awaitable[str | None]],
     on_result: Callable[[AnalysisOutcome], None] | None = None,
     at_once: int = 2,
     on_event: OnEvent = _ignore,
     run_id: str | None = None,
-) -> list[AnalysisOutcome]:
-    """A few jobs at a time. A local model serves one request at a time, so more than
-    this only queues at Ollama while holding more jobs half-done."""
-    slots = asyncio.Semaphore(at_once)
+) -> None:
+    """Analyze what `take` hands out, a few jobs at a time, until it has none and none are
+    in hand. A free slot keeps asking, so a job queued mid-run does not wait for the others.
 
-    async def one(job_id: str) -> AnalysisOutcome:
-        async with slots:
-            outcome = await analyze(job_id, on_event, run_id)
+    A local model serves one request at a time, so more than a few only queues at Ollama
+    while holding more jobs half-done."""
+
+    async def one(job_id: str) -> None:
+        outcome = await analyze(job_id, on_event, run_id)
         if on_result is not None:
             on_result(outcome)
-        return outcome
 
-    return await asyncio.gather(*(one(job_id) for job_id in job_ids))
+    in_hand: set[asyncio.Task[None]] = set()
+    try:
+        while True:
+            while len(in_hand) < at_once and (job_id := await take()) is not None:
+                in_hand.add(asyncio.create_task(one(job_id)))
+            if not in_hand:
+                return
+            finished, in_hand = await asyncio.wait(
+                in_hand, timeout=QUEUE_CHECK_SECONDS, return_when=asyncio.FIRST_COMPLETED
+            )
+            for task in finished:
+                task.result()
+    finally:
+        for task in in_hand:
+            task.cancel()
 
 
 # --- the steps -----------------------------------------------------------------

@@ -5,7 +5,8 @@ import { followEvents } from "@/lib/eventStream";
  * Background runs on the AI tier, all shaped the same way under `/api/runs/{kind}`:
  *
  * - `discovery` — scrape the enabled career sources for new jobs
- * - `analysis` — details, embedding, tech stack and match for chosen or newest jobs
+ * - `analysis` — details, tech stack and match for chosen or newest jobs. `{ jobIds }`
+ *   is queued into your run if one is going
  * - `scoring` — a match score for every job you have none for yet
  * - `enrichment` — read unread postings into their tech stack and details, no match.
  *   `{ jobIds }` for chosen ones (queued into your run if one is going), no body for all

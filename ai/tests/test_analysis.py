@@ -15,6 +15,7 @@ from agents import analysis, matching
 from agents.details import JobDetails, verify_details
 from api import deps
 from api.analysis import service as analysis_api
+from config import broker
 from main import create_app
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 from tests.conftest import StepRecorder
@@ -314,10 +315,12 @@ async def api(
     release = asyncio.Event()
     seen: list[list[str]] = []
 
-    async def analyze_many(job_ids, on_result=None, at_once=2, on_event=None, run_id=None):
-        seen.append(job_ids)
+    async def analyze_many(take, on_result=None, at_once=2, on_event=None, run_id=None):
         await release.wait()
-        for job_id in job_ids:
+        taken: list[str] = []
+        seen.append(taken)
+        while (job_id := await take()) is not None:
+            taken.append(job_id)
             on_event({"type": "step_started", "jobId": job_id, "step": "details"})
             on_event({"type": "step", "jobId": job_id, "step": "details", "ok": True, "note": "x"})
             on_result(analysis.AnalysisOutcome(jobId=job_id, score=60))
@@ -378,6 +381,70 @@ async def test_one_run_at_a_time_and_a_second_start_joins_it(api) -> None:
 
     assert again.status_code == 200 and again.json()["id"] == first["id"]
     assert other.status_code == 409
+
+
+async def test_a_job_clicked_while_a_run_is_going_joins_its_queue(api) -> None:
+    http, release, seen = api
+    await http.post("/analysis/start", json={"jobIds": ["j1"]}, headers=GOOD)
+    queued = await http.post("/analysis/start", json={"jobIds": ["j2"]}, headers=GOOD)
+    twice = await http.post("/analysis/start", json={"jobIds": ["j2"]}, headers=GOOD)
+    release.set()
+    await finish()
+
+    assert queued.status_code == 200
+    assert queued.json()["jobIds"] == twice.json()["jobIds"] == ["j1", "j2"]
+    assert seen == [["j1", "j2"]]
+    events = parse_stream((await http.get("/analysis/events", headers=GOOD)).text)
+    assert [data["jobIds"] for _, kind, data in events if kind == "queued"] == [["j2"]]
+
+
+async def test_a_job_clicked_as_the_run_ends_gets_a_run_of_its_own(api) -> None:
+    """The run has had its last look at the queue but still says "running"."""
+    http, release, seen = api
+    first = (await http.post("/analysis/start", json={"jobIds": ["j1"]}, headers=GOOD)).json()
+    await broker.redis.set(analysis_api.store.key(first["id"], "closed"), "1")
+    ending = analysis_api.process.inline
+
+    click = asyncio.create_task(http.post("/analysis/start", json={"jobIds": ["j2"]}, headers=GOOD))
+    await asyncio.sleep(0.02)
+    release.set()
+    second = await click
+    await ending
+    await finish()
+
+    assert second.status_code == 202 and second.json()["id"] != first["id"]
+    assert seen == [["j1"], ["j2"]]
+
+
+async def test_a_job_queued_mid_run_takes_a_free_slot(monkeypatch: pytest.MonkeyPatch) -> None:
+    """It does not wait for the slow job already in hand, and no more than `at_once` run."""
+    monkeypatch.setattr(analysis, "QUEUE_CHECK_SECONDS", 0.005)
+    slow = asyncio.Event()
+    waiting, done, most = ["slow"], [], 0
+    in_hand: set[str] = set()
+
+    async def analyze(job_id: str, on_event: Any, run_id: str | None) -> analysis.AnalysisOutcome:
+        nonlocal most
+        in_hand.add(job_id)
+        most = max(most, len(in_hand))
+        await (slow.wait() if job_id == "slow" else asyncio.sleep(0))
+        in_hand.remove(job_id)
+        return analysis.AnalysisOutcome(jobId=job_id)
+
+    async def take() -> str | None:
+        return waiting.pop(0) if waiting else None
+
+    monkeypatch.setattr(analysis, "analyze", analyze)
+    run = asyncio.create_task(analysis.analyze_many(take, lambda o: done.append(o.jobId)))
+    await asyncio.sleep(0.01)
+    waiting.extend(["a", "b", "c"])
+    async with asyncio.timeout(2):
+        while len(done) < 3:
+            await asyncio.sleep(0.005)
+    assert done == ["a", "b", "c"] and most == 2
+    slow.set()
+    await run
+    assert done[-1] == "slow"
 
 
 def parse_stream(body: str) -> list[tuple[str, str, dict[str, Any]]]:

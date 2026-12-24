@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -157,7 +157,7 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
             on_result(source["name"], {"fetched": 4, "matched": 1, "new": 1})
 
     async def analyze_many(
-        job_ids: list[str],
+        take: Callable[[], Awaitable[str | None]],
         on_result: Callable[[AnalysisOutcome], None] | None = None,
         at_once: int = 2,
         on_event: Callable[[dict[str, Any]], None] | None = None,
@@ -165,7 +165,7 @@ def fake(monkeypatch: pytest.MonkeyPatch, gate: asyncio.Event) -> FakeClient:
     ) -> None:
         await gate.wait()
         assert on_result is not None and on_event is not None
-        for job_id in job_ids:
+        while (job_id := await take()) is not None:
             on_event({"type": "step_started", "jobId": job_id, "step": "details"})
             on_result(AnalysisOutcome(jobId=job_id, score=50))
 

@@ -16,7 +16,7 @@ import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel"
 import { Button, buttonVariants } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
 import { ShortlistButton } from "@/component/ShortlistButton";
-import { JobSteps, useAnalysis } from "@/component/Analysis";
+import { JobSteps, placeInRun, useAnalysis } from "@/component/Analysis";
 import {
     ApiError,
     getJobDetails,
@@ -134,7 +134,7 @@ function FlaggedLines({ lines }) {
 
 function JobDetails({ job, description, match, shortlisted, jobId, from, analysis, onShortlisted, onStepsSettled }) {
     const html = useMemo(() => (description?.jdText ? renderMarkdown(description.jdText) : ""), [description]);
-    const analyzing = analysis.running && analysis.run?.jobIds.includes(jobId);
+    const place = placeInRun(analysis, jobId);
     const pending = match?.review?.state === "pending";
     // Set aside by a gate before any comparison: no score, no keywords to choose.
     const gated = Boolean(match?.gate);
@@ -189,7 +189,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             <ArrowRight />
                         </Link>
                     ) : (
-                        <AnalyzeButton jobId={jobId} analysis={analysis} analyzing={analyzing} />
+                        <AnalyzeButton jobId={jobId} analysis={analysis} place={place} />
                     )}
                     {job.listingUrl ? (
                         <a
@@ -229,7 +229,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                 ) : null}
             </Panel>
 
-            <JobSteps jobId={jobId} active={analyzing} onSettled={onStepsSettled} />
+            <JobSteps jobId={jobId} active={place != null} onSettled={onStepsSettled} />
 
             <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
                 {/* JD body */}
@@ -274,7 +274,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                                     </p>
                                     {/* Scored before the stack existed: Analyze now reads only the stack. */}
                                     {match ? (
-                                        <AnalyzeButton jobId={jobId} analysis={analysis} analyzing={analyzing} />
+                                        <AnalyzeButton jobId={jobId} analysis={analysis} place={place} />
                                     ) : null}
                                 </div>
                             )}
@@ -302,7 +302,9 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                                 <MatchFindings match={match} />
                             ) : (
                                 <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-                                    {analyzing
+                                    {place === "queued"
+                                        ? "Waiting its turn: other jobs are being analyzed first."
+                                        : place === "running"
                                         ? "Comparing this job with your resume — about a minute."
                                         : "Not compared with your resume yet. Analyze the job to see which of its requirements your resume covers, which are missing, and any risks."}
                                 </p>
@@ -363,7 +365,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                                         : "See your keyword choice"}
                                 </Link>
                             ) : (
-                                <AnalyzeButton jobId={jobId} analysis={analysis} analyzing={analyzing} wide />
+                                <AnalyzeButton jobId={jobId} analysis={analysis} place={place} wide />
                             )}
                         </PanelBody>
                     </Panel>
@@ -431,20 +433,19 @@ function MatchFindings({ match }) {
 }
 
 /** Only offered while the job has no match — a scored job is never analyzed again. */
-function AnalyzeButton({ jobId, analysis, analyzing, wide = false }) {
-    const busyElsewhere = analysis.running && !analyzing;
+function AnalyzeButton({ jobId, analysis, place, wide = false }) {
     return (
         <Tooltip
-            content={busyElsewhere ? "Another analysis is running — try again when it finishes." : "About a minute and ~$0.001."}
+            content={analysis.running && !place ? "Another analysis is running — this job joins its queue." : "About a minute on your local model."}
             className={wide ? "w-full" : undefined}
         >
             <Button
                 className={wide ? "w-full" : undefined}
-                disabled={analysis.running}
+                disabled={place != null}
                 onClick={() => analysis.start({ jobIds: [jobId] })}
             >
-                {analyzing ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                {analyzing ? "Analyzing…" : "Analyze this job"}
+                {place === "running" ? <Loader2 className="animate-spin" /> : place ? <Clock /> : <Sparkles />}
+                {place === "running" ? "Analyzing…" : place ? "Queued" : "Analyze this job"}
             </Button>
         </Tooltip>
     );

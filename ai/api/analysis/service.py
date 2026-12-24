@@ -3,9 +3,9 @@
 Same shape as a discovery run — the dashboard's token is used for this run only and
 the work happens in the background. `start` begins one (or hands back yours, if going);
 progress is pushed as server-sent events from `events`, one per step as it starts and
-ends, from `run_started`, which carries the run. One run at a time: each job costs a
-few LLM calls, and two runs would compete for the same hosted rate limit while making
-the cost of a click hard to predict.
+ends, from `run_started`, which carries the run. One run at a time, since two would only
+compete for the same local model: Analyze on another job while your run is going queues
+that job into it, behind those already waiting.
 
 The work runs in the Taskiq worker (see api/runs.py), so reloading the API leaves a run
 going.
@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -36,6 +37,7 @@ from mcp_servers.jobpilot_api.client import JobPilotApiError
 
 logger = logging.getLogger(__name__)
 
+BUSY = "an analysis run is already in progress"
 EXPIRED = "Your session expired mid-run. Run again — finished jobs keep their results."
 
 
@@ -61,13 +63,17 @@ async def start(token: str, account_id: str, request: AnalysisRequest) -> tuple[
 
 
 async def _start(token: str, account_id: str, request: AnalysisRequest) -> tuple[AnalysisRun, bool]:
-    going = await store.running(account_id, "an analysis run is already in progress")
+    job_ids = list(dict.fromkeys(request.jobIds or []))
+    going = await store.running(account_id, BUSY)
     if going is not None:
-        return going, False
+        job_ids = await _queue(going, job_ids)
+        if not job_ids:
+            return going, False
+        # The run closed as these arrived: they get a run of their own once it has ended.
+        while await store.running(account_id, BUSY) is not None:
+            await asyncio.sleep(0.05)
 
-    if request.jobIds is not None:
-        job_ids = list(dict.fromkeys(request.jobIds))
-    else:
+    if not job_ids:
         try:
             newest = await client.list_unscored_jobs(limit=request.newest or 1)
         except (JobPilotApiError, httpx.HTTPError) as error:
@@ -83,9 +89,33 @@ async def _start(token: str, account_id: str, request: AnalysisRequest) -> tuple
         atOnce=CONFIG["analysis"]["parallel_jobs"],
         startedAt=datetime.now(UTC),
     )
+    await queue.redis.rpush(store.key(run.id, "queue"), *job_ids)
     await store.begin(run, account_id)
     await process.kiq(run.id, token)
     return run, True
+
+
+async def _queue(run: AnalysisRun, job_ids: list[str]) -> list[str]:
+    """Add the jobs not already waiting or in hand; one that finished may go again.
+    Answers those the run closed too early to take.
+
+    `closed` settles the race with a run that is ending: the worker sets it before its last
+    look at the queue, and this reads it after adding, so one of the two sees the other."""
+    unfinished = Counter(run.jobIds) - Counter(result.jobId for result in run.results)
+    fresh = [job_id for job_id in job_ids if job_id not in unfinished]
+    if not fresh:
+        return []
+    key = store.key(run.id, "queue")
+    await queue.redis.rpush(key, *fresh)
+    if await queue.redis.exists(store.key(run.id, "closed")):
+        # Those no longer in the queue were taken after all.
+        left = [job_id for job_id in fresh if await queue.redis.lrem(key, 0, job_id)]
+        if left:
+            return left
+    run.jobIds.extend(fresh)
+    await store.save(run, "jobIds")
+    await store.emit(run.id, {"type": "queued", "jobIds": fresh})
+    return []
 
 
 async def events(request: Request, account_id: str, last_event_id: str | None) -> Response:
@@ -112,16 +142,26 @@ async def _execute(run: AnalysisRun, token: str) -> None:
         out.record(outcome)
         out.emit({"type": "job_done", **outcome.model_dump()})
 
+    waiting, closed = store.key(run.id, "queue"), store.key(run.id, "closed")
+
+    async def take() -> str | None:
+        return await queue.redis.lpop(waiting)
+
     with track_usage() as usage:
         try:
             await client.use_run_token()
-            await analysis.analyze_many(
-                run.jobIds,
-                on_result=finished,
-                at_once=run.atOnce,
-                on_event=out.emit,
-                run_id=run.id,
-            )
+            while True:
+                await analysis.analyze_many(
+                    take,
+                    on_result=finished,
+                    at_once=run.atOnce,
+                    on_event=out.emit,
+                    run_id=run.id,
+                )
+                await queue.redis.set(closed, "1")
+                if not await queue.redis.llen(waiting):
+                    break
+                await queue.redis.delete(closed)
             run.status = "done"
         except JobPilotApiError as error:
             run.status = "failed"
@@ -133,9 +173,10 @@ async def _execute(run: AnalysisRun, token: str) -> None:
             run.status = "failed"
             run.error = f"{type(error).__name__}: {error}"[:300]
         finally:
+            await queue.redis.set(closed, "1")
             run.finishedAt = datetime.now(UTC)
             logger.info(
-                "analysis run %s: %d jobs, tokens %s", run.id, len(run.jobIds), usage.summary()
+                "analysis run %s: %d jobs, tokens %s", run.id, len(run.results), usage.summary()
             )
             await out.finish(_done(run, usage.summary()))
             await store_usage("analysis", run.id, usage)

@@ -46,6 +46,8 @@ export function useAnalysis(onFinished) {
                 single.current = event.run.jobIds.length === 1;
                 followed.current = true;
             }
+            // Another job was queued into the run, so its end is a batch's.
+            if (event.type === "queued") single.current = false;
             if (replay && event.type === "run_done") analysis.reset();
             if (replay) return;
             switch (event.type) {
@@ -72,6 +74,17 @@ export function useAnalysis(onFinished) {
     }, []);
 
     return analysis;
+}
+
+/** Where one job stands in the run: "queued", "running", or null when the run is not waiting on it. */
+export function placeInRun({ run, running, timeline }, jobId) {
+    if (!running) return null;
+    // Counted, since a job that failed can be queued again.
+    const asked = run.jobIds.filter((id) => id === jobId).length;
+    const answered = run.results.filter((result) => result.jobId === jobId).length;
+    if (asked <= answered) return null;
+    const { startedAt = 0, finishedAt = 0 } = timeline[jobId] ?? {};
+    return startedAt > finishedAt ? "running" : "queued";
 }
 
 /** The header button: analyze the newest jobs you have not scored yet. */

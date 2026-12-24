@@ -18,6 +18,8 @@ CONFIG = {
         "parallel_jobs": 2,
         # A bulk click analyzes at most this many, so each click stays small and visible.
         "max_per_run": 50,
+        # A free slot looks this often for a job queued into the run.
+        "queue_check_seconds": 1,
     },
     "scoring": {
         # Unscored jobs fetched per page from the server.

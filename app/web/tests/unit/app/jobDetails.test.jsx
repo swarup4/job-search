@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import JobPage from "@/app/(app)/jobs/[id]/page";
-import { followRun, getJobDetails } from "@/services";
+import { followRun, getJobDetails, startRun } from "@/services";
 import { renderWithStore } from "../render";
 import { navigation } from "../next.js";
 
@@ -12,6 +12,7 @@ vi.mock("@/services", async (importOriginal) => ({
     getJobDetails: vi.fn(),
     getJobSteps: vi.fn().mockResolvedValue({}),
     getStatus: vi.fn().mockResolvedValue(null),
+    startRun: vi.fn(),
     followRun: vi.fn().mockResolvedValue({ none: true }),
 }));
 
@@ -68,12 +69,37 @@ describe("An analysis already going", () => {
     }
 
     it("is rejoined when the page opens, and its end reloads the job", async () => {
-        const onEvent = await openOn(past({ type: "run_started", run }));
+        const onEvent = await openOn(
+            past({ type: "run_started", run }),
+            past({ type: "job_started", jobId: "j1", title: "t", at: "2026-12-24T10:00:01Z" })
+        );
         expect(screen.getAllByRole("button", { name: "Analyzing…" })[0]).toBeDisabled();
 
         getJobDetails.mockClear();
         await act(async () => onEvent({ type: "run_done", status: "done", error: null }, 1));
         expect(getJobDetails).toHaveBeenCalledOnce();
+        expect(screen.getAllByRole("button", { name: "Analyze this job" })[0]).toBeEnabled();
+    });
+
+    it("takes this job into its queue when it is busy with another", async () => {
+        const other = { ...run, jobIds: ["j9"] };
+        await openOn(past({ type: "run_started", run: other }));
+        startRun.mockResolvedValueOnce({ ...other, jobIds: ["j9", "j1"] });
+        let onEvent;
+        followRun.mockImplementationOnce((_kind, options) => {
+            onEvent = options.onEvent;
+            return new Promise(() => {});
+        });
+
+        await userEvent.click(screen.getAllByRole("button", { name: "Analyze this job" })[0]);
+        expect(startRun).toHaveBeenCalledWith("analysis", { jobIds: ["j1"] });
+        expect(screen.getAllByRole("button", { name: "Queued" })[0]).toBeDisabled();
+
+        await act(async () => onEvent({ type: "job_started", jobId: "j1", title: "t", at: "2026-12-24T10:01:00Z" }, 1));
+        expect(screen.getAllByRole("button", { name: "Analyzing…" })[0]).toBeDisabled();
+
+        // Its own result frees the button, though the run goes on with the other job.
+        await act(async () => onEvent({ type: "job_done", jobId: "j1", title: "t", error: "unreadable", steps: {}, at: "2026-12-24T10:02:00Z" }, 2));
         expect(screen.getAllByRole("button", { name: "Analyze this job" })[0]).toBeEnabled();
     });
 
