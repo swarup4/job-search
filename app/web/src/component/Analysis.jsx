@@ -27,11 +27,13 @@ const STEPS = [
  * An Analyze run — a single job, or the newest few unscored — followed until it ends,
  * when `onFinished` reloads the page's data from the database.
  *
- * Nothing is asked on page load: results live in the database. A single job shows its
- * steps in a StepTracker on the job page; a batch announces each job as a toast.
+ * On opening the page it joins your run if one is going, so a refresh or a page change
+ * does not lose it. A run that had already ended is not shown: its results are in the
+ * database. A single job shows its steps in a StepTracker on the job page.
  */
 export function useAnalysis(onFinished) {
     const single = useRef(false);
+    const followed = useRef(false);
 
     const analysis = useRun("analysis", {
         onFinished: (event) => {
@@ -40,16 +42,17 @@ export function useAnalysis(onFinished) {
             onFinished?.();
         },
         onEvent: (event, { replay }) => {
+            if (event.type === "run_started") {
+                single.current = event.run.jobIds.length === 1;
+                followed.current = true;
+            }
+            if (replay && event.type === "run_done") analysis.reset();
             if (replay) return;
-            const one = single.current;
             switch (event.type) {
                 case "job_done":
                     if (event.error) toast.error(`${event.title || "Job"}: ${event.error}`);
-                    else if (event.score != null)
-                        toast.success(
-                            one ? `Analysis finished — ${event.score}% match.` : `${event.title}: ${event.score}% match.`
-                        );
-                    else if (one) toast.info("Analysis finished.");
+                    else if (event.score != null) toast.success(`${event.title}: ${event.score}% match.`);
+                    else if (single.current) toast.info(`${event.title || "Job"}: analysis finished.`);
                     break;
                 default:
                     break;
@@ -57,12 +60,18 @@ export function useAnalysis(onFinished) {
         },
     });
 
-    async function start(body) {
-        single.current = (body.jobIds?.length ?? 0) === 1;
-        await analysis.start(body);
-    }
+    useEffect(() => {
+        analysis.join().then((outcome) => {
+            // The AI tier being down is not this page's news unless it was following a run.
+            if (outcome === "none" || (outcome === "lost" && !followed.current)) analysis.reset();
+            // It ended, and was deleted, while the connection was down.
+            if (outcome === "none" && followed.current) onFinished?.();
+        });
+        // Once: these only use refs and setters, so the first render's are good.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
-    return { ...analysis, start };
+    return analysis;
 }
 
 /** The header button: analyze the newest jobs you have not scored yet. */
