@@ -46,7 +46,7 @@ export default function Page() {
                             <PanelBody className="flex flex-col gap-3 py-4">
                                 <KV label="Database" value="MongoDB Atlas" />
                                 <KV label="Vectors" value="same cluster" />
-                                <KV label="Queue" value="none yet" />
+                                <KV label="Queue" value="Redis + Taskiq" />
                                 <p className="border-t border-border pt-3 text-[12.5px] leading-relaxed text-muted-foreground">
                                     One cluster holds everything, scoped to your account. The AI tier has no
                                     database access and no credentials — it acts with your session&apos;s token.
