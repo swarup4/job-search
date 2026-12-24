@@ -11,7 +11,7 @@ describe("services public interface", () => {
 
     it("exposes every service a screen calls, as functions", () => {
         const calls = [
-            "countUnenriched", "getJob", "getJobDetails", "listCountries", "listTechnologies", "listUnenriched",
+            "getJob", "getJobDetails", "listCountries", "listTechnologies", "listUnenriched",
             "searchJobs", "updateJob", "getMatch", "recordSelection", "skipSelection", "getBaseResume",
             "getBaseResumePdf", "getResume", "getResumeLayout", "getResumePdf", "saveBaseResume",
             "getTemplatePreview", "listTemplates", "renderTemplate", "getBoard", "getBoardColumn", "getShortlist",

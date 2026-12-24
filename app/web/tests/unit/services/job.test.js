@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-    countUnenriched,
     getJob,
     getJobDetails,
     listCountries,
@@ -84,12 +83,5 @@ describe("job service", () => {
         mocks.api.resetHistory();
         await listUnenriched({ limit: 10, skip: 30 });
         expect(onlyRequest(mocks.api).params).toEqual({ limit: 10, skip: 30 });
-    });
-
-    it("countUnenriched asks for no rows and returns the total", async () => {
-        mocks.api.reset();
-        mocks.api.onGet("/job/unenriched").reply(200, { total: 7, jobs: [] });
-        await expect(countUnenriched()).resolves.toBe(7);
-        expect(onlyRequest(mocks.api).params).toEqual({ limit: 0 });
     });
 });

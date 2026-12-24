@@ -192,4 +192,29 @@ describe("useRun", () => {
         unmount();
         expect(signal.aborted).toBe(true);
     });
+
+    it("joins quietly: no run is an answer, not an error", async () => {
+        followRun.mockResolvedValue({ none: true });
+        const { result } = renderHook(() => useRun("enrichment"));
+        let outcome;
+        await act(async () => {
+            outcome = await result.current.join();
+        });
+        expect(outcome).toBe("none");
+        expect(result.current.error).toBeNull();
+    });
+
+    it("pauses: closes the stream and keeps the run shown", async () => {
+        let signal;
+        followRun.mockImplementation((_kind, { onEvent, signal: given }) => {
+            signal = given;
+            onEvent({ type: "run_started", run: started, replay: true }, 1);
+            return new Promise(() => {});
+        });
+        const { result } = renderHook(() => useRun("enrichment"));
+        act(() => void result.current.join());
+        act(() => result.current.pause());
+        expect(signal.aborted).toBe(true);
+        expect(result.current.running).toBe(true);
+    });
 });

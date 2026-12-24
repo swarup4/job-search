@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import re
 from dataclasses import dataclass
@@ -170,6 +171,15 @@ async def count_jobs(
     exclude: list[PydanticObjectId] | None = None, targets: SearchTargets | None = None
 ) -> int:
     return await Job.find(_query(None, exclude, targets)).count()
+
+
+async def count_processed() -> tuple[int, int]:
+    """Live jobs the model has not read, and those it has: the Unprocessed and Process jobs
+    totals. `$ne: True` so a job stored before the field existed counts as not read."""
+    return await asyncio.gather(
+        Job.find({"processed": {"$ne": True}, "expiredAt": None}).count(),
+        Job.find({"processed": True, "expiredAt": None}).count(),
+    )
 
 
 async def get_job_detail(job_id: PydanticObjectId, user_id: PydanticObjectId) -> JobDetailRead:

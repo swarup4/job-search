@@ -4701,6 +4701,19 @@
       },
       "ErrorReport": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
           "message": {
             "type": "string",
             "maxLength": 2000,

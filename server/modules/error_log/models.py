@@ -15,6 +15,8 @@ class ErrorEntry(BaseModel):
 
 
 class ErrorReport(BaseModel):
+    # The browser's own, so it can tell its entry when it reads the log back.
+    id: str | None = Field(default=None, min_length=1, max_length=64)
     message: str = Field(min_length=1, max_length=2000)
     detail: str | None = Field(default=None, max_length=20000)
     context: dict[str, str | int | None] = Field(default_factory=dict)

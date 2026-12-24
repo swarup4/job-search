@@ -44,11 +44,6 @@ export function listUnenriched({ limit = 50, skip = 0 } = {}) {
     return axiosInstance.get("/job/unenriched", { params: { limit, skip } });
 }
 
-/** GET /api/job/unenriched?limit=0 — how many live jobs have not been read into their fields yet. */
-export async function countUnenriched() {
-    return (await axiosInstance.get("/job/unenriched", { params: { limit: 0 } })).total;
-}
-
 /** GET /api/job/technologies — every technology in a live job's stack, most common first. */
 export function listTechnologies() {
     return axiosInstance.get("/job/technologies");

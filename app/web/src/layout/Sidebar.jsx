@@ -8,14 +8,16 @@ import {
     ChartNoAxesColumn, ChevronLeft,
     Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu, Workflow,
 } from "lucide-react";
+import { batchOf } from "@/component/Enrichment";
 import { SidebarIdentity } from "@/component/SidebarIdentity";
 import { NAV, NAV_GROUP_LABEL, ROUTES, sectionFor } from "@/routes";
 import { getTierSettings } from "@/services";
 import { ago, cn } from "@/util/helper";
 import { ThinBar } from "@/component/Progress";
 import { useRunWatch } from "@/hooks/useRunWatch";
-import { activityOf, msOf, useActiveSteps } from "@/hooks/useSteps";
-import { clock, timeLeft, useActivities } from "@/lib/progress";
+import { useRefreshStatus } from "@/hooks/useStatus";
+import { activityOf, msOf, useActiveSteps, useStepPush } from "@/hooks/useSteps";
+import { clock, remember, timeLeft, useActivities } from "@/lib/progress";
 import { useNow } from "@/hooks/useRun";
 import { SIDEBAR_KEY } from "@/util/theme";
 
@@ -32,6 +34,8 @@ const ICON = {
     settings: Settings2,
 };
 
+const STREAM_WAIT_MS = 3000;
+
 /**
  * One sidebar, two states: full, or a rail of icons (⌘B / Ctrl+B, or the edge button). The
  * width and the fade live in globals.scss under data-sidebar on <html>, which THEME_SCRIPT
@@ -39,6 +43,23 @@ const ICON = {
  */
 export function Sidebar() {
     const [collapsed, toggle] = useCollapse();
+    const push = useStepPush();
+    const refreshStatus = useRefreshStatus();
+
+    // The one place the status loads by itself: the stream's first push reads it, and so does
+    // every step that starts or ends, whichever page is open.
+    useEffect(() => {
+        // A missed read keeps the last numbers; the next push reads again.
+        const read = () => refreshStatus().catch(() => {});
+        if (push) {
+            read();
+            return undefined;
+        }
+        // No push yet: the stream may not be connecting, and the numbers should still show.
+        const fallback = setTimeout(read, STREAM_WAIT_MS);
+        return () => clearTimeout(fallback);
+    }, [push, refreshStatus]);
+
     return (
         <aside className="app-sidebar relative hidden shrink-0 flex-col gap-5 lg:flex">
             <button
@@ -109,6 +130,8 @@ function useCollapse() {
 // A finished run says so in its row for this long, then the row goes back to idle.
 const DONE_FOR_MS = 10_000;
 
+const NO_STEPS = [];
+
 // How long each job step usually takes on this machine, before any timing is kept.
 const STEP_KIND = {
     process: { kind: "process", label: "Process jobs", fallbackMs: 90_000 },
@@ -128,11 +151,13 @@ function AgentPanel() {
     const model = useGenerationModel();
     const loaded = Boolean(syncedAt);
     const discoveryRun = useRunWatch("discovery");
-    const active = useActiveSteps() ?? [];
+    const active = useActiveSteps() ?? NO_STEPS;
     const activities = useActivities();
     const stepRunning = active.some((step) => step.state === "running");
     const timedRunning = Object.values(activities).some((a) => a.status === "running");
-    const now = useNow(discoveryRun?.status === "running" || stepRunning || timedRunning);
+    const processing = processingOf(useSelector((state) => state.processing));
+    const now = useNow([discoveryRun, processing].some(isLive) || stepRunning || timedRunning);
+    useLearnedTimes(active);
 
     const timed = (kind) =>
         Object.values(activities)
@@ -145,7 +170,10 @@ function AgentPanel() {
             note: discovery.lastRunAt ? `ran ${ago(discovery.lastRunAt)}` : "never run",
             ok: Boolean(discovery.lastRunAt) && discovery.failed === 0,
         }),
-        stepRow("process", steps("process"), now, { note: "idle", ok: true }),
+        // The run when there is one; a job being read by Analyze or Claude Code has only its step.
+        isLive(processing)
+            ? runRow("Process jobs", processing, now, ROUTES.unprocessed, "jobs", { note: "idle", ok: true })
+            : stepRow("process", steps("process"), now, { note: "idle", ok: true }),
         stepRow("match", steps("match"), now, {
             note: jobs.unscored ? `${jobs.unscored} unscored` : "up to date",
             ok: true,
@@ -216,18 +244,61 @@ function AgentRow({ agent, loaded }) {
     );
 }
 
+/** Running, or ended so recently that its row still says so. */
+function isLive(run) {
+    return run?.status === "running" || (run?.finishedAt != null && Date.now() - run.finishedAt < DONE_FOR_MS);
+}
+
+/** The processing run in Redux as the snapshot `runRow` draws. */
+function processingOf({ run, timeline }) {
+    if (!run) return null;
+    const { items, states, durations } = batchOf(run, timeline, run.status === "running");
+    const inHand = items.filter((item) => item.state === "running");
+    const count = (...wanted) => states.filter((state) => wanted.includes(state)).length;
+    return {
+        status: run.status,
+        done: count("done", "failed", "skipped"),
+        failed: count("failed"),
+        total: states.length,
+        working: inHand.length,
+        atOnce: run.atOnce,
+        startedAt: msOf(run.startedAt),
+        finishedAt: msOf(run.finishedAt),
+        durations,
+        job: inHand.length
+            ? [inHand[0].title, inHand[0].company, inHand.length > 1 ? `${inHand.length - 1} more` : null].filter(Boolean).join(" · ")
+            : null,
+    };
+}
+
+/** Keeps how long each job's Process and Match steps took, so "usually" is this machine's own time. */
+function useLearnedTimes(active) {
+    const learned = useRef(new Set());
+    useEffect(() => {
+        for (const { jobId, step, state, note, startedAt, finishedAt } of active) {
+            // `track` already keeps the others. A note means the model was not asked.
+            if (!["process", "match"].includes(step) || state !== "done" || note) continue;
+            const key = `${jobId} ${step} ${finishedAt}`;
+            const took = msOf(finishedAt) - msOf(startedAt);
+            if (learned.current.has(key) || !(took > 0)) continue;
+            learned.current.add(key);
+            remember(STEP_KIND[step].kind, took);
+        }
+    }, [active]);
+}
+
 /** A batch run's row: live while it runs, a short "Done" after, else `idle`. */
 function runRow(name, run, now, href, noun, idle) {
     if (run?.status === "running") {
-        const left = timeLeft(run.durations, run.total - run.done);
+        const left = timeLeft(run.durations, Math.ceil((run.total - run.done) / (run.atOnce ?? 1)));
         return {
             name,
             ok: true,
             href,
             note: `${run.done} of ${run.total || "…"}`,
             pct: run.total ? (run.done / run.total) * 100 : 0,
-            pending: run.total && run.working ? 100 / run.total : 0,
-            detail: `${clock(now - run.startedAt)} elapsed · ${left != null ? `~${clock(left)} left` : "timing…"}`,
+            pending: run.total ? (100 * run.working) / run.total : 0,
+            detail: `${run.job ? `${run.job} · ` : ""}${clock(now - run.startedAt)} elapsed · ${left != null ? `~${clock(left)} left` : "timing…"}`,
         };
     }
     if (run?.finishedAt && now - run.finishedAt < DONE_FOR_MS) {
@@ -300,17 +371,18 @@ function timedRow(name, activity, now, idle) {
 function useGenerationModel() {
     const [label, setLabel] = useState("…");
 
+    // A ref, not state: React's development double-mount fires the effect twice.
+    const asked = useRef(false);
+
     useEffect(() => {
-        let live = true;
+        if (asked.current) return;
+        asked.current = true;
         getTierSettings()
             .then(({ models }) => {
                 const where = models.generationHost === "localhost" ? "local" : models.generationHost;
-                if (live) setLabel(`${models.generation} · ${where}`);
+                setLabel(`${models.generation} · ${where}`);
             })
-            .catch(() => live && setLabel("AI tier offline"));
-        return () => {
-            live = false;
-        };
+            .catch(() => setLabel("AI tier offline"));
     }, []);
 
     return label;

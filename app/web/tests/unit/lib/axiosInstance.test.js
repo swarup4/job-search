@@ -10,6 +10,7 @@ import {
     axiosInstance,
     freshToken,
     orNull,
+    ERROR_SHOWN,
     reportError,
 } from "@/lib/axiosInstance";
 import { readSession } from "@/lib/session";
@@ -40,6 +41,12 @@ async function failureOf(promise) {
         return error;
     }
     throw new Error("expected the call to reject");
+}
+
+function shownErrors() {
+    const shown = [];
+    window.addEventListener(ERROR_SHOWN, (event) => shown.push(event.detail));
+    return shown;
 }
 
 const errorLogPosts = () => bare.history.post.filter((r) => r.url === `${API_URL}/errorLog`);
@@ -309,11 +316,15 @@ describe("error log", () => {
     it("reports a client-visible failure with its request context", async () => {
         const { token } = signedInSession();
         api.onPost("/job/search").reply(422, { detail: "Bad filter." });
+        const shown = shownErrors();
         await failureOf(axiosInstance.post("/job/search", {}));
 
         const [post] = errorLogPosts();
         expect(post.headers.Authorization).toBe(`Bearer ${token}`);
+        // Shown and saved under one id, so reading the log back does not list it twice.
+        expect(shown).toMatchObject([{ message: "Bad filter.", source: "web", reported: true }]);
         expect(JSON.parse(post.data)).toEqual({
+            id: shown[0].id,
             message: "Bad filter.",
             detail: null,
             context: { method: "POST", url: `${API_URL}/job/search`, status: 422, page: "/search" },
@@ -323,13 +334,23 @@ describe("error log", () => {
     it.each([
         ["a 404", 404],
         ["a 401", 401],
-        ["the API server's own 500", 500],
     ])("does not report %s", async (_, status) => {
         signedInSession();
         bare.onPost(`${API_URL}/account/refresh`).reply(401);
         api.onGet("/status").reply(status, {});
+        const shown = shownErrors();
         await failureOf(axiosInstance.get("/status"));
         expect(errorLogPosts()).toHaveLength(0);
+        expect(shown).toEqual([]);
+    });
+
+    it("shows the API server's own 500 but does not save it again", async () => {
+        signedInSession();
+        api.onGet("/status").reply(500, { detail: "Internal server error." });
+        const shown = shownErrors();
+        await failureOf(axiosInstance.get("/status"));
+        expect(errorLogPosts()).toHaveLength(0);
+        expect(shown).toMatchObject([{ message: "Internal server error.", source: "server", context: { status: 500 } }]);
     });
 
     it("reports an AI tier 500, which the API server never saw", async () => {

@@ -3,10 +3,9 @@
  * reach into a file below it.
  */
 
-export { AI_URL, API_URL, ApiError, axiosInstance, reportError } from "@/lib/axiosInstance";
+export { AI_URL, API_URL, ApiError, ERROR_SHOWN, axiosInstance, reportError } from "@/lib/axiosInstance";
 
 export {
-    countUnenriched,
     getJob,
     getJobDetails,
     listCountries,

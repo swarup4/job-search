@@ -4,9 +4,9 @@ import { makeStore } from "@/store/store";
 import { signedIn } from "@/store/auth/authSlice";
 
 describe("makeStore", () => {
-    it("builds a fresh store with the three slices", () => {
+    it("builds a fresh store with every slice", () => {
         const store = makeStore();
-        expect(Object.keys(store.getState()).sort()).toEqual(["auth", "profile", "status"]);
+        expect(Object.keys(store.getState()).sort()).toEqual(["auth", "errorLog", "processing", "profile", "status"]);
     });
 
     it("never shares state between stores", () => {

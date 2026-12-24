@@ -392,12 +392,12 @@ function where(host) {
 
 export function KV({ label, value, note, warn }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="text-[12.5px] text-muted-foreground">{label}</span>
       <span className="grow" />
       <span className="break-all font-mono text-[12.5px]">{value}</span>
       {note ? (
-        <Badge variant={warn ? "attention" : "soft"} className="ml-1">
+        <Badge variant={warn ? "attention" : "soft"} className="ml-1 py-1">
           {note}
         </Badge>
       ) : null}

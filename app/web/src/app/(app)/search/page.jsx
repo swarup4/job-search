@@ -10,7 +10,7 @@ import { Panel, PanelBody } from "@/component/ui/panel";
 import { Button } from "@/component/ui/button";
 import { Field, Input } from "@/component/ui/field";
 import { TokenInput } from "@/component/ui/token-input";
-import { EnrichJobs, EnrichmentProgress, useEnrichment } from "@/component/Enrichment";
+import { EnrichJobs, useEnrichment } from "@/component/Enrichment";
 import { ApiError, listTechnologies, searchJobs, setShortlisted } from "@/services";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { cn } from "@/util/helper";
@@ -291,8 +291,6 @@ function SearchJobs() {
           ) : null}
         </div>
       </Panel>
-
-      <EnrichmentProgress enrichment={enrichment} />
 
       {data.status === "idle" ? (
         <Panel className="mt-6">

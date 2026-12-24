@@ -22,6 +22,9 @@ export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
  *
  * `onEvent(event, { replay })` sees every event; `onFinished` runs once, when the run
  * ends while this page is watching.
+ *
+ * `join()` follows the latest run without starting one, for a page opened mid-run;
+ * `pause()` closes the stream and keeps what is shown, until the next `join()`.
  */
 export function useRun(kind, { onEvent, onFinished } = {}) {
     const [run, setRun] = useState(null);
@@ -89,7 +92,8 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
         if (event.type === "run_done" && !replay) handlers.current.onFinished?.(event);
     }
 
-    async function follow({ join = false, resume = false, attempt = 0 } = {}) {
+    /** Resolves when the stream ends for good: "none" with no run, "lost" when it cannot be reached. */
+    async function follow({ join = false, resume = false, quiet = false, attempt = 0 } = {}) {
         stream.current?.abort();
         const controller = new AbortController();
         stream.current = controller;
@@ -111,23 +115,26 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
                 lastEventId: lastId.current,
                 signal: controller.signal,
             });
+            if (controller.signal.aborted) return;
             // 204: the run is gone — the AI tier restarted.
             if (outcome?.none) {
+                if (quiet) return "none";
                 setError("There is no run to follow.");
                 return;
             }
-            if (ended.current || controller.signal.aborted) return;
+            if (ended.current) return;
         } catch (thrown) {
             if (controller.signal.aborted) return;
             if (thrown instanceof ApiError) failure = thrown.message;
         }
         if (retry < RETRY_DELAYS_MS.length) {
             await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[retry]));
-            if (!controller.signal.aborted) follow({ resume: true, attempt: retry + 1 });
-            return;
+            if (controller.signal.aborted) return;
+            return follow({ resume: true, quiet, attempt: retry + 1 });
         }
         setError(failure);
         setWatching(false);
+        return "lost";
     }
 
     /** Start a run — or join yours when one is already going. Resolves to `{ run }`, or
@@ -153,8 +160,18 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
         follow({ resume: true });
     }
 
+    const join = () => follow({ join: true, quiet: true });
+
+    const pause = () => stream.current?.abort();
+
+    function reset() {
+        setRun(null);
+        setTimeline({});
+        setError(null);
+    }
+
     const running = run?.status === "running";
-    return { run, timeline, running, error, setError, watching, start, checkAgain };
+    return { run, timeline, running, error, setError, watching, start, checkAgain, join, pause, reset };
 }
 
 /** Re-renders once a second while `active`, so an elapsed time keeps counting. */

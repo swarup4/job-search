@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { Bug, Loader2, RefreshCw, Trash2 } from "lucide-react";
 
-import { ApiError, clearErrorLog, getErrorLog } from "@/services";
+import { ApiError, ERROR_SHOWN, clearErrorLog, getErrorLog } from "@/services";
+import { errorAdded, errorLogCleared, errorLogLoaded } from "@/store/errorLog/errorLogSlice";
 import { Badge } from "@/component/ui/badge";
 import { Button } from "@/component/ui/button";
 import { Dialog } from "@/component/ui/dialog";
@@ -14,44 +16,50 @@ const SOURCE_LABEL = { server: "API server", ai: "AI tier", web: "Dashboard" };
 /**
  * The header's error-log button and the drawer it opens: every tier's errors, read
  * from the one file the server and the AI tier append to — the dashboard's own
- * failures reach it through the server.
+ * failures reach it through the server. Read once per page refresh; after that the drawer
+ * shows the store, which this tab's failures join as they happen. Refresh reads the file
+ * again, for what the other tiers logged meanwhile.
  */
 export function ErrorLogButton() {
     const [open, setOpen] = useState(false);
-    const [entries, setEntries] = useState(null);
+    const dispatch = useDispatch();
+    const entries = useSelector((state) => state.errorLog.entries);
     const [loadError, setLoadError] = useState(null);
     const [loading, setLoading] = useState(false);
     const [clearing, setClearing] = useState(false);
 
-    const load = useCallback(async (limit) => {
+    const load = useCallback(async () => {
         setLoading(true);
         try {
-            setEntries(await getErrorLog(limit));
+            dispatch(errorLogLoaded(await getErrorLog()));
             setLoadError(null);
         } catch (failure) {
             setLoadError(failure instanceof ApiError ? failure.message : "Could not read the error log.");
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [dispatch]);
 
-    // Once for the badge, which stops at "99+" so needs no more than 100; the full list
-    // again on every open, since errors land while it is shut.
     useEffect(() => {
-        load(100);
-    }, [load]);
+        const add = (event) => dispatch(errorAdded(event.detail));
+        window.addEventListener(ERROR_SHOWN, add);
+        return () => window.removeEventListener(ERROR_SHOWN, add);
+    }, [dispatch]);
 
-    function show() {
-        setOpen(true);
+    // A ref, not state: React's development double-mount fires the effect twice.
+    const asked = useRef(false);
+    useEffect(() => {
+        if (asked.current) return;
+        asked.current = true;
         load();
-    }
+    }, [load]);
 
     async function clear() {
         if (!window.confirm("Delete every entry in the error log?")) return;
         setClearing(true);
         try {
             await clearErrorLog();
-            setEntries([]);
+            dispatch(errorLogCleared());
         } catch (failure) {
             toast.error(failure instanceof ApiError ? failure.message : "Could not clear the error log.");
         } finally {
@@ -65,7 +73,7 @@ export function ErrorLogButton() {
         <>
             <button
                 type="button"
-                onClick={show}
+                onClick={() => setOpen(true)}
                 aria-label={count ? `Error log, ${count} entries` : "Error log"}
                 title="Error log"
                 className="relative grid size-10 place-items-center rounded-pill hover:bg-secondary"
@@ -90,7 +98,7 @@ export function ErrorLogButton() {
                         {count} {count === 1 ? "entry" : "entries"}
                     </span>
                     <span className="grow" />
-                    <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
+                    <Button variant="outline" size="sm" onClick={load} disabled={loading}>
                         {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
                         Refresh
                     </Button>
