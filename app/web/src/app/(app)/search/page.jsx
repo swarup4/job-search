@@ -17,8 +17,8 @@ import { cn } from "@/util/helper";
 
 const PAGE = 20;
 
-// The lists: every keyword must appear in the description, every technology in the
-// job's stack. The rest are text.
+// The lists: every keyword must appear in the description or the job's stack, every
+// technology in the stack. The rest are text.
 const EMPTY = {
   keywords: [], techStack: [], company: "", location: "", title: "", postedWithin: "", workMode: "",
 };

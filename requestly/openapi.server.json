@@ -5367,7 +5367,7 @@
         },
         "type": "object",
         "title": "JobSearch",
-        "description": "The Search screen's fields. Text fields match case-insensitively anywhere in the\nvalue; every one of `keywords` must appear in the job description text."
+        "description": "The Search screen's fields. Text fields match case-insensitively anywhere in the\nvalue; every one of `keywords` must appear, as a whole word or its plural in \"s\", in\nthe job description text or the job's `techStack`."
       },
       "JobSource": {
         "type": "string",

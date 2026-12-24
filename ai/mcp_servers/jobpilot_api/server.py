@@ -64,7 +64,7 @@ async def job_search(
     limit: int = 10,
     skip: int = 0,
 ) -> dict[str, Any]:
-    """Search stored jobs; every keyword must appear in the description. Returns total and one page."""
+    """Search stored jobs; every keyword must be a whole word (or its plural) in the description or tech stack. Returns total and one page."""
     filters: dict[str, Any] = {
         "keywords": keywords or [],
         "title": title,

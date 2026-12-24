@@ -452,7 +452,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
 - ✅ `P3-22` Job Details screen built
 - ✅ `P3-23` Wire all three screens off `search.json` and onto the API. *Job details, Shortlist
   and Search all read the API as of 2026-09-27.* **Search** is `POST /api/job/search` with a JSON
-  body: `keywords` (a list — the description must mention every one), `company`, `location` and
+  body: `keywords` (a list — each must be a whole word, or its plural, in the description or the tech stack), `company`, `location` and
   `title` (case-insensitive contains, via one `like()` helper) and `postedWithin` — plain Mongo
   conditions joined with `$and`, paged 20, newest first. Each row joins the caller's own match
   (score, risk / present / missing counts) and application (shortlisted), after paging, so the

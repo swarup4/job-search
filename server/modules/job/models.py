@@ -250,7 +250,8 @@ class JobCreated(BaseModel):
 
 class JobSearch(BaseModel):
     """The Search screen's fields. Text fields match case-insensitively anywhere in the
-    value; every one of `keywords` must appear in the job description text."""
+    value; every one of `keywords` must appear, as a whole word or its plural in "s", in
+    the job description text or the job's `techStack`."""
 
     # A field of only spaces then arrives empty, and is skipped like one left blank.
     model_config = ConfigDict(str_strip_whitespace=True)

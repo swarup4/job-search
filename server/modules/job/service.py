@@ -277,20 +277,17 @@ async def update_job(job_id: PydanticObjectId, payload: JobUpdate) -> Job:
 
 async def search_jobs(user_id: PydanticObjectId, filters: JobSearch) -> JobSearchResult:
     """Each filled field adds one Mongo condition. The description text lives in
-    `job_descriptions`, so keywords first ask it which job ids mention every word.
+    `job_descriptions`, so each keyword first asks it which job ids mention the word.
 
     Each job on the page then joins the caller's own match and application, so the
     screen gets the score and the shortlist in the same answer."""
     db = Job.get_pymongo_collection().database
     conditions: list[dict[str, object]] = []
 
-    keywords = [word for word in filters.keywords if word]
-    if keywords:
-        # "Python" and "MongoDB": a description must mention both.
-        described = await db.job_descriptions.distinct(
-            "jobId", {"$and": [{"jdText": like(word)} for word in keywords]}
-        )
-        conditions.append({"_id": {"$in": described}})
+    # One condition per keyword: "Python" may be in the description and "MongoDB" in the stack.
+    for word in (word for word in filters.keywords if word):
+        described = await db.job_descriptions.distinct("jobId", {"jdText": whole_word(word)})
+        conditions.append({"$or": [{"_id": {"$in": described}}, {"techStack": whole_word(word)}]})
     for tech in (tech for tech in filters.techStack if tech):
         conditions.append({"techStack": {"$regex": f"^{re.escape(tech)}$", "$options": "i"}})
     if filters.workMode:
@@ -428,6 +425,14 @@ def like(text: str) -> dict[str, str]:
     """A case-insensitive SQL-style LIKE '%text%'. `re.escape` keeps "C++" a literal
     rather than a broken pattern Mongo would refuse."""
     return {"$regex": re.escape(text), "$options": "i"}
+
+
+def whole_word(text: str) -> dict[str, str]:
+    """Like `like`, but "Java" does not match "JavaScript", nor "C" match "C++" or "C#".
+    Not `\\b`, which never matches after the "+" of "C++". "API" also matches "APIs", but
+    one letter takes no plural, or "C" would match "CS"."""
+    plural = "s?" if len(text) > 1 else ""
+    return {"$regex": rf"(?<!\w){re.escape(text)}{plural}(?!\w|\+\+|#)", "$options": "i"}
 
 
 async def locations() -> list[str]:
