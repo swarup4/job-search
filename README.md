@@ -182,8 +182,14 @@ named outside that file and the AI tier's config.
   Set the model's context window (`num_ctx` in its Modelfile) to match `LLM_NUM_CTX`, default
   16384 — Ollama ignores a per-request size on its OpenAI endpoint
 - Google Chrome, for the extension
-- *Optional:* a TeX engine for PDF downloads — see [docs/07](docs/07-PDF-Setup-macOS.md). Without
-  it the PDF endpoint answers 503 and everything else works
+- *Optional:* `pdflatex`, for the `.pdf` download. Without it that button shows an install message
+  and everything else works. On macOS:
+  ```bash
+  brew install --cask basictex
+  sudo /Library/TeX/texbin/tlmgr update --self
+  sudo /Library/TeX/texbin/tlmgr install fontawesome5 helvetic titlesec enumitem
+  ```
+  No restart is needed. Troubleshooting is in [docs/07](docs/07-PDF-Setup-macOS.md)
 
 ### Install (once)
 
