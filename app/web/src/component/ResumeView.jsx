@@ -76,7 +76,7 @@ export function ResumeView({
                         {/* Only on Preview: from the Source tab a full-size *page*
                             is not what the button appears to promise. */}
                         {tab === "preview" ? (
-                            <Tooltip content="View full size" align="end" className="shrink-0">
+                            <Tooltip content="View full size" align="end" side="bottom" className="shrink-0">
                                 <Button variant="outline" size="sm" onClick={() => setFull(true)}>
                                     <Expand />
                                     Fullscreen
@@ -86,7 +86,7 @@ export function ResumeView({
                         {/* Each tab offers the thing it is showing: the page as a PDF,
                             the source as the .tex it is. */}
                         {tab === "preview" ? (
-                            <Tooltip content="Compile and download as PDF" align="end" className="shrink-0">
+                            <Tooltip content="Compile and download as PDF" align="end" side="bottom" className="shrink-0">
                                 <Button variant="outline" size="sm" onClick={savePdf} disabled={compiling}>
                                     {compiling ? <Loader2 className="animate-spin" /> : <Download />}
                                     .pdf
