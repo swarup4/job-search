@@ -14,6 +14,7 @@ import pytest
 from beanie import PydanticObjectId
 from httpx import AsyncClient
 
+import import_templates
 from modules.resume import TailoredResume
 from modules.resume import compile as resume_compile
 from modules.resume.compile import TEXBIN
@@ -152,6 +153,21 @@ async def test_base_pdf_compiles_the_stored_tex(signed_in: AsyncClient) -> None:
     assert response.headers["content-type"] == "application/pdf"
     assert 'filename="Ocean_Blue.pdf"' in response.headers["content-disposition"]
     assert response.content.startswith(b"%PDF")
+
+
+@needs_tex
+async def test_the_shipped_template_compiles(signed_in: AsyncClient) -> None:
+    profile = {"headline": "R&D Lead", "summary": "Builds agents."}
+    await signed_in.post("/profile/createProfile", json=profile)
+    await signed_in.post("/profile/addSkill", json={"name": "R&D", "items": ["C#", "Go"]})
+    await import_templates.store()
+    [live] = (await signed_in.get("/template", params={"status": "true"})).json()
+    rendered = (await signed_in.get(f"/template/render/{live['id']}")).json()["tex"]
+    payload = {"templateId": live["id"], "tex": rendered}
+    assert (await signed_in.put("/resume/base", json=payload)).status_code == 200
+
+    response = await signed_in.get("/resume/base/pdf")
+    assert response.status_code == 200, response.text
 
 
 @needs_tex
