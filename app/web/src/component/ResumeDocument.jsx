@@ -2,19 +2,19 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { ResumeIcon } from "@/component/ResumeIcon";
 import { cn } from "@/util/helper";
 
-/** The page's true width. Everything inside is laid out against this, never against
- *  the column it happens to be sitting in. */
-const PAGE_WIDTH = 840;
+/** US Letter, 8.5in. Everything inside is laid out against this, never against the
+ *  column it happens to be sitting in. */
+const PAGE_WIDTH = 816;
 
 /**
  * The resume as a page, not as source.
  *
- * This is the one component that deliberately does NOT use the app's design tokens.
- * It depicts a printed page, which is white in both themes — `bg-card` would turn the
- * paper dark and `text-primary` would wash the accent out, so ink and paper are fixed
- * utilities here. Everything outside the page still uses tokens.
+ * It depicts the printed page of `templates/resume.tex`, so its look is `.resume-page` in
+ * `globals.scss`: that file's own colours and point sizes, the same in both app themes.
+ * Change one with the other.
  *
  * The page is a FIXED width and deliberately not responsive: a resume is printed at
  * one size, and reflowing it into a narrow column would show a layout that does not
@@ -25,9 +25,9 @@ export function ResumeDocument({ blocks, className }) {
     return (
         <div className={cn("bg-well px-6 py-8", className)}>
             <FitToWidth>
-                <article className="w-[840px] bg-card px-14 py-12 text-slate-800 shadow-card">
+                <article className="resume-page shadow-card">
                     {group(blocks).map((block, i) => (
-                        <Block key={i} block={block} first={i === 0} />
+                        <Block key={i} block={block} />
                     ))}
                 </article>
             </FitToWidth>
@@ -40,7 +40,7 @@ export function ResumeDocument({ blocks, className }) {
  * past full size there is nothing to gain, so a wide column just centres the page.
  *
  * A transform does not change layout size, so the scaled page would still reserve its
- * full 840px of width and height. The measured height is put back on the wrapper to
+ * full 816px of width and height. The measured height is put back on the wrapper to
  * close that gap.
  */
 function FitToWidth({ children }) {
@@ -85,7 +85,7 @@ function FitToWidth({ children }) {
         <div ref={holder} className="overflow-hidden" style={{ height: fit.height }}>
             <div
                 ref={page}
-                className="mx-auto w-[840px] origin-top-left"
+                className="mx-auto w-[816px] origin-top-left"
                 style={{ transform: `scale(${fit.scale})` }}
             >
                 {children}
@@ -113,104 +113,91 @@ function group(blocks) {
 function Bullets({ items }) {
     if (!items.length) return null;
     return (
-        <ul className="mt-1.5 list-disc space-y-1 pl-5">
+        <ul className="resume-page__bullets">
             {items.map((item, i) => (
-                <li key={i} className="text-[12.5px] leading-snug text-pretty text-slate-700">
-                    {item}
-                </li>
+                <li key={i}>{item}</li>
             ))}
         </ul>
     );
 }
 
-function Block({ block, first }) {
+/** `Title | Company` on the left, the muted text on the right. */
+function Row({ as: Title, title, detail, right }) {
+    return (
+        <div className="resume-page__row">
+            <Title className="resume-page__title">{title}</Title>
+            {detail ? <span className="resume-page__detail">{detail}</span> : null}
+            <span className="resume-page__right">{right}</span>
+        </div>
+    );
+}
+
+function Block({ block }) {
     switch (block.kind) {
         case "name":
-            return (
-                <h1 className="text-center text-[27px] font-bold leading-tight tracking-tight text-slate-900">
-                    {block.text}
-                </h1>
-            );
+            return <h1 className="resume-page__name">{block.text}</h1>;
 
         case "headerLine":
+            return <p className="resume-page__headline">{block.text}</p>;
+
+        case "contact":
             return (
-                <p className="mt-1.5 text-center text-[12.5px] leading-snug text-slate-500">
-                    {block.text}
-                </p>
+                <ul className="resume-page__contact">
+                    {block.entries.map(({ icon, text, href }) => (
+                        <li key={text}>
+                            <ResumeIcon name={icon} />
+                            {href ? (
+                                <a href={href} target="_blank" rel="noreferrer">
+                                    {text}
+                                </a>
+                            ) : (
+                                text
+                            )}
+                        </li>
+                    ))}
+                </ul>
             );
 
         case "section":
             return (
-                <h2
-                    className={cn(
-                        "border-b border-slate-300 pb-1 text-[14.5px] font-semibold text-teal-700",
-                        first ? "mt-0" : "mt-7"
-                    )}
-                >
+                <h2 className="resume-page__section">
+                    <ResumeIcon name={block.icon} />
                     {block.text}
                 </h2>
             );
 
         case "paragraph":
-            return (
-                <p className="mt-2.5 text-[12.5px] leading-relaxed text-pretty text-slate-700">
-                    {block.text}
-                </p>
-            );
+            return <p className="resume-page__paragraph">{block.text}</p>;
 
         case "skills":
             return (
-                <dl className="mt-3 grid grid-cols-[minmax(96px,auto)_1fr] gap-x-5 gap-y-1.5">
+                <div className="resume-page__skills">
                     {block.rows.map((row, i) => (
-                        <div key={i} className="col-span-2 grid grid-cols-subgrid">
-                            {/* A grid template loses the group names — the row is the grouping. */}
-                            {row.label ? (
-                                <dt className="text-[12.5px] font-semibold text-slate-900">{row.label}</dt>
-                            ) : null}
-                            <dd
-                                className={cn(
-                                    "text-[12.5px] leading-snug text-slate-700",
-                                    row.label || "col-span-2"
-                                )}
-                            >
-                                {row.value}
-                            </dd>
+                        <div key={i}>
+                            {row.cells.map((cell, j) => (
+                                <span key={j}>{cell}</span>
+                            ))}
                         </div>
-                    ))}
-                </dl>
-            );
-
-        case "pills":
-            return (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                    {block.items.map((item) => (
-                        <span
-                            key={item}
-                            className="rounded-pill bg-slate-100 px-2.5 py-1 text-[11.5px] text-slate-700"
-                        >
-                            {item}
-                        </span>
                     ))}
                 </div>
             );
 
+        case "pills":
+            return <p className="resume-page__paragraph">{block.items.join(", ")}</p>;
+
         case "job":
             return (
-                <section className="mt-4">
-                    <div className="flex items-baseline gap-3">
-                        <h3 className="text-[13.5px] font-semibold text-slate-900">{block.title}</h3>
-                        <span className="grow border-b border-dotted border-slate-300" />
-                        <span className="shrink-0 text-[12px] italic text-slate-500">{block.dates}</span>
-                    </div>
-                    <p className="mt-0.5 text-[11.5px] font-medium uppercase tracking-wide text-slate-600">
-                        {block.company}
-                    </p>
+                <section className="resume-page__job">
+                    <Row
+                        as="h3"
+                        title={block.title}
+                        detail={block.company}
+                        right={[block.dates, block.location].filter(Boolean).join(" · ")}
+                    />
                     <Bullets items={block.bullets} />
-                    {(block.projects ?? []).map((project) => (
-                        <div key={project.name} className="mt-2">
-                            <p className="text-[12.5px] font-semibold italic text-slate-800">
-                                {project.name}
-                            </p>
+                    {block.projects.map((project) => (
+                        <div key={project.name}>
+                            <h4 className="resume-page__project">{project.name}</h4>
                             <Bullets items={project.bullets} />
                         </div>
                     ))}
@@ -219,32 +206,21 @@ function Block({ block, first }) {
 
         case "degree":
             return (
-                <section className="mt-3">
-                    <div className="flex items-baseline gap-3">
-                        <h3 className="text-[13.5px] font-semibold text-slate-900">{block.degree}</h3>
-                        <span className="grow border-b border-dotted border-slate-300" />
-                        <span className="shrink-0 text-[12px] italic text-slate-500">{block.dates}</span>
-                    </div>
-                    <p className="mt-0.5 text-[11.5px] font-medium uppercase tracking-wide text-slate-600">
-                        {[block.institution, block.location].filter(Boolean).join(" — ")}
+                <section className="resume-page__degree">
+                    <Row as="h3" title={block.degree} right={block.dates} />
+                    <p className="resume-page__muted">
+                        {[block.institution, block.location].filter(Boolean).join(", ")}
                     </p>
                 </section>
             );
 
         case "certs":
             return (
-                <ul className="mt-3 space-y-1.5">
+                <div className="resume-page__certs">
                     {block.rows.map((row) => (
-                        <li key={row.name} className="flex items-baseline gap-3">
-                            <span className="text-[12.5px] text-slate-800">
-                                {row.name}
-                                <span className="text-slate-500"> · {row.issuer}</span>
-                            </span>
-                            <span className="grow border-b border-dotted border-slate-300" />
-                            <span className="shrink-0 text-[12px] italic text-slate-500">{row.year}</span>
-                        </li>
+                        <Row key={row.name} as="h3" title={row.name} detail={row.issuer} right={row.year} />
                     ))}
-                </ul>
+                </div>
             );
 
         default:

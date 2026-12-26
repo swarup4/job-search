@@ -9,6 +9,7 @@ import pytest
 from beanie import PydanticObjectId
 from httpx import AsyncClient
 
+import import_templates
 from modules.template import service as template_service
 from tests.test_multi_account import sign_up
 
@@ -347,3 +348,34 @@ def test_a_link_cannot_break_out_of_href() -> None:
     assert _href("example.com/a b#top?q=100%{x}\\", "site") == (
         r"\href{https://example.com/a\%20b\#top?q=100\%\%7Bx\%7D\%5C}{site}"
     )
+
+
+# --- the one template ----------------------------------------------------------
+
+
+async def test_the_import_leaves_one_live_template_and_renders(signed_in: AsyncClient) -> None:
+    old = await upload(signed_in, name="Old design")
+    await signed_in.post(
+        "/profile/createProfile",
+        json={
+            "headline": "Lead",
+            "summary": "Builds agents.",
+            "links": [{"label": "GitHub", "value": "https://github.com/test"}],
+        },
+    )
+
+    assert await import_templates.store() == 1
+    assert await import_templates.store() == 0  # Re-running updates it, never adds a second.
+
+    [live] = (await signed_in.get("/template", params={"status": "true"})).json()
+    assert (live["name"], live["style"]["skills"], live["style"]["columns"]) == (
+        "Resume",
+        "grid",
+        4,
+    )
+    assert (await signed_in.get(f"/template/getTemplate/{old['id']}")).json()["status"] is False
+
+    rendered = (await signed_in.get(f"/template/render/{live['id']}")).json()["tex"]
+    assert "\\MakeUppercase{Test User}" in rendered
+    # The address in full, shown without its scheme.
+    assert "\\href{https://github.com/test}{github.com/test}" in rendered

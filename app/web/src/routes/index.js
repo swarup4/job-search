@@ -7,7 +7,6 @@ export const ROUTES = {
   applications: "/applications",
   insights: "/insights",
   resume: "/resume",
-  resumePreview: "/resume/preview",
   profile: "/profile",
   settings: "/settings",
 

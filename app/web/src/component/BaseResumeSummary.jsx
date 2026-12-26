@@ -7,7 +7,7 @@ import { FileText } from "lucide-react";
 import { ApiError, getBaseResume } from "@/services";
 import { ROUTES } from "@/routes";
 
-/** The template your default resume was built from, or a way to pick one. */
+/** A link to your default resume, or to where one is created. */
 export function BaseResumeSummary() {
     // undefined while loading; null when no default resume has been submitted yet.
     const [resume, setResume] = useState(undefined);
@@ -35,11 +35,11 @@ export function BaseResumeSummary() {
                 <span className="text-[12px] text-muted-foreground">Loading…</span>
             ) : resume === null ? (
                 <Link href={ROUTES.resume} className="text-[12px] text-primary hover:underline">
-                    No template chosen yet — pick one
+                    No resume yet. Create it
                 </Link>
             ) : (
-                <Link href={ROUTES.resumePreview} className="truncate text-[12px] hover:underline">
-                    {resume.templateName}
+                <Link href={ROUTES.resume} className="truncate text-[12px] hover:underline">
+                    View your resume
                 </Link>
             )}
         </div>

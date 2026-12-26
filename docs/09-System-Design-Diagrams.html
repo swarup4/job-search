@@ -928,7 +928,7 @@ const FLOWS = {
       ['b4', 'server', 4, 'Render', 'profile → loops → tokens · escaped · fails if one is left', 'GET /template/render/{id}'],
       ['b5', 'you', 5, 'Accept', 'PUT /resume/base'],
       ['b6', 'server', 6, 'base_resumes', 'one per user · stored verbatim'],
-      ['b7', 'disk', 7, 'Preview PDF', '/resume/preview · compiled on request · 503 if pdflatex is missing', 'GET /resume/base/pdf'],
+      ['b7', 'disk', 7, 'Preview PDF', '/resume · compiled on request · 503 if pdflatex is missing', 'GET /resume/base/pdf'],
       ['b8', 'ai', 7, 'Every tailoring run', 'GET /resume/base · edits a copy per job; this is the base every tailored resume starts from']],
     links: [['b1', 'b2'], ['b2', 'b3'], ['b3', 'b4'], ['b4', 'b5'], ['b5', 'b6'], ['b6', 'b7'], ['b6', 'b8']],
     note: 'Templates are global; base resumes are one per user. PDFs are always compiled on request and never stored.',

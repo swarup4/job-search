@@ -23,7 +23,7 @@ export {
     getResumePdf,
     saveBaseResume,
 } from "./resume";
-export { getTemplatePreview, listTemplates, renderTemplate } from "./template";
+export { listTemplates, renderTemplate } from "./template";
 export {
     getBoard,
     getBoardColumn,

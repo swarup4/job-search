@@ -1,6 +1,6 @@
 # PDF Generation — macOS Setup
 
-The `.pdf` button on `/resume/preview` compiles the stored `.tex` with **pdflatex**. That
+The `.pdf` button on `/resume` compiles the stored `.tex` with **pdflatex**. That
 binary is not bundled with anything in this repo, so a fresh machine needs the steps
 below once. Everything here was run and verified on macOS (Apple Silicon, Homebrew at
 `/opt/homebrew`) against TeX Live 2026.
@@ -44,15 +44,13 @@ This step is for running pdflatex by hand. **The app does not need it** — see
 ```bash
 sudo tlmgr update --self
 
-sudo tlmgr install fontawesome5 tcolorbox tikzfill pdfcol helvetic \
-                   titlesec enumitem environ trimspaces
+sudo tlmgr install fontawesome5 helvetic titlesec enumitem
 ```
 
 | Package | Why |
 |---|---|
-| `helvetic` | Helvetica T1 metrics (`phvr8t.tfm`). Every template sets the whole document in Helvetica via `\usepackage{helvet}` + `\renewcommand{\familydefault}{\sfdefault}`. `helvet` is only the wrapper — without `helvetic` the font itself is missing and **nothing compiles**. |
-| `fontawesome5` | The contact-line icons (`\faPhone`, `\faEnvelope`, `\faLinkedin`, …) in every template. |
-| `tcolorbox` + `environ` + `trimspaces` + `tikzfill` + `pdfcol` | The bordered `\timelinerole` boxes in Teal Timeline. Only that one template needs any of these, and only `tcolorbox` is used directly — the other four are its dependencies, surfacing one at a time as each is satisfied. Skip them and the other five templates still work; Teal Timeline fails with whichever `.sty` is missing. |
+| `helvetic` | Helvetica T1 metrics (`phvr8t.tfm`). The template sets the whole document in Helvetica via `\usepackage{helvet}` + `\renewcommand{\familydefault}{\sfdefault}`. `helvet` is only the wrapper — without `helvetic` the font itself is missing and **nothing compiles**. |
+| `fontawesome5` | The contact-line icons (`\faPhone`, `\faEnvelope`, `\faLinkedin`, …) in the template. |
 | `titlesec` | Section heading style (`\titleformat`). |
 | `enumitem` | Bullet list spacing (`\setlist[itemize]`). |
 
@@ -64,8 +62,7 @@ Already in BasicTeX, do **not** install: `microtype`, `parskip`, `pgf`, `ragged2
 
 ## 4. Verify before touching the app
 
-**Nothing in `templates/` compiles on its own** — every file there is a template now,
-including `resume.tex`. A token name such as `{{FULL_NAME}}` contains an underscore,
+**`templates/resume.tex` does not compile on its own**: it is a template. A token name such as `{{FULL_NAME}}` contains an underscore,
 which is math-mode-only in LaTeX, so pdflatex stops with `! Missing $ inserted.`
 before it reaches anything else. That is expected and says nothing about your install:
 `render()` substitutes every token before pdflatex ever sees the file.
@@ -81,19 +78,16 @@ cat > /tmp/texcheck.tex <<'TEX'
 \usepackage{parskip,multicol,booktabs,colortbl,fontawesome5,ragged2e}
 \usepackage[T1]{fontenc}\usepackage{helvet}
 \renewcommand{\familydefault}{\sfdefault}
-\usepackage{tcolorbox}\tcbuselibrary{skins}
 \begin{document}
 \faCheckCircle\ All packages loaded. Helvetica renders. \faGithub\ \faLinkedin
-\begin{tcolorbox}[enhanced]tcolorbox + skins + tikzfill + pdfcol work.\end{tcolorbox}
 \end{document}
 TEX
 
 cd /tmp && pdflatex -interaction=nonstopmode -halt-on-error texcheck.tex && open texcheck.pdf
 ```
 
-A PDF with two ticked icons and a shaded box means every package in step 3 resolved —
-`tcolorbox[enhanced]` is what drags in `tikzfill` and `pdfcol`, so a clean run here
-covers the whole dependency chain. Anything missing is named in the error.
+A PDF with the icons drawn means every package in step 3 resolved. Anything missing is
+named in the error.
 
 To test a real document, go through the app: render a template, then download the PDF.
 
@@ -104,7 +98,7 @@ GET /api/resume/base/pdf      Authorization: Bearer <access token>
 ```
 
 Returns `application/pdf` with a `Content-Disposition` filename. In the UI: Preview tab
-on `/resume/preview`, then `.pdf`.
+on `/resume`, then `.pdf`.
 
 It compiles the **stored** `.tex`, not a fresh render of the template — so a resume the
 model has rectified downloads as what is on screen, not as what the template would

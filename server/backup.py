@@ -8,8 +8,7 @@ One `<collection>.bson` per collection inside the zip, in mongodump's format, so
 `mongorestore` reads them too. Restore empties each collection the file holds and
 writes its documents back; collections the file does not hold are left alone, and
 the indexes stay, so a restore beside a running server keeps every unique rule.
-Template previews live on disk, not in the database: `import_templates.py` puts
-them back.
+Template preview images live on disk, so they are not in the file.
 """
 
 from __future__ import annotations

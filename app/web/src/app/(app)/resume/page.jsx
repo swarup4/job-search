@@ -1,5 +1,5 @@
 import { PageHeader } from "@/layout/PageHeader";
-import { ResumeBuilder } from "@/component/ResumeBuilder";
+import { ResumeReview } from "@/component/ResumeReview";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +9,10 @@ export default function Page() {
         <>
             <PageHeader
                 title="Resume"
-                subtitle="Your generic resume. Pick a template and submit it — your details are rendered into it, and every tailored version starts from the result. You review the document on the next screen."
+                subtitle="Your default resume. Every tailored version starts from it. Regenerate it after editing My details."
             />
 
-            <ResumeBuilder />
+            <ResumeReview />
         </>
     );
 }

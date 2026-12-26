@@ -1,8 +1,8 @@
 """Profile data to LaTeX fragments. Pure functions — no I/O, no database, no file paths.
 
-Each builder emits the block that replaces one `{{TOKEN}}` in a template. Where the six
-templates genuinely differ — contact line, skills, experience — the builder takes the
-style from the template's own `template.json` rather than branching on its name.
+Each builder emits the block that replaces one `{{TOKEN}}` in a template. Where
+templates differ — contact line, skills, experience — the builder takes the style read off
+the template's own LaTeX rather than branching on its name.
 """
 
 import re
@@ -110,7 +110,10 @@ def contact_block(personal: ProfileRead, email: str, style: str) -> str:
     entries.append((r"\faEnvelope", _href(f"mailto:{email}", email)))
     if personal.location:
         entries.append((r"\faMapMarker*", tex(personal.location)))
-    entries.extend((_icon_for(link), _href(link.value, link.value)) for link in personal.links)
+    entries.extend(
+        (_icon_for(link), _href(link.value, re.sub(r"^https?://(www\.)?", "", link.value)))
+        for link in personal.links
+    )
 
     if style == "plain":
         joiner = "\\enspace\\enspace\n"

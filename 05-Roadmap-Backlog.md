@@ -251,7 +251,10 @@ this phase — it is templating, not intelligence.
   a pointer to the Resume screen. The bottom button is **Go to Applications** — storing the
   resume already staged the row. `resume.json` deleted. 3 tests in `test_no_fabrication.py`,
   9 in `ai/tests/`
-- ✅ `P2-11` Template picker in the dashboard — preview image per template, on the Resume screen
+- ✅ `P2-11` Template picker in the dashboard — preview image per template, on the Resume screen.
+  *Removed 2026-12-25: there is one template now, `templates/resume.tex`, after the user's own
+  resume. `import_templates.py` stores it and archives every other. `/resume` shows the stored
+  resume (`P2-16`'s screen) and creates it when there is none; `/resume/preview` is gone*
 - ✅ `P2-14` **Resume screen** (`/resume`): pick a template, see your own details rendered into
   it, submit it as the default resume. The preview parses the rendered `.tex` in the browser
   (`util/texResume.js`), so the page and the stored document are the same string
@@ -2173,8 +2176,7 @@ and gating in code. The Chrome extension is built (Phase 9).
 | **Resume Preview for a job — Tailor resume, Preview / Diff / Source tabs, `.tex` download** | **live — `GET /api/resume/getResume/{jobId}`, `GET /api/match/getMatch/{jobId}`; Tailor resume on the AI tier (`POST /api/tailoring/{jobId}`)** |
 | **Login · Signup · sign-out · route guard** | **live — `POST /api/account/{signup,login}`, JWT in `sessionStorage`, mirrored into Redux** |
 | **My Details — identity, experience, education, skills, certifications** | **live — `getAccount` + the five profile endpoints on load, one Save writes them all back. The "Indexed for retrieval" panel is live too — `GET /api/resume-chunk/stats` and `POST /api/profile/reindex`. `profile.json` is down to `resumeFile` on this screen** |
-| **Resume — template picker, render, submit as default** | **live — `GET /api/template`, `GET /api/template/render/{id}`, `PUT /api/resume/base`** |
-| **Resume review — stored resume, Regenerate, `.tex` and PDF download** | **live — `GET /api/resume/base`, `GET /api/resume/base/pdf` (pdflatex). The chat panel beside it is layout only** |
+| **Resume — stored resume, Create / Regenerate, `.tex` and PDF download** | **live — `GET /api/template`, `GET /api/template/render/{id}`, `GET`/`PUT /api/resume/base`, `GET /api/resume/base/pdf` (pdflatex). The chat panel beside it is layout only** |
 | **Settings — Search targets, Last run, Sources, Models & privacy** | **live — `GET`/`PUT /api/preference` and `GET`/`PATCH /api/career-source` on the API; `POST /api/runs/discovery/start`, `GET …/events` and `GET /api/settings` on the AI tier (port 8001). Company preference, Applications and the old Discovery panel were removed on 2026-09-26; `settings.json` is gone** |
 
 **Six deviations from this document, recorded deliberately:**
@@ -2186,10 +2188,10 @@ and gating in code. The Chrome extension is built (Phase 9).
 2. **Templating went to `{{TOKEN}}` replacement, not Jinja2.** The `template` module renders
    uploaded `.tex` files by substituting `{{FULL_NAME}}`, `{{CONTACT}}` and the rest — see
    `modules/template/service.render`. There is no `jinja2` dependency, and `templates/base_resume.tex`
-   is no longer in the repository (`P16-01`); nothing read it. The six `templates/Template*/` designs use `{{TOKEN}}` and are what the module
+   is no longer in the repository (`P16-01`); nothing read it. `templates/resume.tex` uses `{{TOKEN}}` and is what the module
    expects. Rendered output **is** now compiled by a TeX engine — see `P2-12` and
-   `docs/07-PDF-Setup-macOS.md`. The six designs were imported into the `templates` collection on
-   2026-09-14 via `import_templates.py`, and the Resume screen renders and stores them.
+   `docs/07-PDF-Setup-macOS.md`. `import_templates.py` stores it in the `templates` collection, and the
+   Resume screen renders it (six designs until 2026-12-25).
 3. **Authentication was built**, which PRD §4, SRS §42 and `.claude/rules/server-api.md` all rule out
    on single-user grounds. As of 2026-09-11 the screens are no longer interface-only: accounts are
    stored with argon2 hashes, login and signup both issue a JWT, and every dashboard route redirects

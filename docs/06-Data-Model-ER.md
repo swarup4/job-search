@@ -404,7 +404,7 @@ Every per-account join filters on the caller's `userId`. None of them writes out
 | `job_descriptions` | `(status, capturedAt desc)` · `url` | the parse queue; "stored already?" during discovery |
 | `job_descriptions` | `jd_embedding_index`: Atlas vector search, 1024-d, cosine | created, but nothing queries it yet |
 | `career_sources` | `name` **unique** · `(enabled, platform)` | the discovery run's company list |
-| `templates` | `name` **unique** · `(status, name)` | the template picker |
+| `templates` | `name` **unique** · `(status, name)` | the one live template |
 
 Search filters with case-insensitive regex on `jobs` fields, so there is no text index.
 

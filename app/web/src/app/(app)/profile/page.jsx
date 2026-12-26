@@ -31,11 +31,11 @@ export default async function Page() {
                     </Panel>
 
                     <Panel>
-                        <PanelHeader><PanelTitle>Resume template</PanelTitle></PanelHeader>
+                        <PanelHeader><PanelTitle>Default resume</PanelTitle></PanelHeader>
                         <PanelBody className="flex flex-col gap-3 py-4">
                             <BaseResumeSummary />
                             <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-                                Tailored resumes render this template with the sections above. The section names
+                                Your resume is made from the sections above. The section names
                                 here match its LaTeX commands, so what you see is what can be placed.
                             </p>
                         </PanelBody>

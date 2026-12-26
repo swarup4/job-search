@@ -39,7 +39,13 @@ Trailing text`);
         expect(blocks).toEqual([
             { kind: "name", text: "Test User" },
             { kind: "headerLine", text: "Platform Engineer" },
-            { kind: "headerLine", text: "user@example.com · 555 0100" },
+            {
+                kind: "contact",
+                entries: [
+                    { text: "user@example.com", icon: "faEnvelope" },
+                    { text: "555 0100", icon: "faPhone" },
+                ],
+            },
             { kind: "section", text: "Summary" },
         ]);
     });
@@ -52,7 +58,13 @@ Trailing text`);
         );
         expect(blocks).toEqual([
             { kind: "name", text: "Test User" },
-            { kind: "headerLine", text: "user@example.com · 555 0100" },
+            {
+                kind: "contact",
+                entries: [
+                    { text: "user@example.com", icon: "faEnvelope" },
+                    { text: "555 0100", icon: "faPhone" },
+                ],
+            },
             { kind: "section", text: "Skills" },
         ]);
     });
@@ -89,8 +101,33 @@ Trailing text`);
         expect(blocks).toEqual([
             { kind: "name", text: "Test User" },
             { kind: "headerLine", text: "Platform Engineer" },
-            { kind: "headerLine", text: "user@example.com · Springfield" },
+            {
+                kind: "contact",
+                entries: [
+                    { text: "user@example.com", icon: "faEnvelope" },
+                    { text: "Springfield", icon: "faMapMarker*" },
+                ],
+            },
             { kind: "section", text: "Summary" },
+        ]);
+    });
+
+    it("keeps a section's icon and a contact's link, but only a web or mail address", () => {
+        const blocks = texToResume(
+            doc(String.raw`Test User
+\contactitem{\faGithub}{\href{https://github.com/test\#a}{github.com/test}}
+\contactitem{\faLink}{\href{javascript:alert(1)}{site}}
+\section{\faUser\ Summary}`)
+        );
+        expect(blocks.slice(1)).toEqual([
+            {
+                kind: "contact",
+                entries: [
+                    { text: "github.com/test", icon: "faGithub", href: "https://github.com/test#a" },
+                    { text: "site", icon: "faLink" },
+                ],
+            },
+            { kind: "section", text: "Summary", icon: "faUser" },
         ]);
     });
 
@@ -112,7 +149,8 @@ Trailing text`);
             {
                 kind: "job",
                 title: "Engineer",
-                company: "Example Corp · Springfield",
+                company: "Example Corp",
+                location: "Springfield",
                 dates: "2020 – Present",
                 bullets: ["Built the platform", "Cut costs by 30%"],
                 projects: [{ name: "Search revamp", bullets: ["Shipped faceted search"] }],
@@ -134,6 +172,7 @@ Trailing text`);
                 kind: "job",
                 title: "Lead",
                 company: "Acme Widgets",
+                location: "",
                 dates: "2018 – 2020",
                 bullets: ["Led a team of five", "Migrated to Go"],
                 projects: [],
@@ -186,13 +225,13 @@ Trailing text`);
 {\small\renewcommand{\arraystretch}{1.3}
 \begin{tabularx}{\linewidth}{XX}
 Python, Go & Rust \\
-MongoDB & Redis \\
+R\&D & \\
 \end{tabularx}}`)
         );
         expect(blocks).toEqual([
             { kind: "section", text: "Skills" },
-            { kind: "skill", label: "", value: "Python, Go, Rust" },
-            { kind: "skill", label: "", value: "MongoDB, Redis" },
+            { kind: "skill", cells: ["Python, Go", "Rust"] },
+            { kind: "skill", cells: ["R&D", ""] },
         ]);
     });
 

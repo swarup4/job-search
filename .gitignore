@@ -33,8 +33,7 @@ app/extension/.vitest/
 # one .tex per tailoring run — output, not source
 ai/output/
 
-# Template previews are copied out of templates/Template*/ by import_templates.py
-# and named after the row's id, so they are per-database, not source.
+# Uploaded template previews, named after the row's id, so they are per-database, not source.
 templates/previews/
 
 .DS_Store
@@ -55,4 +54,6 @@ output/
 
 # Your own resume and profile, kept on this machine only
 server/seed_profile.json
+# Anchored: unanchored, it would also ignore every `resume/` folder on macOS.
+/Resume/
 templates/base_resume.tex

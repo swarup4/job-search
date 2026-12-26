@@ -45,7 +45,7 @@ function called from an API endpoint.
 | **Job discovery** | **Workday only.** 41 companies registered (33 enabled), scraped from their public Workday feeds with no LLM. Every other platform is planned — roadmap Phase 12 |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
 | **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
-| **Resume** | **Built.** Six LaTeX templates rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
+| **Resume** | **Built.** One LaTeX template rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
 | **Chrome extension** (`app/extension`) | **Built.** Fills Workday, Greenhouse, Lever and LinkedIn Easy Apply forms, highlights every field it touched, captures any career page into a job. No LLM fallback for unclear fields yet |
 | **Agents, MCP servers, scheduler, Ragas** | **Not started** — roadmap Phases 7, 8 and 10 |
 | **Tests** | 345 in `ai/`, all passing, with the model and the API faked. The `server/` suite needs a local MongoDB |
@@ -235,7 +235,7 @@ Then load the extension: `chrome://extensions` → **Developer mode** → **Load
 ```bash
 cd server
 .venv/bin/python seed_career_sources.py    # the 41 Workday companies
-.venv/bin/python import_templates.py       # the six resume templates
+.venv/bin/python import_templates.py       # the resume template; re-run after editing it
 ```
 
 Open the dashboard, sign up (signup signs you in), and fill in **My Details** — that profile is
@@ -253,7 +253,7 @@ cd server
 ```
 
 A restore replaces each collection in the file and leaves the rest alone. `backup/` is
-git-ignored. Template previews are files, not data: re-run `import_templates.py` to put them back.
+git-ignored.
 
 ---
 
@@ -381,7 +381,7 @@ job-search/
 │   ├── config/             llm (the one LLM client and its roles) · errors · paths · error_log
 │   └── tests/
 │
-├── templates/              six resume designs (Template1…6) with {{TOKEN}} placeholders
+├── templates/              resume.tex, the one resume design, with {{TOKEN}} placeholders
 ├── docs/                   06 data model · 07 PDF setup · 08 career-page registry
 └── 01-PRD … 05-Roadmap     planning documents
 ```

@@ -14,7 +14,7 @@ describe("services public interface", () => {
             "getJob", "getJobDetails", "listCountries", "listTechnologies", "listUnenriched",
             "searchJobs", "updateJob", "getMatch", "recordSelection", "skipSelection", "getBaseResume",
             "getBaseResumePdf", "getResume", "getResumeLayout", "getResumePdf", "saveBaseResume",
-            "getTemplatePreview", "listTemplates", "renderTemplate", "getBoard", "getBoardColumn", "getShortlist",
+            "listTemplates", "renderTemplate", "getBoard", "getBoardColumn", "getShortlist",
             "getSubmittedRecord", "getTracker", "setApplicationStatus", "setShortlisted", "shortlistJob",
             "unshortlistJob", "getIndexStats", "reindexProfile", "addCertification", "addEducation", "addExperience",
             "addSkill", "createProfile",

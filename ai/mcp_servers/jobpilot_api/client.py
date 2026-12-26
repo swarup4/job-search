@@ -322,7 +322,7 @@ async def get_resume(job_id: str) -> dict[str, Any]:
 
 
 async def list_templates() -> list[dict[str, Any]]:
-    """The templates the Resume screen's picker offers. No `.tex` in a listing."""
+    """The live resume templates; the Resume screen uses the first. No `.tex` in a listing."""
     return await _request("GET", "/template", params={"status": "true"})
 
 
