@@ -368,14 +368,23 @@ async def test_the_import_leaves_one_live_template_and_renders(signed_in: AsyncC
     assert await import_templates.store() == 0  # Re-running updates it, never adds a second.
 
     [live] = (await signed_in.get("/template", params={"status": "true"})).json()
-    assert (live["name"], live["style"]["skills"], live["style"]["columns"]) == (
-        "Resume",
-        "grid",
-        4,
-    )
+    assert (live["name"], live["style"]["skills"]) == ("Resume", "rows")
     assert (await signed_in.get(f"/template/getTemplate/{old['id']}")).json()["status"] is False
 
     rendered = (await signed_in.get(f"/template/render/{live['id']}")).json()["tex"]
     assert "\\MakeUppercase{Test User}" in rendered
     # The address in full, shown without its scheme.
     assert "\\href{https://github.com/test}{github.com/test}" in rendered
+
+
+async def test_each_skill_group_is_a_row_with_its_name_and_items(signed_in: AsyncClient) -> None:
+    await with_profile(signed_in)
+    for name, items in (("R&D", ["C#", "Nest.js ", "Go"]), ("Empty", [])):
+        await signed_in.post("/profile/addSkill", json={"name": name, "items": items})
+    await import_templates.store()
+    [live] = (await signed_in.get("/template", params={"status": "true"})).json()
+
+    rendered = (await signed_in.get(f"/template/render/{live['id']}")).json()["tex"]
+
+    assert r"\skillrow{R\&D}{C\#, Nest.js, Go}" in rendered
+    assert r"\skillrow{Empty}" not in rendered

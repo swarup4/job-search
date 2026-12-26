@@ -283,6 +283,27 @@ def test_a_skill_lands_next_to_its_group_in_a_grid_template() -> None:
     assert changes[0]["previous"] == r"AWS, Docker \\"
 
 
+def test_a_skill_joins_its_groups_label_row_and_not_the_summary() -> None:
+    tex = (
+        "Engineer who ships with Redis, daily\n"
+        r"\skillrow{Backend}{Python, Nest.js}" + "\n" + r"\skillrow{Redis}{Redis}"
+    )
+    # My Details can hold a stray space; the resume prints the skill without it.
+    groups = [
+        {"name": "Backend", "items": ["Python", "Nest.js "]},
+        {"name": "Redis", "items": ["Redis"]},
+    ]
+
+    out, _, placed = apply(tex, [skill("Go", "Backend"), skill("Memcached", "Redis")], groups)
+
+    assert out.splitlines() == [
+        "Engineer who ships with Redis, daily",
+        r"\skillrow{Backend}{Python, Nest.js, Go}",
+        r"\skillrow{Redis}{Redis, Memcached}",
+    ]
+    assert placed == ["Go", "Memcached"]
+
+
 def test_a_skill_lands_as_a_pill_in_a_pill_template() -> None:
     tex, _, _ = apply(PILLS_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
 

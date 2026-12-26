@@ -370,6 +370,9 @@ def _add_skill(line: str, anchor: str, addition: str) -> str:
         return line.replace(
             rf"\skilltag{{{anchor}}}", rf"\skilltag{{{anchor}}}\ \skilltag{{{addition}}}", 1
         )
+    if line.startswith(r"\skillrow{"):
+        # At the end, not after `anchor`: the group's name may be the same word.
+        return f"{line.rstrip().removesuffix('}')}, {addition}}}"
     return _entry(anchor).sub(lambda _: f"{anchor}, {addition}", line, count=1)
 
 
@@ -381,9 +384,14 @@ def _entry(item: str) -> re.Pattern[str]:
 
 
 def _skills_line(lines: list[str], items: list[str]) -> int | None:
-    """The group's own row: the first line holding every one of its items as an entry."""
+    """The group's own row: the first line holding every one of its items as an entry.
+    Where the skills are `\\skillrow` lines only those count, because a group of one
+    skill also matches a summary that names it."""
     patterns = [_entry(item) for item in items]
+    has_rows = any(line.startswith(r"\skillrow{") for line in lines)
     for index, line in enumerate(lines):
+        if has_rows and not line.startswith(r"\skillrow{"):
+            continue
         if all(pattern.search(line) for pattern in patterns):
             return index
     return None
@@ -459,7 +467,7 @@ def _role_bullets(role: dict[str, Any]) -> list[str]:
 
 
 def _tex(value: str) -> str:
-    return _SPECIAL_RE.sub(lambda match: _SPECIALS[match.group()], value)
+    return _SPECIAL_RE.sub(lambda match: _SPECIALS[match.group()], value.strip())
 
 
 def _word_list(value: str) -> list[str]:

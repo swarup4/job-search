@@ -963,7 +963,7 @@ $resume-shade: #ebf2fa;
     align-items: center;
     gap: tex(3);
     margin: tex(12) 0 tex(7);
-    padding-bottom: tex(10.5);
+    padding-bottom: tex(6.5);
     border-bottom: tex(0.6) solid $resume-accent;
     color: $resume-accent;
     font-size: tex(10);
@@ -989,6 +989,19 @@ $resume-shade: #ebf2fa;
     > div:nth-child(odd) { background: $resume-shade; }
     // Less on the right than LaTeX's 6pt: the browser's text runs a hair wider.
     span { padding: 0 tex(3) 0 tex(6); }
+  }
+
+  &__skill-rows {
+    display: grid;
+    gap: tex(2);
+    margin: tex(10) 0 tex(14.6);
+    font-size: tex(9);
+    line-height: tex(11);
+
+    > div { display: grid; grid-template-columns: tex(96) minmax(0, 1fr); }
+    dt, dd { padding: tex(2) tex(6); }
+    dt { display: flex; align-items: center; background: $resume-accent; color: #fff; font-weight: 700; }
+    dd { background: $resume-shade; }
   }
 
   &__row { display: flex; align-items: baseline; color: $resume-muted; }

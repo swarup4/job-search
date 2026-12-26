@@ -235,6 +235,22 @@ R\&D & \\
         ]);
     });
 
+    it("reads the skill rows, name and skills", () => {
+        const blocks = texToResume(
+            doc(String.raw`\section{Skills}
+{\small\setlength{\arrayrulewidth}{2pt}\arrayrulecolor{white}%
+\begin{tabularx}{\linewidth}{LR}
+\skillrow{Data \& Messaging}{Redis, C\#}
+\skillrow{AI}{MCP}
+\end{tabularx}}`)
+        );
+        expect(blocks).toEqual([
+            { kind: "section", text: "Skills" },
+            { kind: "skillRow", name: "Data & Messaging", skills: "Redis, C#" },
+            { kind: "skillRow", name: "AI", skills: "MCP" },
+        ]);
+    });
+
     it("renders bullets outside a job as paragraphs", () => {
         expect(
             texToResume(doc(String.raw`\section{Highlights}

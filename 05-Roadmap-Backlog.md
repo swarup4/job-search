@@ -272,6 +272,12 @@ this phase — it is templating, not intelligence.
   The composer, the suggested prompts and Send are disabled behind the usual "not connected"
   footer; wiring it is adding the call, not rebuilding the panel. Needs the `ai` tier (Phase 5)
 
+- ✅ `P2-18` **Blue label bars for the skills section.** Each My details skill group is one row:
+  its name in the blue column, its items in the light one, exactly as stored. In
+  `templates/resume.tex` (`\skillrow`) and in the preview. *Compiled 2026-12-27 under
+  TeX Live 2026 and compared with the preview; that run also found the section headings had never
+  compiled (`\MakeUppercase` was upper-casing the colour name)*
+
 **Verification**
 - ✅ `P2-12` **A rendered `.tex` compiles under a TeX engine.** Verified 2026-09-17 on BasicTeX /
   TeX Live 2026: **all six** templates rendered from a real `getProfile` payload through

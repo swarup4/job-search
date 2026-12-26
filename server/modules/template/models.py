@@ -14,6 +14,7 @@ class ContactStyle(StrEnum):
 class SkillsStyle(StrEnum):
     GRID = "grid"
     PILLS = "pills"
+    ROWS = "rows"
 
 
 class ExperienceStyle(StrEnum):

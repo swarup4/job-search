@@ -139,6 +139,15 @@ def skills_pills(groups: Iterable[SkillRead]) -> str:
     return "\\ ".join(pills)
 
 
+def skills_rows(groups: Iterable[SkillRead]) -> str:
+    """One \\skillrow per group: its name, then its items. An empty group is left out."""
+    return "\n".join(
+        rf"\skillrow{{{tex(group.name)}}}{{{', '.join(tex(item.strip()) for item in group.items)}}}"
+        for group in groups
+        if group.items
+    )
+
+
 def _items(bullets: Iterable[str]) -> str:
     return "\n".join(rf"  \item {tex(bullet)}" for bullet in bullets)
 

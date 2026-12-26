@@ -20,6 +20,7 @@ from modules.template.latex import (
     experience_block,
     skills_grid,
     skills_pills,
+    skills_rows,
 )
 from modules.template.latex import (
     tex as escape,
@@ -110,7 +111,9 @@ def infer_style(source: str) -> TemplateStyle:
     fields: dict[str, object] = {}
 
     grid = _GRID_RE.search(source)
-    if grid:
+    if r"\newcommand{\skillrow}" in source:
+        fields["skills"] = SkillsStyle.ROWS
+    elif grid:
         fields["skills"] = SkillsStyle.GRID
         fields["columns"] = len(re.findall(r"[A-Za-z]", grid.group(1))) or 4
     elif r"\newcommand{\skilltag}" in source:
@@ -228,6 +231,8 @@ async def update_template(template_id: PydanticObjectId, payload: TemplateUpdate
 
 
 def _skills(resume: UserProfile, style: TemplateStyle) -> str:
+    if style.skills is SkillsStyle.ROWS:
+        return skills_rows(resume.skill)
     if style.skills is SkillsStyle.GRID:
         return skills_grid(resume.skill, style.columns)
     return skills_pills(resume.skill)

@@ -148,6 +148,19 @@ function readChunk(chunk, blocks, state) {
         return;
     }
 
+    // The rows share one open brace, so the whole table is a single chunk.
+    if (chunk.includes("\\skillrow{")) {
+        blocks.push(
+            ...every(chunk, "skillrow", 2).map(([name, skills]) => ({
+                kind: "skillRow",
+                name: plain(name),
+                skills: plain(skills),
+            }))
+        );
+        return;
+    }
+
+    // Resumes stored before the skill rows still hold a grid.
     if (chunk.includes("\\begin{tabularx}")) {
         blocks.push(...grid(chunk));
         return;

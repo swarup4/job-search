@@ -1,6 +1,6 @@
 %% ============================================================
 %%  The resume template. The server fills in the double-brace names.
-%%  Design: accent blue, borderless striped skills table, FA5 icons
+%%  Design: accent blue, skills as blue label bars, FA5 icons
 %% ============================================================
 %% !TEX program = pdflatex
 
@@ -31,17 +31,24 @@
 \pagestyle{empty}
 
 \titleformat{\section}
-  {\color{accent}\fontsize{10}{12}\bfseries\MakeUppercase}
-  {}{0em}{}
-  [\vspace{-4pt}\textcolor{accent}{\rule{\linewidth}{0.6pt}}\vspace{2pt}]
+  {\color{accent}\fontsize{10}{12}\bfseries}
+  {}{0em}{\MakeUppercase}
+  [\vspace{-8pt}\textcolor{accent}{\rule{\linewidth}{0.6pt}}\vspace{2pt}]
 \titlespacing{\section}{0pt}{10pt}{2pt}
 
 \setlist[itemize]{leftmargin=14pt, itemsep=0.5pt, parsep=0pt, topsep=0.5pt,
   label=\textcolor{textmain}{\textbullet}}
+%% Never a page break between a job or project heading and its first bullet.
+\makeatletter\@beginparpenalty=10000\makeatother
 
-%% V is a skills cell; S is the first one, whose invisible rule sets the row height.
-\newcolumntype{V}{>{\raggedright\arraybackslash}X}
-\newcolumntype{S}{>{\raggedright\arraybackslash\rule[-10pt]{0pt}{26pt}}X}
+%% One skills row: a white group name on a blue cell, its skills on a light one. White
+%% rules separate the rows.
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\newcolumntype{L}{>{\columncolor{accent}\color{white}\bfseries\raggedright\arraybackslash}m{84pt}}
+\newcolumntype{R}{>{\columncolor{rowshade}\raggedright\arraybackslash}X}
+%% The invisible rules pad a cell above its first line and below its last.
+\newcommand{\skillcell}[1]{\rule{0pt}{10.3pt}#1\rule[-4.7pt]{0pt}{4.7pt}}
+\newcommand{\skillrow}[2]{\skillcell{#1} & \skillcell{#2} \\ \hline}
 
 \newcommand{\jobtitle}[4]{%
   \vspace{1pt}
@@ -51,12 +58,12 @@
   {\color{textmuted}#2}
   \hfill
   {\fontsize{9.5}{11}\color{textmuted}#3\ \textperiodcentered\ #4}
-  \vspace{1pt}
+  \nopagebreak\vspace{1pt}
 }
 \newcommand{\projectlabel}[1]{%
   \vspace{1pt}
   \noindent{\fontsize{9.5}{11}\bfseries\itshape\color{accent}#1}
-  \vspace{1pt}
+  \nopagebreak\vspace{1pt}
 }
 \newcommand{\educrow}[3]{%
   \noindent
@@ -64,10 +71,10 @@
   \hfill
   {\fontsize{9.5}{11}\color{textmuted}#3}\\
   {\fontsize{9.5}{11}\color{textmuted}#2}
-  \vspace{4pt}
+  \vspace{4pt}\par
 }
 \newcommand{\contactitem}[2]{%
-  {\color{accent}#1}\ {\color{textmuted}\fontsize{9}{11}\selectfont #2}%
+  \allowbreak\mbox{{\color{accent}#1}\ {\color{textmuted}\fontsize{9}{11}\selectfont #2}}%
 }
 \newcommand{\certrow}[3]{%
   \noindent
@@ -75,19 +82,22 @@
   {\color{textmuted}\ \ \textbar\ \ }
   {\color{textmuted}#2}
   \hfill
-  {\fontsize{9}{11}\color{textmuted}#3}\\[7pt]
+  {\fontsize{9}{11}\color{textmuted}#3}\par\vspace{7pt}\vspace{-\parskip}
 }
 
 \begin{document}
 
 \begin{center}
   {\fontsize{24}{28}\bfseries\color{accent}\MakeUppercase{{{FULL_NAME}}}}\\[4pt]
-  {\fontsize{11}{13}\color{textmuted} {{HEADLINE}}}\\[6pt]
+  {\fontsize{11}{13}\color{textmuted} {{HEADLINE}}}\par
+  %% Sets the gap above each contact line, so a second line is spaced like the first.
+  \vspace{-\parskip}\setlength{\lineskiplimit}{9pt}\setlength{\lineskip}{9pt}
   {{CONTACT}}
 \end{center}
 
 \vspace{-2pt}
 \textcolor{accent}{\rule{\linewidth}{1pt}}
+\vspace{0pt}
 
 \section{\faUser\ Professional Summary}
 {\fontsize{9}{13}\color{textmain}
@@ -95,10 +105,8 @@
 
 \section{\faCogs\ Technical Skills}
 \vspace{3pt}
-{\small\setlength{\arrayrulewidth}{0pt}%
-\renewcommand{\arraystretch}{1.4}%
-\rowcolors{1}{rowshade}{white}%
-\begin{tabularx}{\linewidth}{SVVV}
+{\small\setlength{\arrayrulewidth}{2pt}\arrayrulecolor{white}%
+\begin{tabularx}{\linewidth}{LR}
 {{SKILLS}}
 \end{tabularx}}
 \vspace{1pt}

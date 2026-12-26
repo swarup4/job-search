@@ -94,14 +94,16 @@ function FitToWidth({ children }) {
     );
 }
 
+const TABLE_ROWS = ["skill", "skillRow", "cert"];
+
 /** Consecutive skill and cert rows render as one table, so group them first. */
 function group(blocks) {
     const out = [];
     for (const block of blocks) {
         const last = out[out.length - 1];
-        if ((block.kind === "skill" || block.kind === "cert") && last?.kind === `${block.kind}s`) {
+        if (TABLE_ROWS.includes(block.kind) && last?.kind === `${block.kind}s`) {
             last.rows.push(block);
-        } else if (block.kind === "skill" || block.kind === "cert") {
+        } else if (TABLE_ROWS.includes(block.kind)) {
             out.push({ kind: `${block.kind}s`, rows: [block] });
         } else {
             out.push(block);
@@ -180,6 +182,18 @@ function Block({ block }) {
                         </div>
                     ))}
                 </div>
+            );
+
+        case "skillRows":
+            return (
+                <dl className="resume-page__skill-rows">
+                    {block.rows.map((row) => (
+                        <div key={row.name}>
+                            <dt>{row.name}</dt>
+                            <dd>{row.skills}</dd>
+                        </div>
+                    ))}
+                </dl>
             );
 
         case "pills":
