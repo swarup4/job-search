@@ -194,7 +194,7 @@ def placement_prompt(labels: list[str], role: dict[str, Any], groups: list[dict[
     """Stable first, changing last: the role and the groups are the same for every job
     until the profile is edited; the keywords are this job's, and come last."""
     listing = "\n".join(f"- {label}" for label in labels)
-    bullets = "\n".join(f"- {bullet}" for bullet in role.get("bullets", []))
+    bullets = "\n".join(f"- {bullet}" for bullet in _role_bullets(role))
     skills = "\n".join(
         f"- {group.get('name', '')}: {', '.join(group.get('items', []))}" for group in groups
     )
@@ -222,7 +222,7 @@ def review(
     """Keep the placements that survive scrutiny; say why the others did not."""
     allowed = {flatten(label): label for label in selected}
     group_names = {flatten(group.get("name", "")) for group in groups}
-    bullets = {flatten(bullet): bullet for bullet in role.get("bullets", [])}
+    bullets = {flatten(bullet): bullet for bullet in _role_bullets(role)}
 
     accepted: list[Placement] = []
     placed: set[str] = set()
@@ -447,6 +447,15 @@ _SPECIALS = {
 }
 _SPECIAL_RE = re.compile("|".join(re.escape(char) for char in _SPECIALS))
 _WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+def _role_bullets(role: dict[str, Any]) -> list[str]:
+    """The role's own bullets, then those under its projects."""
+    projects = role.get("projects", [])
+    return [
+        *role.get("bullets", []),
+        *(bullet for project in projects for bullet in project.get("bullets", [])),
+    ]
 
 
 def _tex(value: str) -> str:

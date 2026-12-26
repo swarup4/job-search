@@ -21,6 +21,7 @@ from agents.tailoring import (
     _selected_labels,
     apply,
     invented_words,
+    placement_prompt,
     review,
 )
 
@@ -182,6 +183,21 @@ def test_a_minimal_rewrite_is_accepted() -> None:
 
     assert [item.keyword for item in accepted] == ["Kubernetes"]
     assert declined == []
+
+
+def test_a_project_bullet_can_be_rewritten_under_the_same_checks() -> None:
+    original = "Built REST APIs for 10 care homes"
+    role = {**ROLE, "bullets": [], "projects": [{"name": "Care", "bullets": [original]}]}
+    assert original in placement_prompt(["Kafka"], role, GROUPS)
+
+    honest = bullet("Kafka", original, "Built REST APIs for 10 care homes with Kafka")
+    accepted, _ = review(plan(honest), ["Kafka"], role, GROUPS)
+    tex, _, placed = apply(f"  \\item {original}", accepted, GROUPS)
+    assert (tex, placed) == (r"  \item Built REST APIs for 10 care homes with Kafka", ["Kafka"])
+
+    invented = bullet("Kafka", original, "Built REST APIs for 50 care homes with Kafka")
+    accepted, declined = review(plan(invented), ["Kafka"], role, GROUPS)
+    assert accepted == [] and declined[0].label == "Kafka"
 
 
 def test_invented_words_allows_the_keyword_and_plain_connectives() -> None:
