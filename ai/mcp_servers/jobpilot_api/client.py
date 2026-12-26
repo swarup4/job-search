@@ -160,13 +160,6 @@ async def description_stored(url: str) -> bool:
     return bool(rows) and rows[0].get("jobId") is not None
 
 
-async def store_description_embedding(description_id: str, vector: list[float]) -> dict[str, Any]:
-    """The JD's vector, embedded here — the server only stores it and indexes it."""
-    return await _request(
-        "PUT", f"/job-description/embedding/{description_id}", json={"embedding": vector}
-    )
-
-
 async def store_brief(description_id: str, brief: dict[str, Any]) -> dict[str, Any]:
     """The posting read into requirements and constraints, stored on its description —
     which every later read of that description then carries as `brief`."""

@@ -12,7 +12,6 @@ export {
     listTechnologies,
     listUnenriched,
     searchJobs,
-    updateJob,
 } from "./job";
 export { getMatch, recordSelection, skipSelection } from "./match";
 export {

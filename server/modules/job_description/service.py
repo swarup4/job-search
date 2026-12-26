@@ -87,15 +87,6 @@ async def link_to_job(description_id: PydanticObjectId, job_id: PydanticObjectId
     return description
 
 
-async def store_embedding(
-    description_id: PydanticObjectId, embedding: list[float]
-) -> JobDescription:
-    description = await get_description(description_id)
-    description.embedding = embedding
-    await description.save()
-    return description
-
-
 async def store_brief(description_id: PydanticObjectId, payload: JobBriefWrite) -> JobDescription:
     """Replaces any earlier brief whole — a brief is one model's reading, not a merge."""
     description = await get_description(description_id)

@@ -286,7 +286,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   <div class="panel">
     <h2>Findings worth a look</h2>
     <p>Turned up while mapping the code, checked on 2 Dec 2026; the rows below that changed were updated on 23 Dec. Fixed items stay listed so the history is visible.</p>
-    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. migrate_per_user_indexes.py drops the old indexes; test_multi_account.py covers it.</td><td><code>match/models.py:105 · resume/models.py:57</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:187-506 · application/service.py:182-684 · match/service.py:131</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:322-356</code></td></tr><tr><td>Fixed</td><td>A test now sends applied without confirmedByUser to prove the 409.</td><td><code>server/tests/test_no_auto_submit.py:21</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:135 · ai/agents/tailoring.py:172</code></td></tr><tr><td>Fixed</td><td>Answers you type in the extension's panel are now saved to the answer bank (POST /application/saveAnswers), and /answers/suggest offers a stored one for a question the word match missed. The unused follow-up fields are gone.</td><td><code>application/service.py:463 · ai/agents/answers.py</code></td></tr><tr><td>Dead code</td><td>job_descriptions.embedding, PUT /job-description/embedding and client.store_description_embedding have no caller since JDs stopped being embedded.</td><td><code>job_description/router.py:57 · jobpilot_api/client.py:163</code></td></tr><tr><td>Token</td><td>Each queued run carries your login token as plain text in the Redis stream, and a finished task’s message is acknowledged but not removed (no maxlen is set). The token stops working after 60 minutes, and Redis is local.</td><td><code>ai/api/*/service.py (process.kiq) · ai/config/broker.py:27</code></td></tr><tr><td>Stale text</td><td>routes/index.js says the docs specify no accounts; CLAUDE.md and .claude/rules still describe Atlas, a Voyage reranker and server queueing the runs.</td><td><code>app/web/src/routes/index.js:14</code></td></tr></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. migrate_per_user_indexes.py drops the old indexes; test_multi_account.py covers it.</td><td><code>match/models.py:105 · resume/models.py:57</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:187-506 · application/service.py:182-684 · match/service.py:131</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:322-356</code></td></tr><tr><td>Fixed</td><td>A test now sends applied without confirmedByUser to prove the 409.</td><td><code>server/tests/test_no_auto_submit.py:21</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:135 · ai/agents/tailoring.py:172</code></td></tr><tr><td>Fixed</td><td>Answers you type in the extension's panel are now saved to the answer bank (POST /application/saveAnswers), and /answers/suggest offers a stored one for a question the word match missed. The unused follow-up fields are gone.</td><td><code>application/service.py:463 · ai/agents/answers.py</code></td></tr><tr><td>Token</td><td>Each queued run carries your login token as plain text in the Redis stream, and a finished task’s message is acknowledged but not removed (no maxlen is set). The token stops working after 60 minutes, and Redis is local.</td><td><code>ai/api/*/service.py (process.kiq) · ai/config/broker.py:27</code></td></tr><tr><td>Stale text</td><td>routes/index.js says the docs specify no accounts; CLAUDE.md and .claude/rules still describe Atlas, a Voyage reranker and server queueing the runs.</td><td><code>app/web/src/routes/index.js:14</code></td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -404,7 +404,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-api"><div class="t">career_source</div><div class="d">Workday tenants to scrape and what the last run found</div><div class="s">career_sources</div></div>
       <div class="fc k-api"><div class="t">match</div><div class="d">writeMatch, the review gate, selection, skill gaps</div><div class="s">matches</div></div>
       <div class="fc k-api"><div class="t">resume</div><div class="d">storeResume gate, base resume, PDF on demand, layout check</div><div class="s">resumes · base_resumes</div></div>
-      <div class="fc k-api"><div class="t">template</div><div class="d">Uploaded LaTeX designs with {{TOKEN}} placeholders and loop blocks</div><div class="s">templates</div></div>
+      <div class="fc k-api"><div class="t">template</div><div class="d">The LaTeX design with {{TOKEN}} placeholders and loop blocks</div><div class="s">templates</div></div>
       <div class="fc k-api"><div class="t">application</div><div class="d">Board, shortlist, fill, status, insights, applicant profile, answer bank</div><div class="s">applications · answer_bank · applicant_profile</div></div>
       <div class="fc k-api"><div class="t">resume_chunk</div><div class="d">Chunks and vectors; pending queue; exact-cosine search-many</div><div class="s">resume_chunks</div></div>
       <div class="fc k-api"><div class="t">skill_inventory</div><div class="d">Stored here, built by the ai tier, keyed by profileHash</div><div class="s">skill_inventories</div></div>
@@ -489,7 +489,7 @@ const FMAP = {
       { title: 'Dashboard · :3000', icon: 'nextjs', kind: 'mob', cards: [
         ['d1', 'Sign in', 'Login · signup · token refresh', '/login · /signup'],
         ['d3', 'Settings', 'Search targets, places by country and city · career sources · API tokens · Run discovery', '/settings'],
-        ['d2', 'My details · Resume', 'Profile sections · pick a template → base resume', '/profile · /resume'],
+        ['d2', 'My details · Resume', 'Profile sections · template → base resume', '/profile · /resume'],
         ['d4', 'Unprocessed · Process jobs · Search', 'Process briefs · filter by tech stack, place and work mode', '/unprocessed · /process · /search'],
         ['d5', 'Pipeline · Job page', 'Analyze · score · board columns', '/ · /jobs/[id]'],
         ['d6', 'Keyword Selection ⚠', 'Starts with nothing ticked; risk flags never selectable', '/jobs/[id]/keywords'],
@@ -581,8 +581,8 @@ const DMAP = {
         ['jobs', 'jobs', 'One posting, shared across accounts', 'dedupHash unique', 'mongodb', 'db'],
         ['job_descriptions', 'job_descriptions', "The posting's page and the brief every step reuses", 'contentHash unique', 'mongodb', 'db'],
         ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday only today', 'mongodb', 'db'],
-        ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', 'previews on disk', 'mongodb', 'db'],
-        ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl · templates/previews', 'not in MongoDB', 'latex', 'svc'],
+        ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', '', 'mongodb', 'db'],
+        ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl', 'not in MongoDB', 'latex', 'svc'],
         ['runs', 'Run state', 'Redis: each run’s fields, results, progress events and heartbeat', 'jobpilot:{kind}:{run id}:* · kept 24 h', 'redis', 'svc'],
       ] },
     ] },
@@ -723,7 +723,7 @@ const APPFLOW = {
     ['ext', 'Chrome extension', 'Manifest V3', 'chrome'],
   ],
   steps: [
-    ['y1', 'you', 1, 'Set up your account', 'My Details: experience, skills · Settings: Search targets, sources · Resume: pick a template', 'API only · once'],
+    ['y1', 'you', 1, 'Set up your account', 'My Details: experience, skills · Settings: Search targets, sources · Resume: create it', 'API only · once'],
     ['x1', 'server', 1, 'Store the profile', 'signup / login → JWT · 5 profile endpoints → reindex · render template · PDF. No model call: chunks are embedded later, at Analyze', 'accounts · profile ×5 · preferences · career_sources · base_resumes · resume_chunks'],
     ['y2', 'you', 2, 'Run discovery', 'Settings: fetch jobs for your targets', 'POST :8001 /runs/discovery/start'],
     ['a1', 'ai', 2, 'Scrape Workday', 'robots.txt · rate limited · keeps Search-target matches · expiry sweep: removed posting → expired', 'sources/ · no model call'],
@@ -916,15 +916,15 @@ const FLOWS = {
       ['g8', 'server', 8, 'search-many', 'exact cosine in Python · userId + same model · limit 1 → best span + cosine', 'POST /resume-chunk/search-many'],
       ['g9', 'ai', 9, 'Near-miss hint', 'cosine ≥ 0.45; never moves it to Present']],
     links: [['g1', 'g2'], ['g2', 'g3'], ['g3', 'g4'], ['g4', 'g5'], ['g5', 'g6'], ['g6', 'g7'], ['g7', 'g8'], ['g8', 'g9']],
-    note: 'There is no search index: any MongoDB works, because the cosine is plain Python over one user’s chunks. Changing VOYAGE_EMBED_MODEL leaves old vectors out of search and re-queues them rather than mixing two models. Job descriptions are not embedded: PUT /job-description/embedding survives but has no caller. agents/cuts embeds tailored bullets the same way, computes the cosine in ai and stores nothing.',
+    note: 'There is no search index: any MongoDB works, because the cosine is plain Python over one user’s chunks. Changing VOYAGE_EMBED_MODEL leaves old vectors out of search and re-queues them rather than mixing two models. Job descriptions are not embedded. agents/cuts embeds tailored bullets the same way, computes the cosine in ai and stores nothing.',
   },
   base: {
     desc: 'How the .tex that every tailoring run edits comes to exist.',
     lanes: [['you', 'Resume screen', 'dashboard', 'nextjs'], ['server', 'server', 'template · resume', 'fastapi'],
       ['disk', 'pdflatex', 'on demand', 'latex'], ['ai', 'ai · tailoring', 'every run', 'python']],
-    steps: [['b1', 'you', 1, 'Upload a template', 'POST /template/upload · multipart tex + optional preview PNG'],
+    steps: [['b1', 'you', 1, 'Edit the template', 'templates/resume.tex · run import_templates.py'],
       ['b2', 'server', 2, 'Validate and store', '{{TOKEN}} and {{#WORK}}…{{/WORK}} loop syntax checked · templates (global)'],
-      ['b3', 'you', 3, 'Pick a template', 'GET /template · preview PNG'],
+      ['b3', 'you', 3, 'Create or regenerate', '/resume', 'GET /template'],
       ['b4', 'server', 4, 'Render', 'profile → loops → tokens · escaped · fails if one is left', 'GET /template/render/{id}'],
       ['b5', 'you', 5, 'Accept', 'PUT /resume/base'],
       ['b6', 'server', 6, 'base_resumes', 'one per user · stored verbatim'],

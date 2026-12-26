@@ -2,8 +2,7 @@
  * A rendered template's `.tex` → the blocks `ResumeDocument` draws.
  *
  * It reads the whole file, not line by line: a template may wrap its skills
- * table and their timeline roles in braces that stay open across several lines, so a
- * line is not a unit here — a brace-balanced chunk is.
+ * table in braces that stay open across several lines, so a line is not a unit here — a brace-balanced chunk is.
  *
  * It understands the commands `modules/template/latex.py` emits and nothing else.
  * Add a builder there and add its command here, or it renders as plain text.
@@ -97,22 +96,6 @@ function readChunk(chunk, blocks, state) {
         return;
     }
 
-    const timeline = args(chunk, "timelinerole", 4);
-    if (timeline) {
-        state.job = {
-            kind: "job",
-            title: plain(timeline[0]),
-            company: plain(timeline[1]),
-            location: "",
-            dates: plain(timeline[2]),
-            bullets: items(timeline[3]),
-            projects: [],
-        };
-        state.project = null;
-        blocks.push(state.job);
-        return;
-    }
-
     const project = args(chunk, "projectlabel", 1);
     if (project && state.job) {
         state.project = { name: plain(project[0]), bullets: [] };
@@ -143,6 +126,7 @@ function readChunk(chunk, blocks, state) {
         return;
     }
 
+    // Resumes stored before the skill rows still hold pills.
     if (chunk.includes("\\skilltag{")) {
         blocks.push({ kind: "pills", items: every(chunk, "skilltag").map(([item]) => plain(item)) });
         return;
@@ -157,12 +141,6 @@ function readChunk(chunk, blocks, state) {
                 skills: plain(skills),
             }))
         );
-        return;
-    }
-
-    // Resumes stored before the skill rows still hold a grid.
-    if (chunk.includes("\\begin{tabularx}")) {
-        blocks.push(...grid(chunk));
         return;
     }
 
@@ -242,19 +220,6 @@ function iconOf(source) {
     return source.match(/\\(fa[A-Z][a-zA-Z]*\*?)/)?.[1];
 }
 
-/** One tabularx row per skill group. Empty cells stay, so the columns still line up. */
-function grid(chunk) {
-    const start = chunk.indexOf("}", chunk.indexOf("\\begin{tabularx}") + 16);
-    const inner = chunk.slice(start + 1, chunk.indexOf("\\end{tabularx}"));
-    // The first {…} after \begin{tabularx}{width} is the column spec, not content.
-    const rows = inner.replace(/^\s*\{[^{}]*\}/, "").split("\\\\");
-
-    return rows
-        .map((row) => row.split(/(?<!\\)&/).map(plain))
-        .filter((cells) => cells.some(Boolean))
-        .map((cells) => ({ kind: "skill", cells }));
-}
-
 function items(source) {
     if (!source.includes("\\item")) return [];
     return source
@@ -276,8 +241,8 @@ function body(source) {
 
 /**
  * Split into brace-balanced chunks, dropping comments. A newline inside an open
- * brace is not a break: `\timelinerole{…}{…}{…}{% \item … }` is one command even
- * though it is written over five lines.
+ * brace is not a break: the skills table is one chunk even though it is written over
+ * several lines.
  */
 function chunks(source) {
     const out = [];

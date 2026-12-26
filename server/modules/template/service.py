@@ -1,15 +1,12 @@
 """Template storage, validation and rendering — and this module's queries.
 
-The `.tex` lives in the row, so uploading is one insert and there is no folder to
-drift out of sync. Only the preview image stays on disk.
+The `.tex` lives in the row; `import_templates.py` stores it there.
 """
 
 import re
 from datetime import UTC, datetime
-from pathlib import Path
 
 from beanie import PydanticObjectId
-from pydantic import ValidationError
 
 from config.errors import Conflict, Invalid, NotFound
 from modules.profile import UserProfile
@@ -18,8 +15,6 @@ from modules.template.latex import (
     contact_block,
     education_block,
     experience_block,
-    skills_grid,
-    skills_pills,
     skills_rows,
 )
 from modules.template.latex import (
@@ -27,14 +22,7 @@ from modules.template.latex import (
 )
 from modules.template.loops import BlockError, has_blocks, render_blocks
 from modules.template.loops import validate as validate_blocks
-from modules.template.models import (
-    ContactStyle,
-    ExperienceStyle,
-    SkillsStyle,
-    Template,
-    TemplateStyle,
-    TemplateUpdate,
-)
+from modules.template.models import Template, TemplateUpdate
 
 SUPPORTED_TOKENS = frozenset(
     {
@@ -48,9 +36,6 @@ SUPPORTED_TOKENS = frozenset(
         "CERTIFICATIONS",
     }
 )
-
-MAX_TEX_BYTES = 1_000_000
-MAX_PREVIEW_BYTES = 5_000_000
 
 # Uppercase-only, so it cannot collide with the LaTeX braces the builders emit.
 _TOKEN_RE = re.compile(r"\{\{[A-Z_]+\}\}")
@@ -66,24 +51,12 @@ class TemplateNotFound(NotFound):
 
 
 class TemplateRejected(Invalid):
-    """The upload is not a template this renderer can fill."""
+    """Not a template this renderer can fill."""
 
 
 class TemplateExists(Conflict):
     def __init__(self, name: str) -> None:
         super().__init__(f"a template named '{name}' already exists")
-
-
-def previews_dir() -> Path:
-    # server/modules/template/service.py -> repo root
-    return Path(__file__).resolve().parents[3] / "templates" / "previews"
-
-
-def name_from_filename(filename: str | None) -> str:
-    """`Ocean_Blue.tex` -> `Ocean Blue`, so an upload need carry nothing but the file."""
-    stem = Path(filename or "").stem
-    pretty = re.sub(r"[_-]+", " ", stem).strip()
-    return pretty or "Untitled template"
 
 
 def tex_filename(name: str) -> str:
@@ -92,54 +65,9 @@ def tex_filename(name: str) -> str:
     return f"{safe}.tex"
 
 
-# `%%!` is a LaTeX comment, so a directive line is inert in the document itself.
-_DIRECTIVE_RE = re.compile(r"^%%!\s*(.+)$", re.MULTILINE)
-_GRID_RE = re.compile(r"\\begin\{tabularx\}\{[^}]*\}\{([^}]+)\}\s*\n\s*\{\{SKILLS\}\}")
-
-
-def infer_style(source: str) -> TemplateStyle:
-    """Read the layout off the template's own LaTeX.
-
-    A template already says how it is built: it defines the commands it uses and
-    wraps its skills block in the environment it wants. Asking the uploader to
-    restate that is asking them to repeat themselves — and to get it wrong.
-
-    `location` is the exception. Whether a role reads "Bengaluru, India" or
-    "Bengaluru" is an editorial choice with no trace in the file, so it defaults
-    and is only settable through a directive.
-    """
-    fields: dict[str, object] = {}
-
-    grid = _GRID_RE.search(source)
-    if r"\newcommand{\skillrow}" in source:
-        fields["skills"] = SkillsStyle.ROWS
-    elif grid:
-        fields["skills"] = SkillsStyle.GRID
-        fields["columns"] = len(re.findall(r"[A-Za-z]", grid.group(1))) or 4
-    elif r"\newcommand{\skilltag}" in source:
-        fields["skills"] = SkillsStyle.PILLS
-
-    if r"\newcommand{\timelinerole}" in source:
-        fields["experience"] = ExperienceStyle.TIMELINEROLE
-    if r"\newcommand{\contactitem}" not in source:
-        fields["contact"] = ContactStyle.PLAIN
-
-    # An explicit directive wins over anything inferred.
-    for line in _DIRECTIVE_RE.findall(source):
-        for pair in line.split():
-            key, _, value = pair.partition("=")
-            if key in TemplateStyle.model_fields and value:
-                fields[key] = value
-
-    try:
-        return TemplateStyle(**fields)
-    except ValidationError as exc:
-        raise TemplateRejected(f"the %%! directive is not valid: {exc.errors()[0]['msg']}") from exc
-
-
 def validate_source(source: str) -> list[str]:
     """A template with neither tokens nor loop blocks renders as a fixed document —
-    almost certainly a finished resume uploaded by mistake rather than a template."""
+    almost certainly a finished resume stored by mistake rather than a template."""
     try:
         validate_blocks(source)
     except BlockError as exc:
@@ -159,42 +87,6 @@ def validate_source(source: str) -> list[str]:
             + ", ".join(sorted(SUPPORTED_TOKENS))
         )
     return found
-
-
-async def create_template(
-    name: str,
-    source: str,
-    preview: bytes | None = None,
-) -> Template:
-    if len(source.encode()) > MAX_TEX_BYTES:
-        raise TemplateRejected(f"the .tex exceeds {MAX_TEX_BYTES} bytes")
-    if preview is not None and len(preview) > MAX_PREVIEW_BYTES:
-        raise TemplateRejected(f"the preview exceeds {MAX_PREVIEW_BYTES} bytes")
-
-    tokens = validate_source(source)
-    style = infer_style(source)
-    if await Template.find_one(Template.name == name) is not None:
-        raise TemplateExists(name)
-
-    # Generated up front so the preview file can be named after the row it belongs to.
-    templateId = PydanticObjectId()
-    previewPath: str | None = None
-    if preview is not None:
-        previews_dir().mkdir(parents=True, exist_ok=True)
-        target = previews_dir() / f"{templateId}.png"
-        target.write_bytes(preview)
-        previewPath = str(target)
-
-    template = Template(
-        id=templateId,
-        name=name,
-        tex=source,
-        style=style,
-        tokens=tokens,
-        previewPath=previewPath,
-    )
-    await template.insert()
-    return template
 
 
 async def get_template(template_id: PydanticObjectId) -> Template:
@@ -230,26 +122,17 @@ async def update_template(template_id: PydanticObjectId, payload: TemplateUpdate
     return template
 
 
-def _skills(resume: UserProfile, style: TemplateStyle) -> str:
-    if style.skills is SkillsStyle.ROWS:
-        return skills_rows(resume.skill)
-    if style.skills is SkillsStyle.GRID:
-        return skills_grid(resume.skill, style.columns)
-    return skills_pills(resume.skill)
-
-
 def render(template: Template, resume: UserProfile) -> str:
-    style = template.style
     personal = resume.profile
     # Loop blocks first: they emit the commands, which the tokens below never touch.
-    source = render_blocks(template.tex, resume, style)
+    source = render_blocks(template.tex, resume)
     blocks = {
         "{{FULL_NAME}}": escape(resume.name),
         "{{HEADLINE}}": escape(personal.headline or ""),
-        "{{CONTACT}}": contact_block(personal, resume.email, style.contact),
+        "{{CONTACT}}": contact_block(personal, resume.email),
         "{{SUMMARY}}": escape(personal.summary or ""),
-        "{{SKILLS}}": _skills(resume, style),
-        "{{EXPERIENCE}}": experience_block(resume.work, style.experience, style.location),
+        "{{SKILLS}}": skills_rows(resume.skill),
+        "{{EXPERIENCE}}": experience_block(resume.work),
         "{{EDUCATION}}": education_block(resume.education),
         "{{CERTIFICATIONS}}": certifications_block(resume.certification),
     }

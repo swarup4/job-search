@@ -221,7 +221,9 @@ this phase — it is templating, not intelligence.
 - ✅ `P2-02` Upload endpoint with token validation, rejecting templates nothing can fill
 - ✅ `P2-03` Style inference from the `.tex` itself (contact, skills, experience, columns)
 - ✅ `P2-04` Render the signed-in user's profile into a template: `GET /template/render/{templateId}`
-- ✅ `P2-05` `template` module: upload, list, read source, update, preview image
+- ✅ `P2-05` `template` module: upload, list, read source, update, preview image. *Upload, preview
+  images and style inference (`P2-01`, `P2-02`, `P2-03`) removed 2026-12-27: there is one template,
+  stored by `import_templates.py`*
 - ⛔ `P2-06` Jinja2 wrapper over `base_resume.tex` (custom `\VAR{}`/`\BLOCK{}`
   delimiters). *Superseded: the `template` module renders `{{TOKEN}}` placeholders out of
   uploaded `.tex` files instead. There is no `jinja2` dependency, `base_resume.tex` carries

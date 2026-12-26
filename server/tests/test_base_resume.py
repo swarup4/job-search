@@ -21,7 +21,7 @@ from modules.resume.compile import TEXBIN
 from tests.test_board import user_id
 from tests.test_multi_account import sign_up
 from tests.test_search import add_job
-from tests.test_template import upload
+from tests.test_template import add_template
 
 HAS_TEX = bool(shutil.which("pdflatex") or shutil.which("pdflatex", path=TEXBIN))
 needs_tex = pytest.mark.skipif(not HAS_TEX, reason="pdflatex is not installed")
@@ -39,7 +39,7 @@ def no_pdflatex(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def save_base(client: AsyncClient, tex: str = DOCUMENT, name: str = "Classic") -> dict:
-    template = await upload(client, name=name)
+    template = await add_template(name)
     response = await client.put("/resume/base", json={"templateId": template["id"], "tex": tex})
     assert response.status_code == 200, response.text
     return response.json()
@@ -98,7 +98,7 @@ async def test_an_unknown_template_is_refused(signed_in: AsyncClient) -> None:
 
 
 async def test_put_base_rejects_a_bad_body(signed_in: AsyncClient) -> None:
-    template = await upload(signed_in)
+    template = await add_template()
 
     for body in (
         {"templateId": template["id"], "tex": ""},

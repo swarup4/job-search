@@ -94,7 +94,7 @@ function FitToWidth({ children }) {
     );
 }
 
-const TABLE_ROWS = ["skill", "skillRow", "cert"];
+const TABLE_ROWS = ["skillRow", "cert"];
 
 /** Consecutive skill and cert rows render as one table, so group them first. */
 function group(blocks) {
@@ -170,19 +170,6 @@ function Block({ block }) {
 
         case "paragraph":
             return <p className="resume-page__paragraph">{block.text}</p>;
-
-        case "skills":
-            return (
-                <div className="resume-page__skills">
-                    {block.rows.map((row, i) => (
-                        <div key={i}>
-                            {row.cells.map((cell, j) => (
-                                <span key={j}>{cell}</span>
-                            ))}
-                        </div>
-                    ))}
-                </div>
-            );
 
         case "skillRows":
             return (

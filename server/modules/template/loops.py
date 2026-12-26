@@ -1,7 +1,6 @@
 """Repeating blocks in a template's own LaTeX.
 
-`{{EXPERIENCE}}` hands the whole section to a Python builder, so a template picks
-between the shapes `latex.py` knows how to emit. A loop block instead lets the `.tex`
+`{{EXPERIENCE}}` hands the whole section to a builder in `latex.py`. A loop block instead lets the `.tex`
 say what one row looks like and have it repeated:
 
     {{#WORK}}
@@ -9,8 +8,7 @@ say what one row looks like and have it repeated:
     {{#.bullets}}  \\item {{.}}
     {{/.bullets}}{{/WORK}}
 
-Both forms work, and a template may mix them — the skills grid is easier as
-`{{SKILLS}}`, whose column chunking has no natural spelling in a loop.
+Both forms work, and a template may mix them.
 
 Every substituted value is escaped on the way in, so a template cannot forget to.
 """
@@ -23,7 +21,6 @@ from typing import Any
 
 from modules.profile import UserProfile
 from modules.template.latex import tex
-from modules.template.models import LocationStyle, TemplateStyle
 
 # `{{#NAME}}` opens a top-level collection, `{{#.field}}` a list on the current item.
 # `{{?...}}` takes the same names and renders its body *once*, and only if the list has
@@ -57,7 +54,7 @@ NESTED: dict[str, frozenset[str]] = {
 
 
 class BlockError(Exception):
-    """The template's loop blocks do not parse. Carries the message the uploader sees."""
+    """The template's loop blocks do not parse. Carries the message the importer shows."""
 
 
 def has_blocks(source: str) -> bool:
@@ -71,13 +68,7 @@ def _dates(start: str | None, end: str | None, current: bool = False) -> str:
     return start or finish or ""
 
 
-def _place(value: str | None, style: LocationStyle) -> str:
-    if not value:
-        return ""
-    return value.split(",")[0].strip() if style is LocationStyle.CITY else value
-
-
-def context_for(resume: UserProfile, style: TemplateStyle) -> dict[str, list[dict[str, Any]]]:
+def context_for(resume: UserProfile) -> dict[str, list[dict[str, Any]]]:
     """The profile as plain values, shaped the way the template names them.
 
     Values stay raw — escaping happens once, where a field is substituted.
@@ -87,7 +78,7 @@ def context_for(resume: UserProfile, style: TemplateStyle) -> dict[str, list[dic
             {
                 ".title": role.title,
                 ".company": role.company,
-                ".location": _place(role.location, style.location),
+                ".location": role.location or "",
                 ".start": role.start,
                 ".end": role.end or "",
                 ".dates": _dates(role.start, role.end, role.current),
@@ -184,8 +175,8 @@ def _sequence(item: Any, name: str) -> Sequence[Any]:
     return found if isinstance(found, list) else []
 
 
-def render_blocks(source: str, resume: UserProfile, style: TemplateStyle) -> str:
-    root = context_for(resume, style)
+def render_blocks(source: str, resume: UserProfile) -> str:
+    root = context_for(resume)
     return expand(source, root, root)
 
 

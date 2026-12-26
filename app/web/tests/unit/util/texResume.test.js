@@ -158,28 +158,6 @@ Trailing text`);
         ]);
     });
 
-    it("reads a \\timelinerole spread over several lines as one role", () => {
-        const blocks = texToResume(
-            doc(String.raw`\section{Experience}
-\timelinerole{Lead}{Acme Widgets}{2018 -- 2020}{%
-  \item Led a team of five
-  \item Migrated to Go
-}`)
-        );
-        expect(blocks).toEqual([
-            { kind: "section", text: "Experience" },
-            {
-                kind: "job",
-                title: "Lead",
-                company: "Acme Widgets",
-                location: "",
-                dates: "2018 – 2020",
-                bullets: ["Led a team of five", "Migrated to Go"],
-                projects: [],
-            },
-        ]);
-    });
-
     it("renders a project label outside any job as plain text", () => {
         expect(texToResume(doc(String.raw`\section{Projects}
 \projectlabel{Orphan}`))).toEqual([
@@ -216,22 +194,6 @@ Trailing text`);
         ).toEqual([
             { kind: "section", text: "Skills" },
             { kind: "pills", items: ["Python", "Go", "C#"] },
-        ]);
-    });
-
-    it("reads a tabularx skills grid one row per group", () => {
-        const blocks = texToResume(
-            doc(String.raw`\section{Skills}
-{\small\renewcommand{\arraystretch}{1.3}
-\begin{tabularx}{\linewidth}{XX}
-Python, Go & Rust \\
-R\&D & \\
-\end{tabularx}}`)
-        );
-        expect(blocks).toEqual([
-            { kind: "section", text: "Skills" },
-            { kind: "skill", cells: ["Python, Go", "Rust"] },
-            { kind: "skill", cells: ["R&D", ""] },
         ]);
     });
 

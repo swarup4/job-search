@@ -149,9 +149,8 @@ Point `PDFLATEX_BIN` at it.
 compiles in 1–3s, so this usually means pdflatex is waiting on input; `-halt-on-error`
 and `-interaction=nonstopmode` are already set to prevent that.
 
-**Shell escape is off.** `-no-shell-escape` is passed explicitly because templates are
-LaTeX uploaded through `/api/template/upload` — without it, an uploaded template is
-uploaded shell. Do not remove it to make some package work.
+**Shell escape is off.** `-no-shell-escape` is passed explicitly because a stored
+template is LaTeX the server runs — without it, that LaTeX could run shell commands. Do not remove it to make some package work.
 
 ## Verified state
 

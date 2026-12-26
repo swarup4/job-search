@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
 
 import pymongo
 from beanie import Document, PydanticObjectId
@@ -161,10 +160,6 @@ class JobDescription(Document):
     jdText: str
     links: list[str] = Field(default_factory=list)
 
-    # Built from `jdText`. Null until the AI tier has
-    # embedded it. Nothing reads it today (docs/12, CE-06).
-    embedding: list[float] | None = None
-
     # Null until a scoring run has read the posting. `jdText` never changes under a
     # given `contentHash`, so a brief stays true for the row it is stored on.
     brief: JobBrief | None = None
@@ -197,7 +192,7 @@ class JobDescription(Document):
 
 
 class JobDescriptionRead(BaseModel):
-    """`jdText`, `links` and `embedding` stay out — a page of
+    """`jdText` and `links` stay out — a page of
     descriptions is a list, not a read. `GET /job-description/{id}` returns the text."""
 
     # A response always carries every field, defaults included.
@@ -215,23 +210,11 @@ class JobDescriptionRead(BaseModel):
 
 
 class JobDescriptionDetail(JobDescriptionRead):
-    """The one response that carries the text, asked for by id. `embedding` is still
-    withheld: it is several kilobytes of floats no caller of this endpoint reads."""
+    """The one response that carries the text, asked for by id."""
 
     jdText: str
     links: list[str] = Field(default_factory=list)
-    # Whether the AI tier has embedded it, so Analyze can skip that step.
-    hasEmbedding: bool = False
     brief: JobBrief | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def _embedded(cls, data: Any) -> Any:
-        if isinstance(data, BaseModel):
-            data = data.model_dump()
-        if isinstance(data, dict):
-            return {**data, "hasEmbedding": data.get("embedding") is not None}
-        return data
 
 
 class JobDescriptionCreated(BaseModel):
@@ -239,10 +222,3 @@ class JobDescriptionCreated(BaseModel):
 
     id: PydanticObjectId
     duplicate: bool
-
-
-class EmbeddingWrite(BaseModel):
-    """What the AI tier posts once it has a vector. Kept apart from the capture body
-    because nothing that captures a page is in a position to embed it."""
-
-    embedding: list[float] = Field(min_length=1)

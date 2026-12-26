@@ -157,7 +157,7 @@ named outside that file and the AI tier's config.
 | Frontend | [Next.js](https://nextjs.org/) App Router (JavaScript), Redux, axios, Formik + Yup |
 | UI | [Tailwind CSS](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/), one SCSS stylesheet |
 | Scraping | `httpx` with a robots.txt-checking fetcher; `markdownify` for JDs |
-| Resume | `{{TOKEN}}` substitution into uploaded `.tex` templates; **pdflatex** for PDF |
+| Resume | `{{TOKEN}}` substitution into the one `.tex` template; **pdflatex** for PDF |
 | Extension | Chrome Manifest V3, TypeScript, esbuild, `turndown` |
 | Queue | [Taskiq](https://taskiq-python.github.io/) over local Redis (`ai/config/broker.py`): the worker for every background run |
 | Planned | LangGraph, MCP servers, Ragas, Langfuse/Phoenix |

@@ -696,51 +696,6 @@
         ]
       }
     },
-    "/api/job-description/embedding/{description_id}": {
-      "put": {
-        "tags": [
-          "job-description"
-        ],
-        "summary": "Store Embedding",
-        "operationId": "store_embedding_api_job_description_embedding__description_id__put",
-        "parameters": [
-          {
-            "name": "description_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmbeddingWrite"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/job-description/storeBrief/{description_id}": {
       "put": {
         "tags": [
@@ -1601,41 +1556,6 @@
         ]
       }
     },
-    "/api/template/preview/{template_id}": {
-      "get": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Template Preview",
-        "operationId": "template_preview_api_template_preview__template_id__get",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ]
-      }
-    },
     "/api/template": {
       "get": {
         "tags": [
@@ -1677,44 +1597,6 @@
             }
           }
         ]
-      }
-    },
-    "/api/template/upload": {
-      "post": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Upload Template",
-        "description": "The layout is read from the .tex itself, so the upload is the file and\nlittle else. A `%%! skills=grid location=city` line in the .tex overrides it.",
-        "operationId": "upload_template_api_template_upload_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_upload_template_api_template_upload_post"
-              }
-            }
-          }
-        }
       }
     },
     "/api/template/getTemplate/{template_id}": {
@@ -4227,46 +4109,6 @@
         "title": "BaseResumeStore",
         "description": "What the Resume screen submits once the user accepts the render."
       },
-      "Body_upload_template_api_template_upload_post": {
-        "properties": {
-          "tex": {
-            "type": "string",
-            "contentMediaType": "application/octet-stream",
-            "title": "Tex",
-            "description": ".tex source carrying {{TOKEN}} placeholders"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 60
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "preview": {
-            "anyOf": [
-              {
-                "type": "string",
-                "contentMediaType": "application/octet-stream"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Preview",
-            "description": "optional PNG"
-          }
-        },
-        "type": "object",
-        "required": [
-          "tex"
-        ],
-        "title": "Body_upload_template_api_template_upload_post"
-      },
       "BriefAuthorization": {
         "properties": {
           "kind": {
@@ -4530,14 +4372,6 @@
         ],
         "title": "ChunkEmbedding"
       },
-      "ContactStyle": {
-        "type": "string",
-        "enum": [
-          "contactitem",
-          "plain"
-        ],
-        "title": "ContactStyle"
-      },
       "Demographics": {
         "properties": {
           "gender": {
@@ -4681,24 +4515,6 @@
         "title": "EmbeddingBatch",
         "description": "Vectors for many chunks at once. The AI tier embeds a profile in a batch or two,\nso storing them one HTTP request at a time would be forty round trips for\nnothing."
       },
-      "EmbeddingWrite": {
-        "properties": {
-          "embedding": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Embedding"
-          }
-        },
-        "type": "object",
-        "required": [
-          "embedding"
-        ],
-        "title": "EmbeddingWrite",
-        "description": "What the AI tier posts once it has a vector. Kept apart from the capture body\nbecause nothing that captures a page is in a position to embed it."
-      },
       "ErrorReport": {
         "properties": {
           "id": {
@@ -4819,14 +4635,6 @@
           "start"
         ],
         "title": "ExperienceFields"
-      },
-      "ExperienceStyle": {
-        "type": "string",
-        "enum": [
-          "jobtitle",
-          "timelinerole"
-        ],
-        "title": "ExperienceStyle"
       },
       "FieldFill": {
         "properties": {
@@ -5586,14 +5394,6 @@
           "value"
         ],
         "title": "Link"
-      },
-      "LocationStyle": {
-        "type": "string",
-        "enum": [
-          "full",
-          "city"
-        ],
-        "title": "LocationStyle"
       },
       "Login": {
         "properties": {
@@ -6454,14 +6254,6 @@
         ],
         "title": "SkillKind"
       },
-      "SkillsStyle": {
-        "type": "string",
-        "enum": [
-          "grid",
-          "pills"
-        ],
-        "title": "SkillsStyle"
-      },
       "StatusTransition": {
         "properties": {
           "status": {
@@ -6560,36 +6352,6 @@
         "title": "StepChange",
         "description": "What the AI tier posts: `running` starts a step, any other state finishes it."
       },
-      "TemplateStyle": {
-        "properties": {
-          "contact": {
-            "$ref": "#/components/schemas/ContactStyle",
-            "default": "contactitem"
-          },
-          "skills": {
-            "$ref": "#/components/schemas/SkillsStyle",
-            "default": "pills"
-          },
-          "experience": {
-            "$ref": "#/components/schemas/ExperienceStyle",
-            "default": "jobtitle"
-          },
-          "location": {
-            "$ref": "#/components/schemas/LocationStyle",
-            "default": "full"
-          },
-          "columns": {
-            "type": "integer",
-            "maximum": 6.0,
-            "minimum": 1.0,
-            "title": "Columns",
-            "default": 4
-          }
-        },
-        "type": "object",
-        "title": "TemplateStyle",
-        "description": "How this design lays out the blocks that differ between templates.\n\nAll of it except `location` is read off the uploaded .tex \u2014 see\n`service.infer_style`. A `%%!` directive line in the .tex overrides any of it."
-      },
       "TemplateUpdate": {
         "properties": {
           "name": {
@@ -6615,16 +6377,6 @@
               }
             ],
             "title": "Status"
-          },
-          "style": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TemplateStyle"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",

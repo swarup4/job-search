@@ -306,7 +306,6 @@ erDiagram
         string   jdText "markdown"
         string   htmlString
         array    links
-        array    embedding "1024 floats; jd_embedding_index"
         object   brief "embedded JobBrief: requirements, seniority, minYears, locationRule, workMode, modelName, briefVersion, builtAt"
         int      markdownLength
         int      textLength
@@ -333,9 +332,7 @@ erDiagram
         ObjectId _id PK
         string   name UK
         string   tex "with {{TOKEN}} placeholders"
-        object   style "embedded TemplateStyle: contact, skills, experience, location, columns"
         array    tokens
-        string   previewPath
         bool     status "active"
         datetime createdAt
         datetime updatedAt
@@ -402,7 +399,6 @@ Every per-account join filters on the caller's `userId`. None of them writes out
 | `job_descriptions` | `contentHash` **unique** | the same page captured twice is stored once |
 | `job_descriptions` | `jobId` **unique**, partial (only where set) | one description per job; unparsed captures have none |
 | `job_descriptions` | `(status, capturedAt desc)` · `url` | the parse queue; "stored already?" during discovery |
-| `job_descriptions` | `jd_embedding_index`: Atlas vector search, 1024-d, cosine | created, but nothing queries it yet |
 | `career_sources` | `name` **unique** · `(enabled, platform)` | the discovery run's company list |
 | `templates` | `name` **unique** · `(status, name)` | the one live template |
 
@@ -458,7 +454,6 @@ API.
 |---|---|---|
 | `matches` | `jobId` is unique on its own, but jobs are shared. A second account scoring the same job gets a duplicate-key error (500). | make the index `(userId, jobId)` unique |
 | `resumes` | `(jobId, version)` is unique without `userId`, so two accounts tailoring one job collide on version 1 | make it `(userId, jobId, version)` unique |
-| `job_descriptions` | every JD is embedded through Voyage and indexed, but nothing queries `jd_embedding_index` | query it, or stop embedding JDs |
 
 ---
 
@@ -470,7 +465,7 @@ API.
 - **No sessions or refresh-token collection.** Access and refresh tokens are stateless HS256 JWTs.
 - **No `settings` collection.** Each account's discovery targets are in `preferences`. Model names
   and scrape limits come from the ai tier's environment, through `GET /api/settings`.
-- **No separate vector store.** Embeddings sit on `resume_chunks` and `job_descriptions`, so a
+- **No separate vector store.** Embeddings sit on `resume_chunks`, so a
   vector hit returns its text with no second lookup.
 - **No stored PDFs.** They are compiled from `.tex` on request.
 - **No error-log collection.** Errors from server, ai and web go to the JSON Lines file

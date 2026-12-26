@@ -121,7 +121,7 @@ async def profile_get() -> dict[str, Any]:
 
 @mcp.tool(annotations=READ_ONLY)
 async def templates_list() -> dict[str, Any]:
-    """The resume templates you can render into: id, name and style of each."""
+    """The resume templates you can render into: id and name of each."""
     templates = await client.list_templates()
     return {"total": len(templates), "items": templates}
 

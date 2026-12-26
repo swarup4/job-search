@@ -974,23 +974,6 @@ $resume-shade: #ebf2fa;
 
   &__paragraph { text-align: justify; }
 
-  &__skills {
-    margin: tex(11.6) 0 tex(14.6);
-    font-size: tex(9);
-    line-height: tex(11);
-
-    > div {
-      display: grid;
-      grid-auto-columns: minmax(0, 1fr);
-      grid-auto-flow: column;
-      min-height: tex(25.7);
-      padding: tex(7.4) 0 tex(2);
-    }
-    > div:nth-child(odd) { background: $resume-shade; }
-    // Less on the right than LaTeX's 6pt: the browser's text runs a hair wider.
-    span { padding: 0 tex(3) 0 tex(6); }
-  }
-
   &__skill-rows {
     display: grid;
     gap: tex(2);

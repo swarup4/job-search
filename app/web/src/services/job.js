@@ -25,11 +25,6 @@ export function getJob(jobId) {
     return orNull(axiosInstance.get(`/job/getJob/${jobId}`));
 }
 
-/** PATCH /api/job/updateJob/{id} — listing details only; where you stand is an application. */
-export function updateJob(jobId, changes) {
-    return axiosInstance.patch(`/job/updateJob/${jobId}`, changes);
-}
-
 /** GET /api/job/countries — `{ country, code, cities }` for every country the server
  * recognises; `cities` are those in the stored jobs first, then known ones. */
 export function listCountries() {

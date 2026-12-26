@@ -12,7 +12,7 @@ from pathlib import Path
 
 from config.database import connect, disconnect
 from modules.template.models import Template
-from modules.template.service import infer_style, validate_source
+from modules.template.service import validate_source
 
 SOURCE = Path(__file__).resolve().parent.parent / "templates" / "resume.tex"
 # Also the download's file name: Resume.tex, Resume.pdf.
@@ -25,7 +25,6 @@ async def store() -> int:
     template = await Template.find_one(Template.name == NAME) or Template(name=NAME, tex=source)
     template.tex = source
     template.tokens = validate_source(source)
-    template.style = infer_style(source)
     template.status = True
     template.updatedAt = datetime.now(UTC)
     await template.save()

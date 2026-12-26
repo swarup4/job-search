@@ -33,9 +33,6 @@ app/extension/.vitest/
 # one .tex per tailoring run — output, not source
 ai/output/
 
-# Uploaded template previews, named after the row's id, so they are per-database, not source.
-templates/previews/
-
 .DS_Store
 .vscode/settings.json
 
