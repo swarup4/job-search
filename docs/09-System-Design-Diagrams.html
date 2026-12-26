@@ -404,7 +404,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-api"><div class="t">career_source</div><div class="d">Workday tenants to scrape and what the last run found</div><div class="s">career_sources</div></div>
       <div class="fc k-api"><div class="t">match</div><div class="d">writeMatch, the review gate, selection, skill gaps</div><div class="s">matches</div></div>
       <div class="fc k-api"><div class="t">resume</div><div class="d">storeResume gate, base resume, PDF on demand, layout check</div><div class="s">resumes · base_resumes</div></div>
-      <div class="fc k-api"><div class="t">template</div><div class="d">The LaTeX design with {{TOKEN}} placeholders and loop blocks</div><div class="s">templates</div></div>
+      <div class="fc k-api"><div class="t">template</div><div class="d">The LaTeX design with {{TOKEN}} placeholders</div><div class="s">templates</div></div>
       <div class="fc k-api"><div class="t">application</div><div class="d">Board, shortlist, fill, status, insights, applicant profile, answer bank</div><div class="s">applications · answer_bank · applicant_profile</div></div>
       <div class="fc k-api"><div class="t">resume_chunk</div><div class="d">Chunks and vectors; pending queue; exact-cosine search-many</div><div class="s">resume_chunks</div></div>
       <div class="fc k-api"><div class="t">skill_inventory</div><div class="d">Stored here, built by the ai tier, keyed by profileHash</div><div class="s">skill_inventories</div></div>
@@ -923,9 +923,9 @@ const FLOWS = {
     lanes: [['you', 'Resume screen', 'dashboard', 'nextjs'], ['server', 'server', 'template · resume', 'fastapi'],
       ['disk', 'pdflatex', 'on demand', 'latex'], ['ai', 'ai · tailoring', 'every run', 'python']],
     steps: [['b1', 'you', 1, 'Edit the template', 'templates/resume.tex · run import_templates.py'],
-      ['b2', 'server', 2, 'Validate and store', '{{TOKEN}} and {{#WORK}}…{{/WORK}} loop syntax checked · templates (global)'],
+      ['b2', 'server', 2, 'Validate and store', '{{TOKEN}} names checked · templates (global)'],
       ['b3', 'you', 3, 'Create or regenerate', '/resume', 'GET /template'],
-      ['b4', 'server', 4, 'Render', 'profile → loops → tokens · escaped · fails if one is left', 'GET /template/render/{id}'],
+      ['b4', 'server', 4, 'Render', 'profile → tokens · escaped · fails if one is left', 'GET /template/render/{id}'],
       ['b5', 'you', 5, 'Accept', 'PUT /resume/base'],
       ['b6', 'server', 6, 'base_resumes', 'one per user · stored verbatim'],
       ['b7', 'disk', 7, 'Preview PDF', '/resume · compiled on request · 503 if pdflatex is missing', 'GET /resume/base/pdf'],
@@ -1415,7 +1415,7 @@ const MODS = [
   ['match', 3, 0, 'green', 'matches · review gate', 'selection · skillGaps'],
   ['resume_chunk', 4, 0, 'purple', 'resume_chunks', 'exact cosine search'],
   ['job', 5, 0, 'green', 'jobs (shared)', 'search · expiry · places'],
-  ['template', 2, 1, 'blue', 'templates (global)', '{{TOKEN}} + loop blocks'],
+  ['template', 2, 1, 'blue', 'templates (global)', '{{TOKEN}} placeholders'],
   ['profile', 3, 1, 'blue', '5 profile collections', 'every edit → re-chunk'],
   ['preference', 4, 1, 'blue', 'preferences', 'targets·gates·eligibility'],
   ['account', 5, 1, 'blue', 'accounts · api_tokens', 'JWT + PAT · CurrentUser'],

@@ -35,27 +35,6 @@ class TemplateRead(BaseModel):
     updatedAt: datetime
 
 
-class TemplateSource(BaseModel):
-    """One template with its raw, unfilled .tex."""
-
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
-
-    id: PydanticObjectId
-    name: str
-    tokens: list[str]
-    status: bool
-    createdAt: datetime
-    updatedAt: datetime
-    tex: str
-
-
-class TemplateUpdate(BaseModel):
-    """Every field optional: a PATCH sends only what changed."""
-
-    name: str | None = Field(default=None, min_length=1, max_length=60)
-    status: bool | None = None
-
-
 class RenderedResume(BaseModel):
     """A template with the profile's data substituted in. `.tex` only, no PDF (FR-4.4)."""
 

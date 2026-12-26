@@ -223,7 +223,7 @@ const C = [
   { id: 'career_sources', grp: 'shared', module: 'career_source', purpose: 'The companies discovery scrapes, and what the last scrape of each found. Jobs carry no id back to it, only source = career_page and the company name.',
     fields: [['_id','ObjectId','PK',''],['name','String','UK','','company'],['careersUrl','String','',''],['platform','String','','','workday (the only adapter today)'],['config','Object','','','tenant, wd, site for Workday'],['enabled','Boolean','',''],['notes','String','',''],['lastRunAt','Date','',''],['lastResult','Object','','','fetched, matched, new, duplicate, failed, blocked, error'], ...STAMPS],
     idx: ['name unique', '{enabled, platform}'] },
-  { id: 'templates', grp: 'shared', module: 'template', purpose: 'LaTeX resume designs with {{TOKEN}} placeholders and loop blocks, stored by import_templates.py.',
+  { id: 'templates', grp: 'shared', module: 'template', purpose: 'LaTeX resume designs with {{TOKEN}} placeholders, stored by import_templates.py.',
     fields: [['_id','ObjectId','PK',''],['name','String','UK',''],['tex','String','','','the unfilled template'],['tokens','Array','','','placeholders it uses'],['status','Boolean','','','active'], ...STAMPS],
     idx: ['name unique', '{status, name}'] },
 ];

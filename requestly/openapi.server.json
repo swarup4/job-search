@@ -1520,42 +1520,6 @@
         ]
       }
     },
-    "/api/template/download/{template_id}": {
-      "get": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Download Template",
-        "description": "The same render as `/render`, handed over as the .tex itself. `/render` returns\nit inside JSON, where every newline is an escape the caller has to undo before\nthe source is usable.",
-        "operationId": "download_template_api_template_download__template_id__get",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ]
-      }
-    },
     "/api/template": {
       "get": {
         "tags": [
@@ -1597,86 +1561,6 @@
             }
           }
         ]
-      }
-    },
-    "/api/template/getTemplate/{template_id}": {
-      "get": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Get Template",
-        "operationId": "get_template_api_template_getTemplate__template_id__get",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ]
-      }
-    },
-    "/api/template/updateTemplate/{template_id}": {
-      "patch": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Update Template",
-        "operationId": "update_template_api_template_updateTemplate__template_id__patch",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TemplateUpdate"
-              }
-            }
-          }
-        }
       }
     },
     "/api/application/applicant": {
@@ -6351,37 +6235,6 @@
         ],
         "title": "StepChange",
         "description": "What the AI tier posts: `running` starts a step, any other state finishes it."
-      },
-      "TemplateUpdate": {
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 60,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "type": "object",
-        "title": "TemplateUpdate",
-        "description": "Every field optional: a PATCH sends only what changed."
       },
       "UsageBatch": {
         "properties": {

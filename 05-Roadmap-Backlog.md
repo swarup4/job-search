@@ -230,11 +230,12 @@ this phase — it is templating, not intelligence.
   no `\VAR{}` or `\BLOCK{}` markers — only comments describing them — and nothing reads it*
 - ✅ `P2-07` Download the generated `.tex`. The Resume screen offers it straight from the render;
   `GET /template/download/{templateId}` serves the same source as a file, so a caller outside the
-  browser does not have to unescape it out of JSON
+  browser does not have to unescape it out of JSON. *That endpoint, `getTemplate`, `updateTemplate`
+  and the loop syntax removed 2026-12-27: nothing called them*
 - ✅ `P2-08` **PDF compilation and download.** `GET /resume/base/pdf` compiles the *stored* `.tex`
   with pdflatex and returns `application/pdf` — stored rather than re-rendered, so the PDF is the
   document on screen. `modules/resume/compile.py` runs it in a temp dir with `-no-shell-escape`
-  (an uploaded template is uploaded LaTeX), `-halt-on-error` and a 30s timeout, surfaces the real
+  (a template is LaTeX the server runs), `-halt-on-error` and a 30s timeout, surfaces the real
   LaTeX error on failure, and answers 503 with an install hint where no TeX engine exists. Setup:
   `docs/07-PDF-Setup-macOS.md`. **This contradicts FR-4.4 and invariant 5, which still say `.tex`
   only — both now need amending**
