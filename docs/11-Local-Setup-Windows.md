@@ -80,12 +80,11 @@ Skip this on a new, empty database.
   on the next scoring run: each chunk records the model that embedded it, and a search only
   uses chunks from its own model. Nothing has to be cleared by hand.
 - **Indexes.** A database created before 2026-11-10 has unique indexes that let only one
-  account score or tailor a given job. Run once, before starting the server on the new code:
+  account score or tailor a given job. Drop them once in `mongosh`, on that database:
 
-  ```bash
-  cd server
-  uv run python migrate_per_user_indexes.py            # dry run
-  uv run python migrate_per_user_indexes.py --apply
+  ```js
+  db.matches.dropIndex("jobId_1")
+  db.resumes.dropIndex("jobId_1_version_-1")
   ```
 
 - **Search indexes.** The two Atlas search indexes are no longer read. They can be left or

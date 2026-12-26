@@ -52,8 +52,7 @@ class TailoredResume(Document):
         name = "resumes"
         indexes = [
             # Versions count per user per job. Without `userId` two accounts tailoring
-            # the same shared posting both tried to store version 1. A database created
-            # before this needs `migrate_per_user_indexes.py`.
+            # the same shared posting both tried to store version 1.
             pymongo.IndexModel(
                 [
                     ("userId", pymongo.ASCENDING),

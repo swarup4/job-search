@@ -202,7 +202,7 @@ the product is keyed by `userId`, so this comes first.
 tester; built in PR #58*
 - ✅ `P1-19` *(was `MA-01`)* `matches` unique per `(userId, jobId)`. It was unique on `jobId`
   alone, while jobs are shared, so a second user's score for the same job was refused.
-  `server/migrate_per_user_indexes.py` fixes an existing database
+  *The old indexes were dropped from the live database 2026-12-27 and the script removed*
 - ✅ `P1-20` *(was `MA-02`)* `resumes` unique per `(userId, jobId, version)`; both users started
   at version 1 and collided
 - 🟡 `P1-21` 🟡 *(was `MA-03`)* Two-account tests: both score and tailor the same job, and neither

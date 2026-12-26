@@ -35,7 +35,7 @@ The right area holds the four shared ones.
 | Amber | `jobId` → `jobs._id` |
 | Purple | `matchId`, `resumeId` and `templateId` |
 | Dashed | `resume_chunks.sourceId`, a soft link to whichever profile row a chunk was cut from |
-| Red | `matches.jobId`, whose index breaks with a second account (see [Known issues](#known-issues)) |
+| Red | `matches.jobId`, one row per account per job |
 
 `answer_bank` has no line to `applications`. The extension matches an answer to a form field by
 question key at fill time, so a foreign key would imply a link the schema does not have.
@@ -66,7 +66,7 @@ erDiagram
     ACCOUNTS ||--o| BASE_RESUMES      : "userId"
 
     JOBS ||--o| JOB_DESCRIPTIONS : "jobId, unique where set"
-    JOBS ||--o| MATCHES          : "jobId, unique alone today (should be per account)"
+    JOBS ||--o| MATCHES          : "jobId, unique per account"
     JOBS ||--o{ RESUMES          : "jobId, versioned"
     JOBS ||--o{ APPLICATIONS     : "jobId, one per account"
 
@@ -218,7 +218,7 @@ erDiagram
     MATCHES {
         ObjectId _id PK
         ObjectId userId FK
-        ObjectId jobId FK "unique alone today"
+        ObjectId jobId FK "unique with userId"
         int      score "0-100"
         array    present "embedded PresentKeyword: label, chunkId"
         array    missing "embedded MissingKeyword: key, label, mentions, evidence, nearMiss"
@@ -389,9 +389,9 @@ Every per-account join filters on the caller's `userId`. None of them writes out
 | `resume_chunks` | `(userId, contentHash)` **unique** | a concurrent re-index cannot double the set |
 | `resume_chunks` | `(userId, ordinal)` · `(userId, embedding)` | profile order; the "not yet embedded" queue |
 | `resume_chunks` | `chunk_embedding_index`: Atlas vector search, 1024-d, cosine, filter `userId` | nearest profile span per missing keyword |
-| `matches` | `jobId` **unique** ⚠ | meant as one per account per job. See [Known issues](#known-issues) |
+| `matches` | `(userId, jobId)` **unique** | one row per account per job |
 | `matches` | `(userId, review.state)` · `(userId, score desc)` | the "⚠ Pending your review" count; score order |
-| `resumes` | `(jobId, version desc)` **unique** ⚠ | per-job `.tex` versioning. See [Known issues](#known-issues) |
+| `resumes` | `(userId, jobId, version desc)` **unique** | per-job `.tex` versioning, per account |
 | `applications` | `(userId, jobId)` **unique** | one row per account per job |
 | `applications` | `(userId, status, stagedAt desc)` · `(userId, followUpDueAt)` | board columns and tracker; follow-up sweep |
 | `jobs` | `dedupHash` **unique** | FR-1.4: the same posting from two boards collapses to one row |
@@ -445,15 +445,6 @@ The two vector indexes are created at startup by `server/config/database.py`, on
 The ai tier writes `jobs`, `job_descriptions`, `matches`, `skill_inventories`,
 `resume_chunks.embedding`, `resumes` and `career_sources.lastResult`, all through the server's REST
 API.
-
----
-
-## Known issues
-
-| Collection | Problem | Fix |
-|---|---|---|
-| `matches` | `jobId` is unique on its own, but jobs are shared. A second account scoring the same job gets a duplicate-key error (500). | make the index `(userId, jobId)` unique |
-| `resumes` | `(jobId, version)` is unique without `userId`, so two accounts tailoring one job collide on version 1 | make it `(userId, jobId, version)` unique |
 
 ---
 

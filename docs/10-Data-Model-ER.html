@@ -484,7 +484,7 @@ an exact cosine in Python over one user's chunks.</pre>
     </table></div>
   </div>
   <div class="panel"><h2>Indexes fixed for a second account</h2>
-    <p>Jobs are shared, so an index on <code>jobId</code> without <code>userId</code> let only one account write a row for a job. Both are now per account; <code>migrate_per_user_indexes.py</code> drops the old indexes on a database created before the fix, and <code>test_multi_account.py</code> covers it. <span class="pill key">Fixed</span></p>
+    <p>Jobs are shared, so an index on <code>jobId</code> without <code>userId</code> let only one account write a row for a job. Both are now per account, and <code>test_multi_account.py</code> covers it. <span class="pill key">Fixed</span></p>
     <div class="tw"><table>
       <tr><th>Collection</th><th>Was</th><th>What happened</th><th>Now</th></tr>
       <tr><td><code>matches</code></td><td><code>jobId</code> unique</td><td>A second account scoring the same job got a duplicate-key error (500)</td><td><code>{userId, jobId}</code> unique</td></tr>
