@@ -125,10 +125,11 @@ export function makeJob(overrides: Partial<JobRead> = {}): JobRead {
     return {
         id: "job-1",
         title: "Platform Engineer",
-        company: { name: "Example Corp", industry: null, site: null },
+        company: "Example Corp",
         location: "Remote",
         workMode: "remote",
         salaryText: null,
+        listingUrl: null,
         status: "new",
         ...overrides,
     };

@@ -126,19 +126,14 @@ export interface ApplicationRead {
     needs_answer: number;
 }
 
-export interface Company {
-    name: string;
-    industry: string | null;
-    site: string | null;
-}
-
 export interface JobRead {
     id: string;
     title: string;
-    company: Company;
+    company: string;
     location: string;
     workMode: string | null;
     salaryText: string | null;
+    listingUrl: string | null;
     status: string;
 }
 

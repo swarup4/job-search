@@ -138,6 +138,17 @@ describe("context", () => {
         expect(context.staged).toHaveLength(1);
     });
 
+    it("matches by the job's listing URL when no apply URL is stored", async () => {
+        fakeChrome().storage.local.data.set("session", { refreshToken: "r", account: makeLogin().account });
+        const listingUrl = "https://examplecorp.wd5.myworkdayjobs.com/careers/job/Remote/Engineer_R123";
+        fakeChrome().tabs.get.mockResolvedValue({ id: 5, url: `${listingUrl}/apply/applyManually` });
+        api.listStaged.mockResolvedValue([makeApplication({ applyUrl: null })]);
+        api.getJob.mockResolvedValue(makeJob({ listingUrl }));
+
+        const context = value<{ application: { id: string } | null }>(await ask({ type: "context", tabId: 5 }));
+        expect(context.application?.id).toBe("app-1");
+    });
+
     it("marks a chrome:// page as not fillable", async () => {
         fakeChrome().tabs.get.mockResolvedValue({ id: 5, url: "chrome://extensions" });
         expect(value<{ fillable: boolean }>(await ask({ type: "context", tabId: 5 })).fillable).toBe(false);
@@ -257,6 +268,29 @@ describe("fillTab", () => {
         framesReply({ 0: { ok: true, value: frame({ filled: [FILLED] }) } });
         await ask({ type: "fillTab", tabId: 3, applicationId: null });
         expect(api.recordFill).not.toHaveBeenCalled();
+    });
+
+    it("sends the tailored resume for a staged application and the base one otherwise", async () => {
+        api.listStaged.mockResolvedValue([makeApplication()]);
+        framesReply({ 0: { ok: true, value: frame() } });
+        await ask({ type: "fillTab", tabId: 3, applicationId: "app-1" });
+        expect(api.getResumePdf).toHaveBeenLastCalledWith("job-1");
+        await ask({ type: "fillTab", tabId: 3, applicationId: null });
+        expect(api.getResumePdf).toHaveBeenLastCalledWith(null);
+    });
+
+    it("attaches nothing, never the base resume, when the tailored one fails", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        api.listStaged.mockResolvedValue([makeApplication()]);
+        api.getResumePdf.mockRejectedValue(new Error("503"));
+        framesReply({ 0: { ok: true, value: frame() } });
+        await ask({ type: "fillTab", tabId: 3, applicationId: "app-1" });
+
+        expect(api.getResumePdf.mock.calls).toEqual([["job-1"]]);
+        const fill = fakeChrome().tabs.sendMessage.mock.calls.find(
+            ([, message]) => (message as { type: string }).type === "fill",
+        );
+        expect(fill?.[1]).toMatchObject({ data: { resume: null, tracked: true } });
     });
 
     it("still fills without a base resume", async () => {

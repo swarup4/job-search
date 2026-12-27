@@ -158,12 +158,18 @@ describe("getResumePdf", () => {
                 headers: { "Content-Disposition": 'attachment; filename="base.pdf"' },
             }),
         );
-        await expect(api.getResumePdf()).resolves.toEqual({ name: "base.pdf", base64: btoa("%PDF-1") });
+        await expect(api.getResumePdf(null)).resolves.toEqual({ name: "base.pdf", base64: btoa("%PDF-1") });
         expect(call(0).headers.get("Authorization")).toBe("Bearer access-1");
     });
 
     it("throws when there is no base resume", async () => {
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
-        await expect(api.getResumePdf()).rejects.toThrow(/No base resume/);
+        await expect(api.getResumePdf(null)).rejects.toThrow(/No base resume/);
+    });
+
+    it("fetches the tailored resume for a job", async () => {
+        fetchMock.mockResolvedValueOnce(new Response("%PDF-1"));
+        await api.getResumePdf("job-1");
+        expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/resume\/pdf\/job-1$/);
     });
 });

@@ -98,6 +98,12 @@ describe("runFill", () => {
         expect(result.pending).toEqual([]);
     });
 
+    it("says it is the tailored resume that is missing on a tracked fill", async () => {
+        html(FORM);
+        const result = await content.runFill(makeFillData({ resume: null, tracked: true }));
+        expect(result.resumeHint).toMatch(/tailored resume/);
+    });
+
     it("leaves the resume to the user when there is no base resume", async () => {
         html(FORM);
         const result = await content.runFill(makeFillData({ resume: null }));
