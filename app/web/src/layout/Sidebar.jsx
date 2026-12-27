@@ -137,7 +137,7 @@ const STEP_KIND = {
     process: { kind: "process", label: "Process jobs", fallbackMs: 90_000 },
     match: { kind: "match", label: "Match & score", fallbackMs: 90_000 },
     tailor: { kind: "tailor", label: "Resume tailor", fallbackMs: 90_000 },
-    interviewPrep: { kind: "interview", label: "Interview prep", fallbackMs: 60_000 },
+    interviewPrep: { kind: "interview", label: "Interview prep", fallbackMs: 180_000 },
 };
 
 /**

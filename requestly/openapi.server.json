@@ -2042,6 +2042,40 @@
             }
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Complete Prep",
+        "description": "You are done with this prep: its questions, answers and stories are deleted.",
+        "operationId": "complete_prep_api_application_prep__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
       }
     },
     "/api/application/insights": {
@@ -2106,6 +2140,98 @@
             }
           }
         ]
+      }
+    },
+    "/api/application/storeFollowUp/{application_id}": {
+      "put": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Store Follow Up",
+        "description": "Written by the AI tier: a drafted follow-up. 409 unless the application was\nsubmitted and is still open.",
+        "operationId": "store_follow_up_api_application_storeFollowUp__application_id__put",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/application/resolveFollowUp/{application_id}": {
+      "post": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Resolve Follow Up",
+        "description": "You sent the draft yourself, or discarded it. Either way the next nudge is set.",
+        "operationId": "resolve_follow_up_api_application_resolveFollowUp__application_id__post",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpResolve"
+              }
+            }
+          }
+        }
       }
     },
     "/api/application/status/{application_id}": {
@@ -4543,15 +4669,72 @@
         "title": "FieldFill",
         "description": "What the extension put in one field. FR-5.4 \u2014 an unmarked fill is a silent edit."
       },
+      "FollowUpResolve": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent"
+        ],
+        "title": "FollowUpResolve",
+        "description": "`sent`: the user sent it themselves. False discards the draft."
+      },
+      "FollowUpWrite": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "default": ""
+          },
+          "modelName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Modelname"
+          },
+          "promptVersion": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Promptversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "body",
+          "modelName",
+          "promptVersion"
+        ],
+        "title": "FollowUpWrite",
+        "description": "A follow-up message drafted by the AI tier, for the user to send themselves."
+      },
       "InterviewPrepWrite": {
         "properties": {
-          "questions": {
+          "questionGroups": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/PrepTopic"
             },
             "type": "array",
-            "maxItems": 8,
-            "title": "Questions"
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Questiongroups"
           },
           "stories": {
             "items": {
@@ -4569,6 +4752,26 @@
             "maxItems": 6,
             "title": "Gaps"
           },
+          "research": {
+            "items": {
+              "$ref": "#/components/schemas/PrepFact"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Research"
+          },
+          "researchNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Researchnote"
+          },
           "modelName": {
             "type": "string",
             "maxLength": 200,
@@ -4583,11 +4786,12 @@
         },
         "type": "object",
         "required": [
+          "questionGroups",
           "modelName",
           "promptVersion"
         ],
         "title": "InterviewPrepWrite",
-        "description": "An interview prep pack, written by the AI tier."
+        "description": "Interview prep from the AI tier, a round at a time. The rounds in `questionGroups` and\nevery other field sent replace what is stored; the rest is kept."
       },
       "JobBriefWrite": {
         "properties": {
@@ -5500,6 +5704,35 @@
         "title": "PreferenceFields",
         "description": "The whole Search targets form. A full replace: an omitted field means cleared."
       },
+      "PrepFact": {
+        "properties": {
+          "fact": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Fact"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact",
+          "source",
+          "url"
+        ],
+        "title": "PrepFact",
+        "description": "One thing about the company, copied verbatim from the page named by the AI tier."
+      },
       "PrepGap": {
         "properties": {
           "requirement": {
@@ -5519,6 +5752,52 @@
           "answer"
         ],
         "title": "PrepGap"
+      },
+      "PrepQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 1500,
+            "title": "Answer",
+            "default": ""
+          },
+          "example": {
+            "type": "string",
+            "maxLength": 700,
+            "title": "Example",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Source",
+            "default": ""
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "PrepQuestion"
       },
       "PrepStory": {
         "properties": {
@@ -5557,6 +5836,42 @@
           "evidence"
         ],
         "title": "PrepStory"
+      },
+      "PrepTopic": {
+        "properties": {
+          "round": {
+            "type": "string",
+            "enum": [
+              "screening",
+              "technical",
+              "design",
+              "behavioural"
+            ],
+            "title": "Round"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Topic"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PrepQuestion"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "round",
+          "topic",
+          "questions"
+        ],
+        "title": "PrepTopic",
+        "description": "What one interview round may ask about one topic: a requirement or a general one."
       },
       "PresentKeyword": {
         "properties": {

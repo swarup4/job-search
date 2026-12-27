@@ -97,9 +97,9 @@ async def test_a_refused_tailor_fails_its_step_with_the_reason(
 async def test_interview_prep_is_recorded(
     monkeypatch: pytest.MonkeyPatch, step_records: StepRecorder
 ) -> None:
-    async def build(job_id: str) -> dict[str, Any]:
-        return {"questions": []}
+    async def build(job_id: str, stage: str) -> dict[str, Any]:
+        return {"questionGroups": []}
 
     monkeypatch.setattr(interview_api.interview, "build_prep", build)
-    await interview_api.build("j1")
+    await interview_api.build("j1", "design")
     assert step_records.states("interviewPrep") == ["running", "done"]

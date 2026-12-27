@@ -58,7 +58,7 @@ RUNS: dict[str, tuple[dict[str, Any] | None, list[str]]] = {
 }
 
 AUTHED_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
-    ("POST", "/api/interview/j1", None),
+    ("POST", "/api/interview/j1?round=technical", None),
     ("POST", "/api/runs/analysis/start", {"jobIds": ["j1"]}),
     ("GET", "/api/runs/analysis/events", None),
     ("POST", "/api/runs/discovery/start", None),
@@ -66,6 +66,8 @@ AUTHED_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/api/runs/enrichment/start", None),
     ("POST", "/api/runs/enrichment/stop", None),
     ("GET", "/api/runs/enrichment/events", None),
+    ("POST", "/api/runs/followup/start", None),
+    ("GET", "/api/runs/followup/events", None),
     ("POST", "/api/runs/scoring/start", None),
     ("GET", "/api/runs/scoring/events", None),
 ]
@@ -619,12 +621,12 @@ async def test_discovery_that_cannot_list_its_sources_maps_the_failure(
 # --- POST /api/interview/{job_id} -----------------------------------------------------
 
 
-def build_with(monkeypatch: pytest.MonkeyPatch, outcome: dict[str, Any] | Exception) -> list[str]:
+def build_with(monkeypatch: pytest.MonkeyPatch, outcome: dict[str, Any] | Exception) -> list[tuple[str, str]]:
     """Replace the agent: answer `outcome`, or raise it when it is an exception."""
-    calls: list[str] = []
+    calls: list[tuple[str, str]] = []
 
-    async def build_prep(job_id: str) -> dict[str, Any]:
-        calls.append(job_id)
+    async def build_prep(job_id: str, stage: str) -> dict[str, Any]:
+        calls.append((job_id, stage))
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
@@ -646,16 +648,20 @@ def usage_recorded(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | Non
 async def test_an_interview_pack_is_built_and_returned(
     api: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    pack = {"jobId": "j1", "questions": ["Why RAG?"], "stories": [], "gaps": []}
+    pack = {"questionGroups": [], "stories": [], "gaps": []}
     calls = build_with(monkeypatch, pack)
     stored = usage_recorded(monkeypatch)
 
-    response = await api.post("/api/interview/j1", headers=AUTH)
+    response = await api.post("/api/interview/j1?round=technical", headers=AUTH)
 
     assert response.status_code == 201
     assert response.json() == pack
-    assert calls == ["j1"]
+    assert calls == [("j1", "technical")]
     assert stored == [("interview", None)]
+
+    for query in ("", "?round=lunch"):
+        assert (await api.post(f"/api/interview/j1{query}", headers=AUTH)).status_code == 422
+    assert len(calls) == 1
 
 
 async def test_an_interview_pack_needs_a_token(
@@ -663,7 +669,7 @@ async def test_an_interview_pack_needs_a_token(
 ) -> None:
     calls = build_with(monkeypatch, {})
 
-    assert (await api.post("/api/interview/j1")).status_code == 401
+    assert (await api.post("/api/interview/j1?round=technical")).status_code == 401
     assert calls == []
 
 
@@ -694,7 +700,7 @@ async def test_an_interview_refusal_maps_to_its_status(
     build_with(monkeypatch, error)
     stored = usage_recorded(monkeypatch)
 
-    response = await api.post("/api/interview/j1", headers=AUTH)
+    response = await api.post("/api/interview/j1?round=technical", headers=AUTH)
 
     assert response.status_code == code
     body = response.json()
@@ -713,7 +719,7 @@ async def test_an_unreachable_model_names_what_failed(
     build_with(monkeypatch, httpx.ConnectError("connection refused"))
     usage_recorded(monkeypatch)
 
-    response = await api.post("/api/interview/j1", headers=AUTH)
+    response = await api.post("/api/interview/j1?round=technical", headers=AUTH)
 
     assert response.json()["detail"].startswith("could not reach the model or the API server")
 
@@ -724,6 +730,6 @@ async def test_the_job_id_in_the_path_reaches_the_agent_unchanged(
     calls = build_with(monkeypatch, {"jobId": "x"})
     usage_recorded(monkeypatch)
 
-    await api.post("/api/interview/6650f0c2a1b2c3d4e5f60718", headers=AUTH)
+    await api.post("/api/interview/6650f0c2a1b2c3d4e5f60718?round=design", headers=AUTH)
 
-    assert calls == ["6650f0c2a1b2c3d4e5f60718"]
+    assert calls == [("6650f0c2a1b2c3d4e5f60718", "design")]

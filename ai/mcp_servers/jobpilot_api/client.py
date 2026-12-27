@@ -122,6 +122,16 @@ async def get_tracker() -> dict[str, Any]:
     return await _request("GET", "/application/tracker")
 
 
+async def get_submitted(application_id: str) -> dict[str, Any]:
+    """The resume and posting as they were when the user confirmed they submitted."""
+    return await _request("GET", f"/application/submitted/{application_id}")
+
+
+async def store_follow_up(application_id: str, draft: dict[str, Any]) -> dict[str, Any]:
+    """A drafted message for the user to send. 409 once the application is closed."""
+    return await _request("PUT", f"/application/storeFollowUp/{application_id}", json=draft)
+
+
 async def get_status() -> dict[str, Any]:
     """Every count the dashboard shows, in one read."""
     return await _request("GET", "/status")

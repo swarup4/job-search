@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "id": 0,
+    "key": "round",
+    "value": "technical",
+    "isEnabled": true
+  }
+]

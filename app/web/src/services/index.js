@@ -29,6 +29,7 @@ export {
     getShortlist,
     getSubmittedRecord,
     getTracker,
+    resolveFollowUp,
     setApplicationStatus,
     setShortlisted,
     shortlistJob,
@@ -53,7 +54,7 @@ export { getTierSettings, listCareerSources, updateCareerSource } from "./discov
 export { getPreferences, savePreferences } from "./preference";
 export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
 export { getInsights, getSkillGaps } from "./insights";
-export { buildInterviewPrep, getInterviewPrep } from "./interview";
+export { buildInterviewPrep, completeInterviewPrep, getInterviewPrep } from "./interview";
 export { followRun, startRun, stopRun } from "./runs";
 export { followActiveSteps, getActiveSteps, getJobSteps } from "./progress";
 export { applyCuts, suggestCuts, tailorResume } from "./tailoring";

@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
     AlertTriangle, ArrowRight, Briefcase, Building2, CalendarClock, Clock, ExternalLink,
-    Hash, Laptop, Loader2, MapPin, Sparkles, Wallet,
+    Hash, Laptop, Loader2, MapPin, MessagesSquare, Sparkles, Wallet,
 } from "lucide-react";
 import { MatchScore } from "@/component/MatchScore";
 import { ExpiredBadge, SetAside } from "@/component/JobStatus";
-import { InterviewPrep, PREP_STAGES } from "@/component/InterviewPrep";
+import { PREP_STAGES } from "@/component/InterviewPrep";
 import { Signal } from "@/component/Signal";
 import { Badge } from "@/component/ui/badge";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
@@ -138,6 +138,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
     const pending = match?.review?.state === "pending";
     // Set aside by a gate before any comparison: no score, no keywords to choose.
     const gated = Boolean(match?.gate);
+    const canPrep = match && !gated && PREP_STAGES.has(job.applicationStatus);
     const host = hostOf(job.listingUrl ?? description?.url);
 
     return (
@@ -191,6 +192,15 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                     ) : (
                         <AnalyzeButton jobId={jobId} analysis={analysis} place={place} />
                     )}
+                    {canPrep ? (
+                        <Link
+                            href={ROUTES.interviewPrep(jobId, from)}
+                            className={buttonVariants({ variant: "outline" })}
+                        >
+                            <MessagesSquare />
+                            Interview prep
+                        </Link>
+                    ) : null}
                     {job.listingUrl ? (
                         <a
                             href={job.listingUrl}
@@ -311,10 +321,6 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             )}
                         </PanelBody>
                     </Panel>
-
-                    {match && !gated && PREP_STAGES.has(job.applicationStatus) ? (
-                        <InterviewPrep jobId={jobId} />
-                    ) : null}
                 </div>
 
                 {/* company rail — adapted from the reference's employer-details page */}
