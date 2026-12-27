@@ -312,7 +312,3 @@ export function closePanel(): void {
     document.getElementById(HOST_ID)?.remove();
     undock();
 }
-
-export function panelIsOpen(): boolean {
-    return document.getElementById(HOST_ID) !== null;
-}

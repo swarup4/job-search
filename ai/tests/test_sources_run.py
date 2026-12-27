@@ -95,9 +95,9 @@ async def test_a_company_that_fails_is_reported_and_not_raised(
 
 
 async def test_a_platform_with_no_adapter_is_reported_as_an_error() -> None:
-    result = await run.run_source({"platform": "greenhouse"}, None, FILTERS)  # type: ignore[arg-type]
+    result = await run.run_source({"platform": "taleo"}, None, FILTERS)  # type: ignore[arg-type]
 
-    assert result["error"] == "KeyError: 'greenhouse'"
+    assert result["error"] == "KeyError: 'taleo'"
     assert result["new"] == 0
 
 

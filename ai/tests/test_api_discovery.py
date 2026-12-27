@@ -330,3 +330,26 @@ async def test_a_limit_below_one_is_refused(api: AsyncClient) -> None:
         "/discovery/start", json={"limit": 0}, headers={"Authorization": "Bearer good"}
     )
     assert response.status_code == 422
+
+
+async def test_an_agent_run_shows_each_search_and_why_it_stopped(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def search_until(goal, sources, targets, on_result, on_search):
+        assert goal == discovery.AGENT_GOAL
+        for titles in (targets.titles, ["Full Stack"]):
+            on_search(discovery.Search(titles=titles, skills=[], reason="r"))
+            on_result("Accenture", {"new": 1})
+        return "Nothing else to try."
+
+    monkeypatch.setattr(discovery.job_search, "search_until", search_until)
+    auth = {"Authorization": "Bearer good"}
+    started = await api.post("/discovery/start", json={"agent": True}, headers=auth)
+    assert started.json()["limit"] == discovery.AGENT_GOAL
+    await finish()
+
+    run = (await discovery.store.current())[0]
+    assert [search.titles for search in run.searches] == [["GenAI Engineer", "LLM"], ["Full Stack"]]
+    assert run.companies == 4 and run.stopReason == "Nothing else to try."
+    events = (await api.get("/discovery/events", headers=auth)).text
+    assert events.count('"search_started"') == 2

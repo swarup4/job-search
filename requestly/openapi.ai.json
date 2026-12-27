@@ -55,7 +55,7 @@
           "discovery"
         ],
         "summary": "Discovery Events",
-        "description": "Your latest run: `run_started` (the run itself), `company_done` as each company\nfinishes, then `run_done`. 204 when you have none.",
+        "description": "Your latest run: `run_started` (the run itself), `company_done` as each company\nfinishes, then `run_done`. An agent run also sends `search_started` per search. 204 when you have none.",
         "operationId": "discovery_events_api_runs_discovery_events_get",
         "parameters": [
           {
@@ -485,6 +485,7 @@
           "interview"
         ],
         "summary": "Build",
+        "description": "One interview round, such as `?round=technical`. Answers with every round built so far.",
         "operationId": "build_api_interview__job_id__post",
         "parameters": [
           {
@@ -494,6 +495,93 @@
             "schema": {
               "type": "string",
               "title": "Job Id"
+            }
+          },
+          {
+            "name": "round",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "screening",
+                "technical",
+                "design",
+                "behavioural"
+              ],
+              "type": "string",
+              "title": "Round"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/followup/start": {
+      "post": {
+        "tags": [
+          "followup"
+        ],
+        "summary": "Start Followup",
+        "description": "Draft follow-ups for your overdue applications. 422 when none is due.",
+        "operationId": "start_followup_api_runs_followup_start_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/followup/events": {
+      "get": {
+        "tags": [
+          "followup"
+        ],
+        "summary": "Followup Events",
+        "description": "Your latest run: `run_started`, `job_done` per application, then `run_done`. 204\nwhen you have none.",
+        "operationId": "followup_events_api_runs_followup_events_get",
+        "parameters": [
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
             }
           },
           {
@@ -693,11 +781,16 @@
               }
             ],
             "title": "Limit"
+          },
+          "agent": {
+            "type": "boolean",
+            "title": "Agent",
+            "default": false
           }
         },
         "type": "object",
         "title": "DiscoveryRequest",
-        "description": "`limit` stops the run once that many new jobs are stored. Omitted, every enabled\ncompany is scraped in full, filtered by your Search targets."
+        "description": "`limit` stops the run once that many new jobs are stored. Omitted, every enabled\ncompany is scraped in full, filtered by your Search targets. `agent` lets the search\nagent try other titles until the limit is met (`AGENT_GOAL` when none is given)."
       },
       "EnrichmentRequest": {
         "properties": {

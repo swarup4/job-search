@@ -24,6 +24,8 @@ from modules.application.models import (
     BoardCard,
     BoardColumn,
     BoardCounts,
+    FollowUpDraft,
+    FollowUpWrite,
     FunnelStep,
     Insights,
     InterviewPrep,
@@ -52,6 +54,10 @@ class ApplicationNotFound(NotFound):
 
 class SubmitNotConfirmed(Conflict):
     """FR-5.3 / NFR-7 — nothing may report itself as submitted on its own."""
+
+
+class NoFollowUp(Conflict):
+    """Nothing to follow up on: never submitted, already closed, or no draft waiting."""
 
 
 class AlreadySubmitted(Conflict):
@@ -336,6 +342,8 @@ async def set_status(
     application.status = payload.status
     application.lastActivityAt = now
     application.lastActivityNote = payload.note
+    # Written for where the application stood before this move.
+    application.followUpDraft = None
     application.history.append(
         StageChange(status=payload.status, at=now, note=payload.note, round=payload.round)
     )
@@ -402,11 +410,46 @@ async def submitted_record(
     )
 
 
+async def store_follow_up(
+    user_id: PydanticObjectId, application_id: PydanticObjectId, payload: FollowUpWrite
+) -> FollowUpDraft:
+    application = await get_application(user_id, application_id)
+    if application.submittedAt is None or application.status in CLOSED:
+        raise NoFollowUp(f"application {application_id} is not open for a follow-up")
+    application.followUpDraft = FollowUpDraft(**payload.model_dump(), draftedAt=datetime.now(UTC))
+    await application.save()
+    return application.followUpDraft
+
+
+async def resolve_follow_up(
+    user_id: PydanticObjectId, application_id: PydanticObjectId, sent: bool, next_days: int = 7
+) -> Application:
+    """The nudge moves on after a discard too, or the next run would draft it again."""
+    application = await get_application(user_id, application_id)
+    if application.followUpDraft is None:
+        raise NoFollowUp(f"application {application_id} has no follow-up draft")
+    now = datetime.now(UTC)
+    application.followUpDraft = None
+    application.followUpDueAt = now + timedelta(days=next_days)
+    if sent:
+        application.lastActivityAt = now
+        application.lastActivityNote = "Follow-up sent"
+    await application.save()
+    return application
+
+
 async def store_prep(
     user_id: PydanticObjectId, job_id: PydanticObjectId, payload: InterviewPrepWrite
 ) -> InterviewPrep:
     application = await _application_for_job(user_id, job_id)
-    application.interviewPrep = InterviewPrep(**payload.model_dump(), builtAt=datetime.now(UTC))
+    sent = payload.model_dump(exclude_unset=True)
+    stored = application.interviewPrep
+    # A pack from before the rounds has none to keep, so it is replaced whole.
+    if stored and stored.questionGroups:
+        rebuilt = {group.round for group in payload.questionGroups}
+        kept = [g.model_dump() for g in stored.questionGroups if g.round not in rebuilt]
+        sent = {**stored.model_dump(), **sent, "questionGroups": [*kept, *sent["questionGroups"]]}
+    application.interviewPrep = InterviewPrep(**{**sent, "builtAt": datetime.now(UTC)})
     await application.save()
     return application.interviewPrep
 
@@ -416,6 +459,16 @@ async def get_prep(user_id: PydanticObjectId, job_id: PydanticObjectId) -> Inter
     if prep is None:
         raise NotFound(f"no interview prep for job {job_id} yet")
     return prep
+
+
+async def complete_prep(user_id: PydanticObjectId, job_id: PydanticObjectId) -> None:
+    """The step goes back to waiting with it, so the job can be prepared for again."""
+    result = await Application.get_pymongo_collection().update_one(
+        {"userId": user_id, "jobId": job_id, "interviewPrep": {"$ne": None}},
+        {"$set": {"interviewPrep": None, "steps.interviewPrep": Step().model_dump()}},
+    )
+    if not result.matched_count:
+        raise NotFound(f"no interview prep for job {job_id} yet")
 
 
 async def change_application_step(
@@ -634,6 +687,7 @@ _STORED = (
     "lastActivityAt",
     "lastActivityNote",
     "followUpDueAt",
+    "followUpDraft",
     "history",
     "submittedResumeVersion",
 )

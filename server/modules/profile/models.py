@@ -245,7 +245,6 @@ class UserProfile(BaseModel):
     name: str
     email: EmailStr
     role: str = ""
-    profilePicture: str | None = None
     profile: ProfileRead | None = None
     work: list[ExperienceRead] = Field(default_factory=list)
     education: list[EducationRead] = Field(default_factory=list)

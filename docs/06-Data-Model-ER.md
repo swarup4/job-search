@@ -1,6 +1,6 @@
 # 06 — Data Model / ER
 
-The Beanie documents behind `server/modules/`: 19 collections in one MongoDB Atlas database,
+The Beanie documents behind `server/modules/`: 21 collections in one MongoDB database,
 `jobpilot`, owned by `server`. The `ai` tier holds no connection string; it reaches every
 collection through the server's REST API with the user's JWT forwarded.
 
@@ -23,19 +23,18 @@ A posting belongs to nobody. What you did about a posting is yours.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="er-diagram-dark.svg">
-  <img alt="JobPilot ER diagram: 19 MongoDB collections. Per-account collections join accounts on userId; matches, resumes, applications and job_descriptions join the shared jobs on jobId." src="er-diagram.svg">
+  <img alt="JobPilot ER diagram: 21 MongoDB collections. Per-account collections join accounts on userId; matches, resumes, applications and job_descriptions join the shared jobs on jobId." src="er-diagram.svg">
 </picture>
 
-The left area holds the 15 per-account collections: `accounts` and the 14 that point at it.
+The left area holds the 17 per-account collections: `accounts` and the 16 that point at it.
 The right area holds the four shared ones.
 
 | Line | Join |
 |---|---|
 | Blue | `userId` → `accounts._id`, drawn as one bus |
 | Amber | `jobId` → `jobs._id` |
-| Purple | `matchId`, `resumeId` and `templateId` |
+| Purple | `matchId`, `resumeId`, `submittedResumeId` and `templateId` |
 | Dashed | `resume_chunks.sourceId`, a soft link to whichever profile row a chunk was cut from |
-| Red | `matches.jobId`, whose index breaks with a second account (see [Known issues](#known-issues)) |
 
 `answer_bank` has no line to `applications`. The extension matches an answer to a form field by
 question key at fill time, so a foreign key would imply a link the schema does not have.
@@ -64,14 +63,17 @@ erDiagram
     ACCOUNTS ||--o{ RESUMES           : "userId"
     ACCOUNTS ||--o{ APPLICATIONS      : "userId"
     ACCOUNTS ||--o| BASE_RESUMES      : "userId"
+    ACCOUNTS ||--o{ API_TOKENS        : "userId"
+    ACCOUNTS ||--o{ LLM_USAGE         : "userId"
 
     JOBS ||--o| JOB_DESCRIPTIONS : "jobId, unique where set"
-    JOBS ||--o| MATCHES          : "jobId, unique alone today (should be per account)"
+    JOBS ||--o{ MATCHES          : "jobId, one per account"
     JOBS ||--o{ RESUMES          : "jobId, versioned"
     JOBS ||--o{ APPLICATIONS     : "jobId, one per account"
 
     MATCHES   ||--o{ RESUMES      : "matchId, the gate that allowed it"
     RESUMES   |o--o| APPLICATIONS : "resumeId, the newest version"
+    RESUMES   |o--o| APPLICATIONS : "submittedResumeId, the version you sent"
     TEMPLATES ||--o{ BASE_RESUMES : "templateId"
 
     PROFILE         |o..o{ RESUME_CHUNKS : "sourceId"
@@ -86,7 +88,6 @@ erDiagram
         string   email UK
         string   passwordHash "argon2"
         string   role
-        string   profilePicture
         bool     active
         datetime createdAt
     }
@@ -99,6 +100,7 @@ erDiagram
         string   location
         string   summary
         array    links "embedded Link: label, value"
+        array    languages "embedded Language"
         datetime createdAt
         datetime updatedAt
     }
@@ -157,6 +159,10 @@ erDiagram
         array    locations
         enum     workMode "on_site | hybrid | remote"
         int      minExperience
+        array    citizenships
+        array    workCountries
+        bool     securityClearance
+        array    dealBreakers
         datetime createdAt
         datetime updatedAt
     }
@@ -195,15 +201,15 @@ erDiagram
     RESUME_CHUNKS {
         ObjectId _id PK
         ObjectId userId FK
-        enum     section "headline | summary | experience | project | skill | education | certification"
+        enum     section "headline | summary | experience | project | skill | education | certification | language"
         string   text "copy of the profile text"
         string   sourceRef
         ObjectId sourceId FK "soft: any profile collection"
         int      ordinal
         string   contentHash "unique with userId"
-        array    embedding "1024 floats; chunk_embedding_index"
+        array    embedding "1024 floats, compared in the server"
         datetime embeddedAt
-        datetime chunkedAt
+        string   embeddingModel
     }
 
     SKILL_INVENTORIES {
@@ -212,19 +218,23 @@ erDiagram
         string   profileHash
         string   modelName
         array    skills "embedded SkillEntry: id, label, aliases, kind, source, evidence"
+        string   candidateBlock
         datetime builtAt
     }
 
     MATCHES {
         ObjectId _id PK
         ObjectId userId FK
-        ObjectId jobId FK "unique alone today"
+        ObjectId jobId FK "unique with userId"
         int      score "0-100"
         array    present "embedded PresentKeyword: label, chunkId"
         array    missing "embedded MissingKeyword: key, label, mentions, evidence, nearMiss"
         array    risks "embedded RiskFlag: key, title, detail; never selectable"
         string   modelName
+        int      promptVersion
+        string   gate
         object   review "embedded KeywordReview: state, selectedKeys, reviewedAt"
+        object   steps "embedded MatchSteps"
         datetime scoredAt
     }
 
@@ -239,8 +249,8 @@ erDiagram
         array    declined
         array    changes "embedded LineChange: lineNo, text, previous"
         int      version "unique with jobId"
+        int      promptVersion
         array    selectedKeys "snapshot of the gate decision"
-        datetime renderedAt
     }
 
     APPLICATIONS {
@@ -251,7 +261,7 @@ erDiagram
         string   texPath "copy of resumes.filePath"
         enum     ats "workday | greenhouse | lever | linkedin_easy_apply | other"
         url      applyUrl
-        enum     status "shortlisted | staged | applied | viewed | interview | offer | rejected | withdrawn"
+        enum     status "shortlisted | staged | applied | viewed | screening | interview | offer | rejected | withdrawn | no_response"
         array    fieldsFilled "embedded FieldFill: selector, label, value, source, highlighted"
         array    screeningAnswers "embedded ScreeningAnswer: question, answer, answeredByUser"
         bool     approvedByUser "set only with confirmedByUser"
@@ -260,7 +270,14 @@ erDiagram
         datetime submittedAt
         datetime lastActivityAt
         string   lastActivityNote
-        datetime followUpDueAt "submittedAt + 5 days"
+        datetime followUpDueAt "submittedAt + 5 days; + 7 once a draft is sent or discarded"
+        object   followUpDraft "embedded FollowUpDraft, null when none waits"
+        array    history "embedded StageChange"
+        ObjectId submittedResumeId FK
+        int      submittedResumeVersion
+        string   submittedPostingText
+        object   interviewPrep "embedded InterviewPrep: questionGroups by round (a published question carries its source and url), stories, gaps, research; null once marked complete"
+        object   steps "embedded ApplicationSteps"
     }
 
     BASE_RESUMES {
@@ -283,15 +300,19 @@ erDiagram
         array    cities
         array    techStack "only technologies the page names"
         bool     processed "default false; set by the first techStack write"
+        object   steps "embedded JobSteps"
         enum     jobType "full_time | contract | part_time | internship"
         enum     workMode "on_site | hybrid | remote"
         string   experienceBand
+        int      experienceMin
+        int      experienceMax
         string   salaryText
         enum     source "linkedin | indeed | naukri | serpapi | career_page"
         url      listingUrl
         datetime postedAt
         datetime deadlineAt
-        int      applicantCount
+        datetime expiredAt
+        datetime checkedAt
         string   dedupHash UK "FR-1.4 content hash"
         datetime discoveredAt
         datetime updatedAt
@@ -304,11 +325,8 @@ erDiagram
         string   pageTitle
         enum     region "main | article | heuristic | body | feed"
         string   jdText "markdown"
-        string   htmlString
         array    links
-        array    embedding "1024 floats; jd_embedding_index"
         object   brief "embedded JobBrief: requirements, seniority, minYears, locationRule, workMode, modelName, briefVersion, builtAt"
-        int      markdownLength
         int      textLength
         string   contentHash UK
         enum     status "raw | parsed | discarded"
@@ -319,12 +337,14 @@ erDiagram
         ObjectId _id PK
         string   name UK
         string   careersUrl
-        enum     platform "workday"
-        object   config "tenant, wd, site"
+        enum     mode "scrape | capture_only"
+        enum     platform "workday | greenhouse | lever | oracle; empty when capture_only"
+        object   config "workday: tenant, wd, site; oracle: host, site; others: board"
         bool     enabled
         string   notes
         datetime lastRunAt
         object   lastResult "embedded RunResult: fetched, matched, new, duplicate, failed, blocked, error"
+        int      failedRuns "bad runs in a row; 0 after a good one"
         datetime createdAt
         datetime updatedAt
     }
@@ -333,12 +353,37 @@ erDiagram
         ObjectId _id PK
         string   name UK
         string   tex "with {{TOKEN}} placeholders"
-        object   style "embedded TemplateStyle: contact, skills, experience, location, columns"
         array    tokens
-        string   previewPath
         bool     status "active"
         datetime createdAt
         datetime updatedAt
+    }
+
+    API_TOKENS {
+        ObjectId _id PK
+        ObjectId userId FK
+        string   name
+        string   tokenHash UK
+        string   scope
+        datetime createdAt
+        datetime lastUsedAt
+        datetime revokedAt
+    }
+
+    LLM_USAGE {
+        ObjectId _id PK
+        ObjectId userId FK
+        string   runKind
+        string   runId
+        string   step
+        string   model
+        int      promptVersion
+        int      attempt
+        int      promptTokens
+        int      cachedTokens
+        int      completionTokens
+        int      elapsedMs
+        datetime at
     }
 ```
 
@@ -351,6 +396,7 @@ erDiagram
 | Collection | Owning module | Scope |
 |---|---|---|
 | `accounts` | `account` | one per person |
+| `api_tokens` | `account` | per account |
 | `profile`, `work_experience`, `education`, `skills`, `certifications` | `profile` | per account |
 | `preferences` | `preference` | per account |
 | `applications`, `answer_bank`, `applicant_profile` | `application` | per account |
@@ -358,6 +404,7 @@ erDiagram
 | `resumes`, `base_resumes` | `resume` | per account |
 | `resume_chunks` | `resume_chunk` | per account |
 | `skill_inventories` | `skill_inventory` | per account |
+| `llm_usage` | `llm_usage` | per account |
 | `jobs` | `job` | shared |
 | `job_descriptions` | `job_description` | shared |
 | `career_sources` | `career_source` | shared |
@@ -386,30 +433,31 @@ Every per-account join filters on the caller's `userId`. None of them writes out
 | Collection | Index | Why |
 |---|---|---|
 | `accounts` | `email` **unique** | sign-in name |
+| `api_tokens` | `tokenHash` **unique** · `userId` | token lookup; an account's token list |
+| `llm_usage` | `(userId, at desc)` · `(userId, runId)` | recent usage totals; one run's usage |
 | `profile`, `preferences`, `applicant_profile`, `skill_inventories`, `base_resumes` | `userId` **unique** | one per account |
 | `work_experience`, `education`, `skills`, `certifications` | `userId` | My details reads them all at once |
 | `answer_bank` | `(userId, key)` **unique** | one answer per question key per account |
 | `resume_chunks` | `(userId, contentHash)` **unique** | a concurrent re-index cannot double the set |
 | `resume_chunks` | `(userId, ordinal)` · `(userId, embedding)` | profile order; the "not yet embedded" queue |
-| `resume_chunks` | `chunk_embedding_index`: Atlas vector search, 1024-d, cosine, filter `userId` | nearest profile span per missing keyword |
-| `matches` | `jobId` **unique** ⚠ | meant as one per account per job. See [Known issues](#known-issues) |
+| `matches` | `(userId, jobId)` **unique** | one row per account per job |
 | `matches` | `(userId, review.state)` · `(userId, score desc)` | the "⚠ Pending your review" count; score order |
-| `resumes` | `(jobId, version desc)` **unique** ⚠ | per-job `.tex` versioning. See [Known issues](#known-issues) |
+| `resumes` | `(userId, jobId, version desc)` **unique** | per-job `.tex` versioning, per account |
 | `applications` | `(userId, jobId)` **unique** | one row per account per job |
 | `applications` | `(userId, status, stagedAt desc)` · `(userId, followUpDueAt)` | board columns and tracker; follow-up sweep |
 | `jobs` | `dedupHash` **unique** | FR-1.4: the same posting from two boards collapses to one row |
 | `jobs` | `discoveredAt desc` | every list is newest first |
+| `jobs` | `steps.process.startedBy` | jobs whose processing an account started |
 | `job_descriptions` | `contentHash` **unique** | the same page captured twice is stored once |
 | `job_descriptions` | `jobId` **unique**, partial (only where set) | one description per job; unparsed captures have none |
 | `job_descriptions` | `(status, capturedAt desc)` · `url` | the parse queue; "stored already?" during discovery |
-| `job_descriptions` | `jd_embedding_index`: Atlas vector search, 1024-d, cosine | created, but nothing queries it yet |
 | `career_sources` | `name` **unique** · `(enabled, platform)` | the discovery run's company list |
-| `templates` | `name` **unique** · `(status, name)` | the template picker |
+| `templates` | `name` **unique** · `(status, name)` | the one live template |
 
 Search filters with case-insensitive regex on `jobs` fields, so there is no text index.
 
-The two vector indexes are created at startup by `server/config/database.py`, only when the URI is
-`mongodb+srv://`. Beanie manages every other index.
+There is no vector search index: `server/modules/resume_chunk` compares embeddings with an exact
+cosine. Beanie manages every index above.
 
 ---
 
@@ -418,8 +466,8 @@ The two vector indexes are created at startup by `server/config/database.py`, on
 | Invariant | How the model enforces it |
 |---|---|
 | **No fabrication** (FR-2.5, NFR-8) | `matches.review` starts `pending`, and a validator rejects a non-empty `selectedKeys` while pending. `POST /match/selection` accepts only keys from `matches.missing`. `store_resume()` refuses to store with 409 unless the state is `selected`, and refuses with 422 any `incorporated` label outside the selection. `resumes.selectedKeys` keeps the snapshot that justifies each line in `changes`. `risks` are never selectable. Each `skill_inventories` entry carries verbatim `evidence` from the profile. |
-| **No auto-submit** (FR-5.3, NFR-7) | `applications.status` reaches `applied` only through a transition carrying `confirmedByUser`; without it the server returns 409. That transition sets `approvedByUser`, `submittedAt` and `followUpDueAt`. No other code path writes `applied`. |
-| **One store** (supersedes the split store) | `server` opens the one connection, in `config/database.py`. `ai` holds no URI, which a guardrail test checks. Vectors sit next to their text on `resume_chunks` and `job_descriptions`; there is no second store to keep in step. |
+| **No auto-submit** (FR-5.3, NFR-7) | `applications.status` reaches `applied` only through a transition carrying `confirmedByUser`; without it the server returns 409. That transition sets `approvedByUser`, `submittedAt` and `followUpDueAt`. No other code path writes `applied`. A `followUpDraft` is only text: nothing in the app can send it. |
+| **One store** (supersedes the split store) | `server` opens the one connection, in `config/database.py`. `ai` holds no URI, which a guardrail test checks. Vectors sit next to their text on `resume_chunks`; there is no second store to keep in step. |
 | **`.tex` as the artifact** (FR-4.4) | `resumes.tex` and `resumes.filePath` are the only stored output. A PDF is compiled on demand by `pdflatex` (`resume/compile.py`) for the download button and never stored. This is a deliberate reversal, recorded in that file. |
 | **Localhost only** (NFR-4) | `server` and `ai` default to `127.0.0.1`. CORS admits the Next dev origin and `chrome-extension://` only. |
 | **Every step pauses** (FR-7.3) | `matches.review.state` is the keyword interrupt in persisted form. `applications.status = staged` is the submit interrupt. Each leaves its waiting state only on a user action. |
@@ -432,10 +480,13 @@ The two vector indexes are created at startup by `server/config/database.py`, on
 | Screen | Reads | Writes |
 |---|---|---|
 | Login / Signup | `accounts` | `accounts` |
+| Unprocessed · Process jobs | `jobs` not yet processed, and the state of each one's `steps.process` | `jobs`, `job_descriptions.brief` (through the ai tier) |
 | Pipeline board | New: `jobs` with no `applications` row of yours. Other columns: your `applications` by `status`, joined with `jobs` and `matches` | — |
 | Search | `jobs`, joined with your `matches` and `applications` | `applications` (shortlist toggle) |
 | Shortlist | your `shortlisted` `applications` → `jobs` + `matches` counts | `applications` |
-| Applications | your `applications` (shortlisted, staged, submitted) + `jobs` | — |
+| Applications | your `applications` (shortlisted, staged, submitted) + `jobs` | `applications.status` and `.history` (outcomes); `.followUpDraft` (through the ai tier) and `.followUpDueAt` once you send or discard the draft |
+| Insights | your `applications` + `jobs`; `matches` for skill gaps | — |
+| Interview prep | `applications.interviewPrep`, `jobs` | `applications.interviewPrep`: one round at a time through the ai tier; deleted on **Mark as complete** |
 | Job details | `jobs` + `job_descriptions` + your `matches` + `applications` | `jobs` (through analysis) |
 | Keyword Selection ⚠ | `matches.present` / `.missing` / `.risks` | `matches.review` |
 | Tailoring preview | your latest `resumes` version; the PDF is compiled from `resumes.tex` | `resumes`, `applications` (staged), via the ai tier |
@@ -447,30 +498,22 @@ The two vector indexes are created at startup by `server/config/database.py`, on
 | Extension: capture | — | `job_descriptions`, then `jobs` through the ai tier |
 
 The ai tier writes `jobs`, `job_descriptions`, `matches`, `skill_inventories`,
-`resume_chunks.embedding`, `resumes` and `career_sources.lastResult`, all through the server's REST
-API.
-
----
-
-## Known issues
-
-| Collection | Problem | Fix |
-|---|---|---|
-| `matches` | `jobId` is unique on its own, but jobs are shared. A second account scoring the same job gets a duplicate-key error (500). | make the index `(userId, jobId)` unique |
-| `resumes` | `(jobId, version)` is unique without `userId`, so two accounts tailoring one job collide on version 1 | make it `(userId, jobId, version)` unique |
-| `job_descriptions` | every JD is embedded through Voyage and indexed, but nothing queries `jd_embedding_index` | query it, or stop embedding JDs |
+`resume_chunks.embedding`, `resumes`, `applications.followUpDraft`, `applications.interviewPrep`,
+`llm_usage` and `career_sources.lastResult`, all through the server's REST API.
 
 ---
 
 ## Deliberate absences
 
-- **No `events` collection.** The timeline lives on `applications` as `shortlistedAt`, `stagedAt`,
-  `submittedAt`, `lastActivityAt` and `lastActivityNote`. A separate audit trail waits for the
-  tracking agent.
+- **No `events` collection.** The timeline lives on `applications`: `history` gets one entry per
+  status change, next to `shortlistedAt`, `stagedAt`, `submittedAt`, `lastActivityAt` and
+  `lastActivityNote`.
+- **No run collection.** A background run lives in Redis and is deleted a minute after it ends. What
+  it produced, and the state of each AI step (`steps`), are saved here.
 - **No sessions or refresh-token collection.** Access and refresh tokens are stateless HS256 JWTs.
 - **No `settings` collection.** Each account's discovery targets are in `preferences`. Model names
   and scrape limits come from the ai tier's environment, through `GET /api/settings`.
-- **No separate vector store.** Embeddings sit on `resume_chunks` and `job_descriptions`, so a
+- **No separate vector store.** Embeddings sit on `resume_chunks`, so a
   vector hit returns its text with no second lookup.
 - **No stored PDFs.** They are compiled from `.tex` on request.
 - **No error-log collection.** Errors from server, ai and web go to the JSON Lines file

@@ -1,10 +1,10 @@
 # 11 — Local setup on Windows
 
 The README and [doc 07](07-PDF-Setup-macOS.md) assume macOS. This is the same setup on Windows
-(roadmap `P13-07`), rewritten on 2026-11-18 for the open-source stack in
-[roadmap Phase 13](../05-Roadmap-Backlog.md#14-phase-13--local-open-source-stack). Commands are for Git Bash or PowerShell.
+(roadmap `P13-07`), updated on 2026-12-27 for Voyage embeddings and the Redis worker. Those two
+steps were written from the code and have not been tried on a Windows machine. Commands are for Git Bash or PowerShell.
 
-Everything runs on this machine. There is no account to create and no key to obtain.
+Everything runs on this machine except embedding, which uses Voyage's hosted API and needs a key.
 
 ## 1. Tools
 
@@ -14,7 +14,9 @@ Everything runs on this machine. There is no account to create and no key to obt
 | [uv](https://docs.astral.sh/uv/) | Python dependencies | already present if `uv --version` answers |
 | Node 18+ | `app/web`, `app/extension` | nodejs.org |
 | MongoDB Community Server | the application database and the server test suite | mongodb.com/try/download/community, default port 27017 |
-| [Ollama](https://ollama.com/download) | the generation model and the embedding model | ollama.com/download |
+| [Ollama](https://ollama.com/download) | the generation model | ollama.com/download |
+| Redis | the queue behind every background run | no official Windows build: run it in WSL2, or `docker run -d -p 127.0.0.1:6379:6379 redis` |
+| [Voyage](https://www.voyageai.com/) API key | embeddings | voyageai.com |
 | MiKTeX or TeX Live | PDF download only | miktex.org, then set `PDFLATEX_BIN` |
 
 Three things that are easy to trip over:
@@ -30,10 +32,10 @@ Three things that are easy to trip over:
 
 ## 2. Models
 
-Two models, both pulled into Ollama:
+One model to pull into Ollama. Embeddings use Voyage's `voyage-4-lite` (1,024 dimensions), so there
+is nothing to download for them:
 
 ```bash
-ollama pull bge-m3          # embeddings, 1,024 dimensions, about 1.2 GB
 ollama pull qwen3.5:9b      # generation: the code default
 ```
 
@@ -45,7 +47,8 @@ must honour a strict JSON schema, and must fit this machine's memory. A small mo
 The code expects a 16,384-token context window. `LLM_NUM_CTX` must equal `num_ctx` in the
 model's Modelfile, because Ollama ignores a per-request size on its OpenAI-compatible API.
 
-Check the embedding model answers, and see where the near-miss threshold sits for it:
+Once `VOYAGE_API_KEY` is set (step 4), check that Voyage answers and see where the near-miss
+threshold sits:
 
 ```bash
 cd ai && uv run python -m rag.embeddings
@@ -67,25 +70,24 @@ Copy each `.env.example` to `.env` (`.env.local` for `app/web`) and set:
 | File | Set |
 |---|---|
 | `server/.env` | `JWT_SECRET` (a random string of at least 32 bytes; the server refuses to start without one), `PDFLATEX_BIN` (full path to `pdflatex.exe`, for PDF download) |
-| `ai/.env` | `LLM_MODEL`, if you chose a model other than the default. Nothing else is required |
+| `ai/.env` | `VOYAGE_API_KEY` (**required** for analysis, scoring, answer suggestions and cuts); `TAVILY_API_KEY` (optional, web search for interview questions); `LLM_MODEL`, if you chose a model other than the default; `REDIS_URL`, if Redis is not on `127.0.0.1:6379` |
 
-`MONGODB_URI` already points at `mongodb://127.0.0.1:27017`, and both model endpoints already
-point at Ollama on this machine.
+`MONGODB_URI` already points at `mongodb://127.0.0.1:27017`, and the generation endpoint
+already points at Ollama on this machine.
 
 ## 5. Coming from the earlier, hosted setup
 
 Skip this on a new, empty database.
 
-- **Vectors.** Chunks embedded by the previous hosted model are embedded again automatically
+- **Vectors.** Chunks embedded by another model are embedded again automatically
   on the next scoring run: each chunk records the model that embedded it, and a search only
   uses chunks from its own model. Nothing has to be cleared by hand.
 - **Indexes.** A database created before 2026-11-10 has unique indexes that let only one
-  account score or tailor a given job. Run once, before starting the server on the new code:
+  account score or tailor a given job. Drop them once in `mongosh`, on that database:
 
-  ```bash
-  cd server
-  uv run python migrate_per_user_indexes.py            # dry run
-  uv run python migrate_per_user_indexes.py --apply
+  ```js
+  db.matches.dropIndex("jobId_1")
+  db.resumes.dropIndex("jobId_1_version_-1")
   ```
 
 - **Search indexes.** The two Atlas search indexes are no longer read. They can be left or
@@ -93,13 +95,17 @@ Skip this on a new, empty database.
 
 ## 6. Run
 
-Start MongoDB and Ollama, then three terminals, API server first:
+Start MongoDB, Redis and Ollama, then four terminals, API server first:
 
 ```bash
 cd server && uv run python main.py          # http://127.0.0.1:8000/docs
 cd ai && uv run python main.py              # http://127.0.0.1:8001/docs
+cd ai && uv run taskiq worker worker:broker --workers 1   # does every background run
 cd app/web && npm run dev                   # http://localhost:3000
 ```
+
+Without the worker, a run fails after 30 seconds with a message saying so. Restart it after
+changing agent code: it does not reload itself.
 
 Extension: `cd app/extension && npm run build`, then load `app/extension/dist` unpacked from
 `chrome://extensions` with Developer mode on.
@@ -113,6 +119,8 @@ Settings → **Models & privacy** shows which models the AI tier is using and ma
 cd ai && uv run pytest            # model and API are faked; no services needed
 cd ai && uv run pytest -m llm     # the live tests: needs the generation model in Ollama
 cd server && uv run pytest        # needs MongoDB on 127.0.0.1:27017
+cd app/web && npm test
+cd app/extension && npm test
 ```
 
 `TEST_MONGODB_URI` points the server suite at a different instance. It creates and drops a

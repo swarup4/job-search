@@ -490,5 +490,273 @@
     },
     "enabled": true,
     "notes": null
+  },
+  {
+    "name": "Zscaler",
+    "careersUrl": "https://job-boards.greenhouse.io/zscaler",
+    "platform": "greenhouse",
+    "config": {
+      "board": "zscaler"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Databricks",
+    "careersUrl": "https://job-boards.greenhouse.io/databricks",
+    "platform": "greenhouse",
+    "config": {
+      "board": "databricks"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "MongoDB",
+    "careersUrl": "https://job-boards.greenhouse.io/mongodb",
+    "platform": "greenhouse",
+    "config": {
+      "board": "mongodb"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "GitLab",
+    "careersUrl": "https://job-boards.greenhouse.io/gitlab",
+    "platform": "greenhouse",
+    "config": {
+      "board": "gitlab"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Rubrik",
+    "careersUrl": "https://job-boards.greenhouse.io/rubrik",
+    "platform": "greenhouse",
+    "config": {
+      "board": "rubrik"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Twilio",
+    "careersUrl": "https://job-boards.greenhouse.io/twilio",
+    "platform": "greenhouse",
+    "config": {
+      "board": "twilio"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Anthropic",
+    "careersUrl": "https://job-boards.greenhouse.io/anthropic",
+    "platform": "greenhouse",
+    "config": {
+      "board": "anthropic"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Okta",
+    "careersUrl": "https://job-boards.greenhouse.io/okta",
+    "platform": "greenhouse",
+    "config": {
+      "board": "okta"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "New Relic",
+    "careersUrl": "https://job-boards.greenhouse.io/newrelic",
+    "platform": "greenhouse",
+    "config": {
+      "board": "newrelic"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Elastic",
+    "careersUrl": "https://job-boards.greenhouse.io/elastic",
+    "platform": "greenhouse",
+    "config": {
+      "board": "elastic"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Datadog",
+    "careersUrl": "https://job-boards.greenhouse.io/datadog",
+    "platform": "greenhouse",
+    "config": {
+      "board": "datadog"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "HubSpot",
+    "careersUrl": "https://job-boards.greenhouse.io/hubspotjobs",
+    "platform": "greenhouse",
+    "config": {
+      "board": "hubspotjobs"
+    },
+    "enabled": false,
+    "notes": "No India postings on 2026-12-27."
+  },
+  {
+    "name": "Coupa",
+    "careersUrl": "https://jobs.lever.co/coupa",
+    "platform": "lever",
+    "config": {
+      "board": "coupa"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Mindtickle",
+    "careersUrl": "https://jobs.lever.co/mindtickle",
+    "platform": "lever",
+    "config": {
+      "board": "mindtickle"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Paytm",
+    "careersUrl": "https://jobs.lever.co/paytm",
+    "platform": "lever",
+    "config": {
+      "board": "paytm"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Hevo Data",
+    "careersUrl": "https://jobs.lever.co/hevodata",
+    "platform": "lever",
+    "config": {
+      "board": "hevodata"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Zeta",
+    "careersUrl": "https://jobs.lever.co/zeta",
+    "platform": "lever",
+    "config": {
+      "board": "zeta"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Meesho",
+    "careersUrl": "https://jobs.lever.co/meesho",
+    "platform": "lever",
+    "config": {
+      "board": "meesho"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "JPMorgan Chase",
+    "careersUrl": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "jpmc.fa.oraclecloud.com",
+      "site": "CX_1001"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "American Express",
+    "careersUrl": "https://egug.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "egug.fa.us2.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "BNY",
+    "careersUrl": "https://eofe.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3001/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "eofe.fa.us2.oraclecloud.com",
+      "site": "CX_3001"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Texas Instruments",
+    "careersUrl": "https://edbz.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "edbz.fa.us2.oraclecloud.com",
+      "site": "CX"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Honeywell",
+    "careersUrl": "https://ibqbjb.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "ibqbjb.fa.ocs.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Dell",
+    "careersUrl": "https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "enterpriseplatform.dell.com",
+      "site": "CX_1001"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Hexaware",
+    "careersUrl": "https://fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Zensar",
+    "careersUrl": "https://fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/requisitions",
+    "platform": "oracle",
+    "config": {
+      "host": "fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true,
+    "notes": null
   }
 ]

@@ -10,15 +10,15 @@ import { Panel, PanelBody } from "@/component/ui/panel";
 import { Button } from "@/component/ui/button";
 import { Field, Input } from "@/component/ui/field";
 import { TokenInput } from "@/component/ui/token-input";
-import { EnrichJobs, EnrichmentProgress, useEnrichment } from "@/component/Enrichment";
+import { EnrichJobs, useEnrichment } from "@/component/Enrichment";
 import { ApiError, listTechnologies, searchJobs, setShortlisted } from "@/services";
 import { useRefreshStatus } from "@/hooks/useStatus";
 import { cn } from "@/util/helper";
 
 const PAGE = 20;
 
-// The lists: every keyword must appear in the description, every technology in the
-// job's stack. The rest are text.
+// The lists: every keyword must appear in the description or the job's stack, every
+// technology in the stack. The rest are text.
 const EMPTY = {
   keywords: [], techStack: [], company: "", location: "", title: "", postedWithin: "", workMode: "",
 };
@@ -291,8 +291,6 @@ function SearchJobs() {
           ) : null}
         </div>
       </Panel>
-
-      <EnrichmentProgress enrichment={enrichment} />
 
       {data.status === "idle" ? (
         <Panel className="mt-6">

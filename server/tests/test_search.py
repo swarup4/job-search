@@ -92,6 +92,36 @@ async def test_a_keyword_is_literal_not_a_pattern(signed_in: AsyncClient) -> Non
     assert await found(signed_in, keywords=["c++"]) == ["C++ Developer"]
 
 
+async def test_a_keyword_matches_whole_words_only(signed_in: AsyncClient) -> None:
+    await add_job(signed_in, "R1", "Java", text="Maintain (Java) services.")
+    await add_job(signed_in, "R2", "JavaScript", text="Build JavaScript apps.")
+    await add_job(signed_in, "R3", "C", text="Embedded C, on microcontrollers.")
+    await add_job(signed_in, "R4", "C++ and C#", text="Modern C++ and C#.")
+
+    assert await found(signed_in, keywords=["java"]) == ["Java"]
+    assert await found(signed_in, keywords=["c"]) == ["C"]
+    assert await found(signed_in, keywords=["c#"]) == ["C++ and C#"]
+
+
+async def test_a_keyword_also_matches_its_plural(signed_in: AsyncClient) -> None:
+    await add_job(signed_in, "R1", "Plural", text="Design REST APIs. A CS degree helps.")
+    await add_job(signed_in, "R2", "Part of a word", text="Rapid FastAPI work.")
+
+    assert await found(signed_in, keywords=["api"]) == ["Plural"]
+    assert await found(signed_in, keywords=["c"]) == []
+
+
+async def test_a_keyword_may_be_in_the_tech_stack_instead(signed_in: AsyncClient) -> None:
+    split = await add_job(signed_in, "R1", "Split", text="Python services on Postgres.")
+    await stack(signed_in, split, "PostgreSQL", "Spring Boot")
+    undescribed = await add_job(signed_in, "R2", "No description")
+    await stack(signed_in, undescribed, "PostgreSQL")
+
+    assert sorted(await found(signed_in, keywords=["postgresql"])) == ["No description", "Split"]
+    assert await found(signed_in, keywords=["python", "postgresql"]) == ["Split"]
+    assert await found(signed_in, keywords=["spring"]) == ["Split"]
+
+
 async def test_surrounding_spaces_are_ignored(signed_in: AsyncClient) -> None:
     await add_job(signed_in, "R1", "LLM Engineer", company="Accenture")
     await add_job(signed_in, "R2", "Data Analyst", company="Capgemini")

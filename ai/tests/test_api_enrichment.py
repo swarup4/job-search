@@ -14,7 +14,7 @@ from httpx import ASGITransport, AsyncClient
 
 from agents import analysis
 from agents.analysis import AnalysisOutcome, StepResult
-from api import deps
+from api import deps, runs
 from api.enrichment import service as enrichment_api
 from api.enrichment.models import EnrichmentRun
 from main import create_app
@@ -421,3 +421,35 @@ async def test_a_task_for_a_replaced_run_does_nothing(api: AsyncClient, fake: Fa
 
     assert fake.unread == []
     assert len((await current()).results) == 1
+
+
+async def test_a_finished_run_leaves_nothing_in_redis(
+    api: AsyncClient, fake: FakeClient, redis: FakeAsyncRedis
+) -> None:
+    await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j1"]})
+    await finish()
+
+    left = [key async for key in redis.scan_iter(match="jobpilot:*")]
+    assert enrichment_api.store.current_key in left
+    for key in left:
+        assert 0 < await redis.ttl(key) <= runs.KEEP_FINISHED_SECONDS, key
+
+
+async def test_a_new_run_is_not_deleted_with_the_last_one(
+    api: AsyncClient, fake: FakeClient, monkeypatch: pytest.MonkeyPatch, redis: FakeAsyncRedis
+) -> None:
+    await api.post("/enrichment/start", headers=AUTH)
+    await finish()
+    release = asyncio.Event()
+
+    async def slow(job_id: str, on_event: Any = None, run_id: str | None = None) -> AnalysisOutcome:
+        await release.wait()
+        return read(job_id)
+
+    monkeypatch.setattr(analysis, "enrich", slow)
+    second = (await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j1"]})).json()
+
+    assert await redis.ttl(enrichment_api.store.current_key) == -1
+    assert await redis.ttl(enrichment_api.store.key(second["id"], "run")) == -1
+    release.set()
+    await finish()

@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import re
 from dataclasses import dataclass
@@ -172,13 +173,22 @@ async def count_jobs(
     return await Job.find(_query(None, exclude, targets)).count()
 
 
+async def count_processed() -> tuple[int, int]:
+    """Live jobs the model has not read, and those it has: the Unprocessed and Process jobs
+    totals. `$ne: True` so a job stored before the field existed counts as not read."""
+    return await asyncio.gather(
+        Job.find({"processed": {"$ne": True}, "expiredAt": None}).count(),
+        Job.find({"processed": True, "expiredAt": None}).count(),
+    )
+
+
 async def get_job_detail(job_id: PydanticObjectId, user_id: PydanticObjectId) -> JobDetailRead:
     """The job, its description, and the caller's own match and shortlist, in one query.
 
     One of three places the job module reads other modules' collections (search and
     `job_steps` are the others), so the details page costs one round trip instead of three. The match and
     the application are filtered on the caller: the posting is shared, those are not.
-    The projection leaves out the embedding (~20 KB of floats). A job with no description still comes back, with `description`
+    A job with no description still comes back, with `description`
     null — "no description" is not "no job"."""
     rows = await Job.aggregate(
         [
@@ -267,20 +277,17 @@ async def update_job(job_id: PydanticObjectId, payload: JobUpdate) -> Job:
 
 async def search_jobs(user_id: PydanticObjectId, filters: JobSearch) -> JobSearchResult:
     """Each filled field adds one Mongo condition. The description text lives in
-    `job_descriptions`, so keywords first ask it which job ids mention every word.
+    `job_descriptions`, so each keyword first asks it which job ids mention the word.
 
     Each job on the page then joins the caller's own match and application, so the
     screen gets the score and the shortlist in the same answer."""
     db = Job.get_pymongo_collection().database
     conditions: list[dict[str, object]] = []
 
-    keywords = [word for word in filters.keywords if word]
-    if keywords:
-        # "Python" and "MongoDB": a description must mention both.
-        described = await db.job_descriptions.distinct(
-            "jobId", {"$and": [{"jdText": like(word)} for word in keywords]}
-        )
-        conditions.append({"_id": {"$in": described}})
+    # One condition per keyword: "Python" may be in the description and "MongoDB" in the stack.
+    for word in (word for word in filters.keywords if word):
+        described = await db.job_descriptions.distinct("jobId", {"jdText": whole_word(word)})
+        conditions.append({"$or": [{"_id": {"$in": described}}, {"techStack": whole_word(word)}]})
     for tech in (tech for tech in filters.techStack if tech):
         conditions.append({"techStack": {"$regex": f"^{re.escape(tech)}$", "$options": "i"}})
     if filters.workMode:
@@ -418,6 +425,14 @@ def like(text: str) -> dict[str, str]:
     """A case-insensitive SQL-style LIKE '%text%'. `re.escape` keeps "C++" a literal
     rather than a broken pattern Mongo would refuse."""
     return {"$regex": re.escape(text), "$options": "i"}
+
+
+def whole_word(text: str) -> dict[str, str]:
+    """Like `like`, but "Java" does not match "JavaScript", nor "C" match "C++" or "C#".
+    Not `\\b`, which never matches after the "+" of "C++". "API" also matches "APIs", but
+    one letter takes no plural, or "C" would match "CS"."""
+    plural = "s?" if len(text) > 1 else ""
+    return {"$regex": rf"(?<!\w){re.escape(text)}{plural}(?!\w|\+\+|#)", "$options": "i"}
 
 
 async def locations() -> list[str]:

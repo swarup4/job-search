@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-    countUnenriched,
     getJob,
     getJobDetails,
     listCountries,
     listTechnologies,
     listUnenriched,
     searchJobs,
-    updateJob,
 } from "@/services/job";
 import { onlyRequest, useMockApi } from "./harness";
 
@@ -57,15 +55,6 @@ describe("job service", () => {
         await expect(getJob("broken")).rejects.toMatchObject({ status: 500, message: "boom" });
     });
 
-    it("updateJob patches the listing", async () => {
-        await updateJob("j1", { title: "New title" });
-        expect(onlyRequest(mocks.api)).toMatchObject({
-            method: "PATCH",
-            url: "/job/updateJob/j1",
-            body: { title: "New title" },
-        });
-    });
-
     it("listCountries and listTechnologies are plain reads", async () => {
         await listCountries();
         expect(onlyRequest(mocks.api)).toMatchObject({ method: "GET", url: "/job/countries" });
@@ -84,12 +73,5 @@ describe("job service", () => {
         mocks.api.resetHistory();
         await listUnenriched({ limit: 10, skip: 30 });
         expect(onlyRequest(mocks.api).params).toEqual({ limit: 10, skip: 30 });
-    });
-
-    it("countUnenriched asks for no rows and returns the total", async () => {
-        mocks.api.reset();
-        mocks.api.onGet("/job/unenriched").reply(200, { total: 7, jobs: [] });
-        await expect(countUnenriched()).resolves.toBe(7);
-        expect(onlyRequest(mocks.api).params).toEqual({ limit: 0 });
     });
 });

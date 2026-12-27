@@ -29,9 +29,10 @@ def append_error(
     level: str = "error",
     detail: str | None = None,
     context: dict[str, Any] | None = None,
+    entry_id: str | None = None,
 ) -> None:
     entry = {
-        "id": uuid.uuid4().hex[:12],
+        "id": entry_id or uuid.uuid4().hex[:12],
         "at": datetime.now(UTC).isoformat(),
         "source": source,
         "level": level,

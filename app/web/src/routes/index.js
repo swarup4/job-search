@@ -7,7 +7,6 @@ export const ROUTES = {
   applications: "/applications",
   insights: "/insights",
   resume: "/resume",
-  resumePreview: "/resume/preview",
   profile: "/profile",
   settings: "/settings",
 
@@ -20,6 +19,7 @@ export const ROUTES = {
   // section highlighted while they drill into a job. Without it a job opened
   // from Search would light up Shortlist (or nothing).
   job: (id, from) => withFrom(`/jobs/${id}`, from),
+  interviewPrep: (id, from) => withFrom(`/jobs/${id}/interview`, from),
   keywords: (id, from) => withFrom(`/jobs/${id}/keywords`, from),
   preview: (id, from) => withFrom(`/jobs/${id}/preview`, from),
 };
@@ -45,8 +45,8 @@ export function sectionFor(from) {
 export const NAV = [
   { label: "Pipeline", href: ROUTES.board, icon: "board" },
   { label: "Search jobs", href: ROUTES.search, icon: "search" },
-  { label: "Unprocessed", href: ROUTES.unprocessed, icon: "unprocessed" },
-  { label: "Process jobs", href: ROUTES.process, icon: "process" },
+  { label: "Unprocessed", href: ROUTES.unprocessed, icon: "unprocessed", badgeKey: "unprocessed" },
+  { label: "Process jobs", href: ROUTES.process, icon: "process", badgeKey: "processed" },
   { label: "Shortlist", href: ROUTES.shortlist, icon: "shortlist", badgeKey: "shortlisted" },
   { label: "Applications", href: ROUTES.applications, icon: "applications", badgeKey: "pending" },
   { label: "Insights", href: ROUTES.insights, icon: "insights" },

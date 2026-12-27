@@ -27,7 +27,12 @@ async def list_errors(limit: int) -> list[ErrorEntry]:
 
 async def report_error(report: ErrorReport) -> None:
     await asyncio.to_thread(
-        append_error, "web", report.message, detail=report.detail, context=report.context
+        append_error,
+        "web",
+        report.message,
+        detail=report.detail,
+        context=report.context,
+        entry_id=report.id,
     )
 
 

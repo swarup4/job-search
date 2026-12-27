@@ -64,7 +64,7 @@ async def job_search(
     limit: int = 10,
     skip: int = 0,
 ) -> dict[str, Any]:
-    """Search stored jobs; every keyword must appear in the description. Returns total and one page."""
+    """Search stored jobs; every keyword must be a whole word (or its plural) in the description or tech stack. Returns total and one page."""
     filters: dict[str, Any] = {
         "keywords": keywords or [],
         "title": title,
@@ -121,7 +121,7 @@ async def profile_get() -> dict[str, Any]:
 
 @mcp.tool(annotations=READ_ONLY)
 async def templates_list() -> dict[str, Any]:
-    """The resume templates you can render into: id, name and style of each."""
+    """The resume templates you can render into: id and name of each."""
     templates = await client.list_templates()
     return {"total": len(templates), "items": templates}
 

@@ -42,6 +42,9 @@ LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1")
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "qwen3.5:9b")
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "240"))
+# A long reply gets longer than LLM_TIMEOUT: the skill inventory's 6,144 tokens take four
+# minutes at the 26 a second measured here, so allow for a machine about half as fast.
+SLOWEST_TOKENS_PER_SECOND = 15
 # One generation plus two schema-repair retries. See NFR-2.
 LLM_ATTEMPTS = int(os.environ.get("LLM_ATTEMPTS", "3"))
 LLM_DISABLE_THINKING = os.environ.get("LLM_DISABLE_THINKING", "").lower() in {"1", "true", "yes"}
@@ -436,7 +439,8 @@ async def _complete(
         payload["reasoning_effort"] = "none"
 
     started = time.perf_counter()
-    async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as client:
+    timeout = max(LLM_TIMEOUT, max_tokens / SLOWEST_TOKENS_PER_SECOND)
+    async with httpx.AsyncClient(timeout=timeout) as client:
         response = await client.post(
             f"{endpoint.base_url.rstrip('/')}/chat/completions",
             json=payload,

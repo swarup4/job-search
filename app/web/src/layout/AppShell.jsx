@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 
-import { useRefreshStatus } from "@/hooks/useStatus";
+import { EnrichmentProvider } from "@/component/Enrichment";
 import { ApiError, reportError } from "@/services";
 import { MobileNav, Sidebar } from "@/layout/Sidebar";
 import { Topbar } from "@/layout/Topbar";
@@ -17,12 +17,10 @@ import { ROUTES } from "@/routes";
 export function AppShell({ children }) {
     const router = useRouter();
     const status = useSelector((state) => state.auth.status);
-    const refreshStatus = useRefreshStatus();
 
     useEffect(() => {
         if (status === "anonymous") router.replace(ROUTES.login);
-        if (status === "authenticated") refreshStatus();
-    }, [status, router, refreshStatus]);
+    }, [status, router]);
 
     useEffect(() => {
         if (status !== "authenticated") return;
@@ -55,19 +53,21 @@ export function AppShell({ children }) {
     if (status !== "authenticated") return null;
 
     return (
-        <div className="min-h-screen">
-            <a
-                href="#main"
-                className="sr-only rounded-pill bg-card px-4 py-2 text-[14px] font-medium text-primary shadow-raise focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
-            >
-                Skip to content
-            </a>
-            <Topbar />
-            <MobileNav />
-            <div className="mx-auto flex max-w-[1560px] gap-5 px-4 py-4 sm:px-6 sm:py-6">
-                <Sidebar />
-                <main id="main" tabIndex={-1} className="min-w-0 grow outline-none">{children}</main>
+        <EnrichmentProvider>
+            <div className="min-h-screen">
+                <a
+                    href="#main"
+                    className="sr-only rounded-pill bg-card px-4 py-2 text-[14px] font-medium text-primary shadow-raise focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+                >
+                    Skip to content
+                </a>
+                <Topbar />
+                <MobileNav />
+                <div className="mx-auto flex max-w-[1560px] gap-5 px-4 py-4 sm:px-6 sm:py-6">
+                    <Sidebar />
+                    <main id="main" tabIndex={-1} className="min-w-0 grow outline-none">{children}</main>
+                </div>
             </div>
-        </div>
+        </EnrichmentProvider>
     );
 }

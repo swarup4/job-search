@@ -122,6 +122,16 @@ async def get_tracker() -> dict[str, Any]:
     return await _request("GET", "/application/tracker")
 
 
+async def get_submitted(application_id: str) -> dict[str, Any]:
+    """The resume and posting as they were when the user confirmed they submitted."""
+    return await _request("GET", f"/application/submitted/{application_id}")
+
+
+async def store_follow_up(application_id: str, draft: dict[str, Any]) -> dict[str, Any]:
+    """A drafted message for the user to send. 409 once the application is closed."""
+    return await _request("PUT", f"/application/storeFollowUp/{application_id}", json=draft)
+
+
 async def get_status() -> dict[str, Any]:
     """Every count the dashboard shows, in one read."""
     return await _request("GET", "/status")
@@ -158,13 +168,6 @@ async def description_stored(url: str) -> bool:
     is fetched again, so the run can link it."""
     rows = await _request("GET", "/job-description", params={"url": url, "limit": 1})
     return bool(rows) and rows[0].get("jobId") is not None
-
-
-async def store_description_embedding(description_id: str, vector: list[float]) -> dict[str, Any]:
-    """The JD's vector, embedded here — the server only stores it and indexes it."""
-    return await _request(
-        "PUT", f"/job-description/embedding/{description_id}", json={"embedding": vector}
-    )
 
 
 async def store_brief(description_id: str, brief: dict[str, Any]) -> dict[str, Any]:
@@ -322,7 +325,7 @@ async def get_resume(job_id: str) -> dict[str, Any]:
 
 
 async def list_templates() -> list[dict[str, Any]]:
-    """The templates the Resume screen's picker offers. No `.tex` in a listing."""
+    """The live resume templates; the Resume screen uses the first. No `.tex` in a listing."""
     return await _request("GET", "/template", params={"status": "true"})
 
 

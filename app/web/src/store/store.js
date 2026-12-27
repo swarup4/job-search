@@ -1,6 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
 
 import auth from "./auth/authSlice";
+import errorLog from "./errorLog/errorLogSlice";
+import processing from "./processing/processingSlice";
 import profile from "./profile/profileSlice";
 import status from "./status/statusSlice";
 
@@ -10,5 +12,5 @@ import status from "./status/statusSlice";
  * provider builds its own per client.
  */
 export function makeStore() {
-    return configureStore({ reducer: { auth, profile, status } });
+    return configureStore({ reducer: { auth, errorLog, processing, profile, status } });
 }

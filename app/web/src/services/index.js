@@ -3,17 +3,15 @@
  * reach into a file below it.
  */
 
-export { AI_URL, API_URL, ApiError, axiosInstance, reportError } from "@/lib/axiosInstance";
+export { AI_URL, API_URL, ApiError, ERROR_SHOWN, axiosInstance, reportError } from "@/lib/axiosInstance";
 
 export {
-    countUnenriched,
     getJob,
     getJobDetails,
     listCountries,
     listTechnologies,
     listUnenriched,
     searchJobs,
-    updateJob,
 } from "./job";
 export { getMatch, recordSelection, skipSelection } from "./match";
 export {
@@ -24,13 +22,14 @@ export {
     getResumePdf,
     saveBaseResume,
 } from "./resume";
-export { getTemplatePreview, listTemplates, renderTemplate } from "./template";
+export { listTemplates, renderTemplate } from "./template";
 export {
     getBoard,
     getBoardColumn,
     getShortlist,
     getSubmittedRecord,
     getTracker,
+    resolveFollowUp,
     setApplicationStatus,
     setShortlisted,
     shortlistJob,
@@ -55,7 +54,7 @@ export { getTierSettings, listCareerSources, updateCareerSource } from "./discov
 export { getPreferences, savePreferences } from "./preference";
 export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
 export { getInsights, getSkillGaps } from "./insights";
-export { buildInterviewPrep, getInterviewPrep } from "./interview";
+export { buildInterviewPrep, completeInterviewPrep, getInterviewPrep } from "./interview";
 export { followRun, startRun, stopRun } from "./runs";
 export { followActiveSteps, getActiveSteps, getJobSteps } from "./progress";
 export { applyCuts, suggestCuts, tailorResume } from "./tailoring";

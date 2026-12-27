@@ -9,7 +9,8 @@ from modules.career_source import DiscoverySummary
 class StatusBadges(BaseModel):
     """The header and sidebar numbers. `pending` is the Applications badge: keyword
     choices waiting plus applications staged for submit; `nextJobId` is the oldest
-    choice waiting, which the Pipeline's review banner opens."""
+    choice waiting, which the Pipeline's review banner opens. `unprocessed` and
+    `processed` are shared, like the jobs."""
 
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
@@ -18,6 +19,8 @@ class StatusBadges(BaseModel):
     shortlisted: int
     staged: int
     pending: int
+    unprocessed: int
+    processed: int
 
 
 class StatusPipeline(BaseModel):

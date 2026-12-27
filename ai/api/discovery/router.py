@@ -16,7 +16,9 @@ async def start_discovery(
     who: Caller, response: Response, body: DiscoveryRequest | None = None
 ) -> DiscoveryRun:
     token, account_id = who
-    run, started = await service.start(token, account_id, body.limit if body else None)
+    run, started = await service.start(
+        token, account_id, body.limit if body else None, agent=body.agent if body else False
+    )
     if not started:
         # Yours already: answer it, and the page follows it rather than showing an error.
         response.status_code = status.HTTP_200_OK
@@ -30,6 +32,6 @@ async def discovery_events(
     last_event_id: Annotated[str | None, Header()] = None,
 ) -> Response:
     """Your latest run: `run_started` (the run itself), `company_done` as each company
-    finishes, then `run_done`. 204 when you have none."""
+    finishes, then `run_done`. An agent run also sends `search_started` per search. 204 when you have none."""
     _, account_id = who
     return await service.events(request, account_id, last_event_id)

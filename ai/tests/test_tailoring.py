@@ -21,6 +21,7 @@ from agents.tailoring import (
     _selected_labels,
     apply,
     invented_words,
+    placement_prompt,
     review,
 )
 
@@ -184,6 +185,21 @@ def test_a_minimal_rewrite_is_accepted() -> None:
     assert declined == []
 
 
+def test_a_project_bullet_can_be_rewritten_under_the_same_checks() -> None:
+    original = "Built REST APIs for 10 care homes"
+    role = {**ROLE, "bullets": [], "projects": [{"name": "Care", "bullets": [original]}]}
+    assert original in placement_prompt(["Kafka"], role, GROUPS)
+
+    honest = bullet("Kafka", original, "Built REST APIs for 10 care homes with Kafka")
+    accepted, _ = review(plan(honest), ["Kafka"], role, GROUPS)
+    tex, _, placed = apply(f"  \\item {original}", accepted, GROUPS)
+    assert (tex, placed) == (r"  \item Built REST APIs for 10 care homes with Kafka", ["Kafka"])
+
+    invented = bullet("Kafka", original, "Built REST APIs for 50 care homes with Kafka")
+    accepted, declined = review(plan(invented), ["Kafka"], role, GROUPS)
+    assert accepted == [] and declined[0].label == "Kafka"
+
+
 def test_invented_words_allows_the_keyword_and_plain_connectives() -> None:
     assert (
         invented_words(
@@ -245,9 +261,9 @@ def test_one_keyword_is_placed_once() -> None:
 
 # --- what reaches the .tex ---------------------------------------------------
 
-GRID_TEX = r"""\begin{tabularx}{\linewidth}{XXXX}
-Python, Go \\
-AWS, Docker \\
+RESUME_TEX = r"""\begin{tabularx}{\linewidth}{XXXX}
+\skillrow{Languages}{Python, Go}
+\skillrow{Cloud}{AWS, Docker}
 \end{tabularx}
 \begin{itemize}
   \item Built the payments service and cut checkout latency by 30\%
@@ -255,32 +271,43 @@ AWS, Docker \\
 \end{itemize}
 """
 
-PILLS_TEX = r"""\skilltag{Python}\ \skilltag{Go}
-\skilltag{AWS}\ \skilltag{Docker}
-"""
+
+def test_a_skill_lands_at_the_end_of_its_groups_row() -> None:
+    tex, changes, _ = apply(RESUME_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
+
+    assert r"\skillrow{Cloud}{AWS, Docker, Kubernetes}" in tex
+    assert changes[0]["previous"] == r"\skillrow{Cloud}{AWS, Docker}"
 
 
-def test_a_skill_lands_next_to_its_group_in_a_grid_template() -> None:
-    tex, changes, _ = apply(GRID_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
+def test_a_skill_joins_its_groups_label_row_and_not_the_summary() -> None:
+    tex = (
+        "Engineer who ships with Redis, daily\n"
+        r"\skillrow{Backend}{Python, Nest.js}" + "\n" + r"\skillrow{Redis}{Redis}"
+    )
+    # My Details can hold a stray space; the resume prints the skill without it.
+    groups = [
+        {"name": "Backend", "items": ["Python", "Nest.js "]},
+        {"name": "Redis", "items": ["Redis"]},
+    ]
 
-    assert r"AWS, Docker, Kubernetes \\" in tex
-    assert changes[0]["previous"] == r"AWS, Docker \\"
+    out, _, placed = apply(tex, [skill("Go", "Backend"), skill("Memcached", "Redis")], groups)
+
+    assert out.splitlines() == [
+        "Engineer who ships with Redis, daily",
+        r"\skillrow{Backend}{Python, Nest.js, Go}",
+        r"\skillrow{Redis}{Redis, Memcached}",
+    ]
+    assert placed == ["Go", "Memcached"]
 
 
-def test_a_skill_lands_as_a_pill_in_a_pill_template() -> None:
-    tex, _, _ = apply(PILLS_TEX, [skill("Kubernetes", "Cloud")], GROUPS)
-
-    assert r"\skilltag{Docker}\ \skilltag{Kubernetes}" in tex
-
-
-def test_a_skill_never_lands_inside_a_longer_word_or_a_sentence() -> None:
+def test_a_skill_never_lands_on_a_row_that_only_holds_a_longer_word() -> None:
     groups = [{"name": "Data", "items": ["MongoDB", "SQL"]}]
-    tex = "Ran PostgreSQL and SQL migrations on MongoDB.\nMongoDB, SQL \\\\\n"
+    tex = r"\skillrow{Stores}{MongoDB, PostgreSQL}" + "\n" + r"\skillrow{Data}{MongoDB, SQL}"
 
     out, changes, _ = apply(tex, [skill("Kubernetes", "Data")], groups)
 
-    assert out.splitlines()[0] == "Ran PostgreSQL and SQL migrations on MongoDB."
-    assert r"MongoDB, SQL, Kubernetes \\" in out
+    assert out.splitlines()[0] == r"\skillrow{Stores}{MongoDB, PostgreSQL}"
+    assert r"\skillrow{Data}{MongoDB, SQL, Kubernetes}" in out
     assert changes[0]["lineNo"] == 2
 
 
@@ -290,7 +317,7 @@ def test_a_rewritten_bullet_replaces_the_line_it_came_from() -> None:
         "Built the payments service and cut checkout latency by 30%",
         "Built the payments service on Kubernetes and cut checkout latency by 30%",
     )
-    tex, changes, _ = apply(GRID_TEX, [placement], GROUPS)
+    tex, changes, _ = apply(RESUME_TEX, [placement], GROUPS)
 
     assert r"\item Built the payments service on Kubernetes and cut checkout latency by 30\%" in tex
     assert "Built the payments service and cut" not in tex
@@ -303,9 +330,9 @@ def test_a_placement_whose_line_is_not_in_the_tex_is_dropped() -> None:
         "A bullet the stored resume does not contain",
         "A bullet the stored resume does not contain, on Kubernetes",
     )
-    tex, changes, _ = apply(GRID_TEX, [placement], GROUPS)
+    tex, changes, _ = apply(RESUME_TEX, [placement], GROUPS)
 
-    assert tex == GRID_TEX
+    assert tex == RESUME_TEX
     assert changes == []
 
 
@@ -334,12 +361,12 @@ def test_without_a_current_flag_the_latest_role_is_used() -> None:
 
 def test_two_keywords_on_one_line_are_recorded_as_a_single_change() -> None:
     tex, changes, _ = apply(
-        PILLS_TEX, [skill("Kubernetes", "Cloud"), skill("Terraform", "Cloud")], GROUPS
+        RESUME_TEX, [skill("Kubernetes", "Cloud"), skill("Terraform", "Cloud")], GROUPS
     )
 
     assert len(changes) == 1
-    assert changes[0]["previous"] == r"\skilltag{AWS}\ \skilltag{Docker}"
-    assert changes[0]["text"].endswith(r"\skilltag{Kubernetes}\ \skilltag{Terraform}")
+    assert changes[0]["previous"] == r"\skillrow{Cloud}{AWS, Docker}"
+    assert changes[0]["text"] == r"\skillrow{Cloud}{AWS, Docker, Kubernetes, Terraform}"
     assert changes[0]["text"] in tex
 
 
@@ -389,7 +416,7 @@ async def test_the_tailored_tex_is_sent_with_the_resume(
 ) -> None:
     """The server keeps the document itself; the file on this tier's disk is not
     something the dashboard can read."""
-    stored = fake_run(monkeypatch, tmp_path, {"tex": GRID_TEX})
+    stored = fake_run(monkeypatch, tmp_path, {"tex": RESUME_TEX})
 
     await tailoring.tailor("j1")
 

@@ -53,11 +53,12 @@ export function DiscoveryProvider({ children }) {
         loadSources();
     }, [loadSources]);
 
-    /** `limit`: stop once that many new jobs are stored; omitted, scrape everything. */
-    async function start(limit) {
+    /** `limit`: stop once that many new jobs are stored; omitted, scrape everything.
+     * `agent`: keep trying other titles until the limit is met. */
+    async function start(limit, { agent = false } = {}) {
         setStarting(true);
         try {
-            await poll.start(limit ? { limit } : undefined);
+            await poll.start(limit || agent ? { ...(limit ? { limit } : {}), ...(agent ? { agent } : {}) } : undefined);
         } finally {
             setStarting(false);
         }

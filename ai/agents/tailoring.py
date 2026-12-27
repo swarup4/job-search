@@ -194,7 +194,7 @@ def placement_prompt(labels: list[str], role: dict[str, Any], groups: list[dict[
     """Stable first, changing last: the role and the groups are the same for every job
     until the profile is edited; the keywords are this job's, and come last."""
     listing = "\n".join(f"- {label}" for label in labels)
-    bullets = "\n".join(f"- {bullet}" for bullet in role.get("bullets", []))
+    bullets = "\n".join(f"- {bullet}" for bullet in _role_bullets(role))
     skills = "\n".join(
         f"- {group.get('name', '')}: {', '.join(group.get('items', []))}" for group in groups
     )
@@ -222,7 +222,7 @@ def review(
     """Keep the placements that survive scrutiny; say why the others did not."""
     allowed = {flatten(label): label for label in selected}
     group_names = {flatten(group.get("name", "")) for group in groups}
-    bullets = {flatten(bullet): bullet for bullet in role.get("bullets", [])}
+    bullets = {flatten(bullet): bullet for bullet in _role_bullets(role)}
 
     accepted: list[Placement] = []
     placed: set[str] = set()
@@ -332,9 +332,6 @@ def apply(
     # what it ends up as, not once per keyword.
     edits: dict[int, dict[str, Any]] = {}
     by_group = {flatten(group.get("name", "")): group.get("items", []) for group in groups}
-    # Each skill is inserted after the previous one, so a group gains them in the
-    # order the user ticked them rather than in reverse.
-    anchors: dict[str, str] = {}
     placed: list[str] = []
 
     for placement in accepted:
@@ -345,15 +342,12 @@ def apply(
             previous = lines[index]
             lines[index] = previous.replace(_tex(placement.bullet), _tex(placement.rewritten))
         else:
-            group = flatten(placement.group)
-            items = by_group.get(group, [])
-            anchor = anchors.get(group) or _last_item(items)
-            index = _skills_line(lines, [_tex(item) for item in items]) if anchor else None
+            items = by_group.get(flatten(placement.group), [])
+            index = _skills_line(lines, [_tex(item) for item in items]) if items else None
             if index is None:
                 continue
             previous = lines[index]
-            lines[index] = _add_skill(previous, _tex(anchor), _tex(placement.keyword))
-            anchors[group] = placement.keyword
+            lines[index] = _add_skill(previous, _tex(placement.keyword))
 
         edit = edits.setdefault(index, {"lineNo": index + 1, "previous": previous})
         edit["text"] = lines[index]
@@ -363,28 +357,23 @@ def apply(
     return "\n".join(lines) + ("\n" if tex.endswith("\n") else ""), changes, placed
 
 
-def _add_skill(line: str, anchor: str, addition: str) -> str:
-    """Put the new skill directly after the group's last item, in whatever form the
-    line already uses — a `\\skilltag` for the pill templates, a comma for the rest."""
-    if r"\skilltag{" in line:
-        return line.replace(
-            rf"\skilltag{{{anchor}}}", rf"\skilltag{{{anchor}}}\ \skilltag{{{addition}}}", 1
-        )
-    return _entry(anchor).sub(lambda _: f"{anchor}, {addition}", line, count=1)
+def _add_skill(line: str, addition: str) -> str:
+    """Put the new skill at the end of its group's row."""
+    return f"{line.rstrip().removesuffix('}')}, {addition}}}"
 
 
 def _entry(item: str) -> re.Pattern[str]:
     """`item` as a whole list entry: not part of a longer word, and followed by what
     ends an entry in a skills row — so "SQL" never matches inside "PostgreSQL" or a
     summary sentence."""
-    return re.compile(rf"(?<!\w){re.escape(item)}(?=\s*(?:,|&|\\\\|\}}|$))")
+    return re.compile(rf"(?<!\w){re.escape(item)}(?=\s*(?:,|\}}))")
 
 
 def _skills_line(lines: list[str], items: list[str]) -> int | None:
-    """The group's own row: the first line holding every one of its items as an entry."""
+    """The group's own `\\skillrow`: the first one holding every one of its items."""
     patterns = [_entry(item) for item in items]
     for index, line in enumerate(lines):
-        if all(pattern.search(line) for pattern in patterns):
+        if line.startswith(r"\skillrow{") and all(pattern.search(line) for pattern in patterns):
             return index
     return None
 
@@ -396,10 +385,6 @@ def _line_with(lines: list[str], needle: str) -> int | None:
         if needle in line:
             return index
     return None
-
-
-def _last_item(items: list[str]) -> str:
-    return items[-1] if items else ""
 
 
 def _write(job_id: str, tex: str) -> Path:
@@ -449,8 +434,17 @@ _SPECIAL_RE = re.compile("|".join(re.escape(char) for char in _SPECIALS))
 _WORD_RE = re.compile(r"[a-z0-9]+")
 
 
+def _role_bullets(role: dict[str, Any]) -> list[str]:
+    """The role's own bullets, then those under its projects."""
+    projects = role.get("projects", [])
+    return [
+        *role.get("bullets", []),
+        *(bullet for project in projects for bullet in project.get("bullets", [])),
+    ]
+
+
 def _tex(value: str) -> str:
-    return _SPECIAL_RE.sub(lambda match: _SPECIALS[match.group()], value)
+    return _SPECIAL_RE.sub(lambda match: _SPECIALS[match.group()], value.strip())
 
 
 def _word_list(value: str) -> list[str]:

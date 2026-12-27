@@ -201,12 +201,17 @@ function attachResume(
     if (!input) return { resumeAttached: false, resumeHint: null };
 
     if (!data.resume) {
-        return { resumeAttached: false, resumeHint: "No base resume saved yet — attach one by hand." };
+        return {
+            resumeAttached: false,
+            resumeHint: data.tracked
+                ? "Could not load the tailored resume — attach it by hand."
+                : "No base resume saved yet — attach one by hand.",
+        };
     }
 
     const ok = attachFile(input, data.resume.name, data.resume.base64);
     if (ok) {
-        markFilled(input, "your base resume");
+        markFilled(input, data.tracked ? "your tailored resume" : "your base resume");
         return { resumeAttached: true, resumeHint: null };
     }
 

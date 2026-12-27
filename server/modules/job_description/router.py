@@ -5,7 +5,6 @@ from modules.account import CurrentUser
 from modules.job_description import service
 from modules.job_description.models import (
     DescriptionStatus,
-    EmbeddingWrite,
     JobBriefWrite,
     JobDescription,
     JobDescriptionCreate,
@@ -52,13 +51,6 @@ async def set_status(
     description_id: PydanticObjectId, new_status: DescriptionStatus, _: CurrentUser
 ) -> JobDescription:
     return await service.set_status(description_id, new_status)
-
-
-@router.put("/embedding/{description_id}", response_model=JobDescriptionRead)
-async def store_embedding(
-    description_id: PydanticObjectId, payload: EmbeddingWrite, _: CurrentUser
-) -> JobDescription:
-    return await service.store_embedding(description_id, payload.embedding)
 
 
 @router.put("/storeBrief/{description_id}", response_model=JobDescriptionDetail)

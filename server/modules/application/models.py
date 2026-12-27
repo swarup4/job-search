@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Literal
 
 import pymongo
 from beanie import Document, PydanticObjectId
@@ -82,23 +83,76 @@ class PrepGap(BaseModel):
     answer: str = Field(max_length=300)
 
 
-class InterviewPrepWrite(BaseModel):
-    """An interview prep pack, written by the AI tier."""
+class PrepQuestion(BaseModel):
+    question: str = Field(max_length=300)
+    # Blank when the drafted answer failed the AI tier's checks. Markdown when `source` is set.
+    answer: str = Field(default="", max_length=1500)
+    # The user's own resume bullet to answer from.
+    example: str = Field(default="", max_length=700)
+    # The published list it was copied from, with its licence; blank when the model wrote it.
+    source: str = Field(default="", max_length=200)
+    url: HttpUrl | None = None
 
-    questions: list[str] = Field(default_factory=list, max_length=8)
+
+class PrepTopic(BaseModel):
+    """What one interview round may ask about one topic: a requirement or a general one."""
+
+    round: Literal["screening", "technical", "design", "behavioural"]
+    topic: str = Field(max_length=80)
+    questions: list[PrepQuestion] = Field(min_length=1, max_length=10)
+
+
+class PrepFact(BaseModel):
+    """One thing about the company, copied verbatim from the page named by the AI tier."""
+
+    fact: str = Field(max_length=400)
+    source: str = Field(max_length=200)
+    url: HttpUrl
+
+
+class InterviewPrepWrite(BaseModel):
+    """Interview prep from the AI tier, a round at a time. The rounds in `questionGroups` and
+    every other field sent replace what is stored; the rest is kept."""
+
+    questionGroups: list[PrepTopic] = Field(min_length=1, max_length=60)
     stories: list[PrepStory] = Field(default_factory=list, max_length=6)
     gaps: list[PrepGap] = Field(default_factory=list, max_length=6)
+    research: list[PrepFact] = Field(default_factory=list, max_length=6)
+    # Why the research is empty or cut short.
+    researchNote: str | None = Field(default=None, max_length=300)
     modelName: str = Field(min_length=1, max_length=200)
     promptVersion: int = Field(ge=1)
 
 
 class InterviewPrep(BaseModel):
-    questions: list[str] = Field(default_factory=list)
+    questionGroups: list[PrepTopic] = Field(default_factory=list)
     stories: list[PrepStory] = Field(default_factory=list)
     gaps: list[PrepGap] = Field(default_factory=list)
+    research: list[PrepFact] = Field(default_factory=list)
+    researchNote: str | None = None
     modelName: str
     promptVersion: int
     builtAt: datetime
+
+
+class FollowUpWrite(BaseModel):
+    """A follow-up message drafted by the AI tier, for the user to send themselves."""
+
+    subject: str = Field(min_length=1, max_length=120)
+    body: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(default="", max_length=300)
+    modelName: str = Field(min_length=1, max_length=200)
+    promptVersion: int = Field(ge=1)
+
+
+class FollowUpDraft(FollowUpWrite):
+    draftedAt: datetime
+
+
+class FollowUpResolve(BaseModel):
+    """`sent`: the user sent it themselves. False discards the draft."""
+
+    sent: bool
 
 
 class ApplicationSteps(BaseModel):
@@ -135,6 +189,8 @@ class Application(Document):
     lastActivityAt: datetime | None = None
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
+    # Waiting for the user to send or discard it.
+    followUpDraft: FollowUpDraft | None = None
     # Every status change, oldest first.
     history: list[StageChange] = Field(default_factory=list)
     # Fixed when the user confirms they submitted, so a later re-tailor or re-capture
@@ -428,6 +484,7 @@ class TrackerRow(BaseModel):
     lastActivityAt: datetime | None = None
     lastActivityNote: str | None = None
     followUpDueAt: datetime | None = None
+    followUpDraft: FollowUpDraft | None = None
     history: list[StageChange] = Field(default_factory=list)
     submittedResumeVersion: int | None = None
 

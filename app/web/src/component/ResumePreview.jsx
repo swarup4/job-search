@@ -70,7 +70,7 @@ export function ResumePreview({ doc, onDownloadPdf }) {
                 )}
 
                 {tab === "preview" ? (
-                    <Tooltip content="Compile and download as PDF" align="end" className="shrink-0">
+                    <Tooltip content="Compile and download as PDF" align="end" side="bottom" className="shrink-0">
                         <Button variant="outline" size="sm" onClick={savePdf} disabled={compiling}>
                             {compiling ? <Loader2 className="animate-spin" /> : <Download />}
                             .pdf

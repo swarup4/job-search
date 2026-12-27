@@ -41,18 +41,54 @@ write the job, with its usual checks: nothing it writes may be absent from the p
 
 **Dedup reuses `P3-04`.** `ingest()` sends its own `dedupHash` over `career_page|company|refId`
 — the company is in the seed because two Workday tenants can both issue `R0001`. A daily re-run
-gets `duplicate: true` back for every posting it already stored, and nothing is re-embedded. The
+gets `duplicate: true` back for every posting it already stored, and nothing is read twice. The
 cost: a posting captured through the extension *and* scraped is stored twice.
 
 **Filter before writing.** Accenture, Genpact, Citi, Airbus and Applied Materials each return
 the 2,000-result Workday cap, and Lowe's lists 12,689. Only postings matching the target titles
-and locations are written. Every write costs an embedding and, later, a match.
+and locations are written. Every write later costs up to two
+local model calls: one to read the posting, one to compare it with your profile. Job descriptions
+are not embedded.
+
+### Agent search
+
+**Run discovery** searches once with your saved targets and calls no model. **Agent search**
+(`ai/agents/discovery.py`) repeats the same scrape with other job titles when that finds too little:
+
+- After each search the local model sees what was tried, how much it found, and the titles that came
+  back but did not match. It picks 1 to 5 titles to try next, or stops.
+- It ends at your "up to N new" limit (10 if you set none), or after 4 searches.
+- Code refuses a title already searched, and any skill that is not in your profile or targets.
+- Companies, locations, robots.txt and rate limits are the same as in an ordinary run.
+
+### Removed postings
+
+After a run, a sweep asks each stored posting's own URL whether it is still up: at most 50 a run,
+and none checked in the last 3 days. One that is gone gets `expiredAt`. It leaves Search and the New
+column but keeps its application.
+
+The sweep covers Workday postings only. A Greenhouse, Lever or Oracle posting that is taken
+down is not marked as expired yet.
+
+### Failing companies
+
+A run counts as bad when the board errors before any listing, or when three or more postings fail and
+none can be read. After two bad runs in a row, Settings → Sources names the company as failing; one good
+run clears it. Results less than an hour apart count as one run, because Agent search can scrape a
+company four times. A robots.txt refusal is not a failure. A board that simply returns no listings is
+not flagged either.
+
+### Capture-only companies
+
+A company whose site refuses crawlers is listed with `mode: capture_only` and its careers link. The
+server never lets one be switched on, and discovery only asks for companies that are, so it is never
+scraped. Its jobs come in through the extension's Capture button.
 
 ### Rules every adapter follows
 
-- **robots.txt is checked on the host the jobs come from.** `DiscoveryPreferences.respect_robots`
-  is `Literal[True]`, so a disallowed path is skipped rather than fetched.
-- **One identifying User-Agent**, at most 2 concurrent requests per host, and backoff on 429/503.
+- **robots.txt is checked on the host the jobs come from.** `ai/sources/http.py`
+  checks it inside every request, with no setting to turn it off, so a disallowed path is skipped.
+- **One identifying User-Agent**, at most 2 concurrent requests per host (`SCRAPE_MAX_PER_HOST`), and backoff on 429/503.
 - **Read-only.** No login, no form submit, and no apply step. Applying stays with the extension.
 - **Every adapter ships with a recorded JSON fixture and a test.** Undocumented endpoints change
   without notice, and a failing fixture test is how we find out.
@@ -118,28 +154,52 @@ India filter. ⚠ marks a robots.txt restriction. Those rows are seeded **disabl
 
 `{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?finder=findReqs;siteNumber={site}`
 
+Counts read on 2026-12-27.
+
 | Company | Host | Site | Jobs | Notes |
 |---|---|---|---|---|
-| JPMorgan Chase | jpmc.fa.oraclecloud.com | CX_1001 | 7401 | |
-| American Express | egug.fa.us2.oraclecloud.com | CX_1 | 500 | may be a cap |
-| BNY | eofe.fa.us2.oraclecloud.com | BNY-Careers | 1395 | confirm `siteNumber` |
-| Texas Instruments | edbz.fa.us2.oraclecloud.com | CX | 770 | |
-| Honeywell | ibqbjb.fa.ocs.oraclecloud.com | — | 1320 | confirm `siteNumber` |
-| Dell | enterpriseplatform.dell.com | — | 461 | confirm `siteNumber` |
-| Hexaware | fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 301 | |
-| Zensar | fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 292 | |
+| JPMorgan Chase | jpmc.fa.oraclecloud.com | CX_1001 | 7401 | count from 2026-09-24; Oracle outage on 2026-12-27, so not tried with the adapter |
+| American Express | egug.fa.us2.oraclecloud.com | CX_1 | 301 (57 India) | the 500 seen in September was not a cap: other sites report more, and every page reads |
+| BNY | eofe.fa.us2.oraclecloud.com | CX_3001 | 1093 (132 India) | its public address says `BNY-Careers` |
+| Texas Instruments | edbz.fa.us2.oraclecloud.com | CX | 758 (119 India) | |
+| Honeywell | ibqbjb.fa.ocs.oraclecloud.com | CX_1 | 1195 (235 India) | some postings have only a short summary |
+| Dell | enterpriseplatform.dell.com | CX_1001 | 644 (59 India) | |
+| Hexaware | fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 285 (124 India) | |
+| Zensar | fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 210 (201 India) | |
 
-### 2.3 Greenhouse, Lever, Eightfold — Stage 4 (8)
+- **A wrong site number is not refused.** Oracle answers with the host's default site. To confirm one,
+  open the careers page and read `siteNumber=` in its source.
+- **One pass, then details.** The list gives title, places and country, 200 jobs a page, so only
+  matching jobs cost a second request. Each target skill adds its own search.
+- The search is narrowed to your countries when Oracle's location list names all of them. That list
+  holds only the ten busiest places; otherwise the whole board is read.
+
+### 2.3 Greenhouse, Lever, Eightfold — Stage 4 (20)
+
+Greenhouse and Lever counts read on 2026-12-27. Twelve companies outside the original sheet were
+added then, because their boards had India postings.
 
 | Company | Platform | Board / endpoint | Jobs |
 |---|---|---|---|
-| HubSpot | Greenhouse | `hubspotjobs` | ✓ |
-| Okta | Greenhouse | `okta` | ✓ |
-| Datadog | Greenhouse | `datadog` | ✓ |
-| Thoughtworks | Greenhouse | `thoughtworks` | 37 (3 India) |
-| New Relic | Greenhouse | `newrelic` | 52 |
-| Zscaler | Greenhouse | `zscaler` | 372 |
-| Coupa | Lever | `coupa` | 27 |
+| Zscaler | Greenhouse | `zscaler` | 319 (77 India) |
+| Databricks | Greenhouse | `databricks` | 717 (48 India) |
+| MongoDB | Greenhouse | `mongodb` | 441 (86 India) |
+| GitLab | Greenhouse | `gitlab` | 246 (19 India) |
+| Rubrik | Greenhouse | `rubrik` | 234 (40 India) |
+| Twilio | Greenhouse | `twilio` | 111 (10 India) |
+| Anthropic | Greenhouse | `anthropic` | 738 (8 India) |
+| Okta | Greenhouse | `okta` | 313 (89 India) |
+| New Relic | Greenhouse | `newrelic` | 33 (4 India) |
+| Elastic | Greenhouse | `elastic` | 316 (9 India) |
+| Datadog | Greenhouse | `datadog` | 375 (7 India) |
+| HubSpot | Greenhouse | `hubspotjobs` | 33 (none in India; disabled) |
+| Thoughtworks | Greenhouse | `thoughtworks` | ⚠ 404 on 2026-12-27; not seeded |
+| Coupa | Lever | `coupa` | 41 (9 India) |
+| Mindtickle | Lever | `mindtickle` | 17 (16 India) |
+| Paytm | Lever | `paytm` | 187 (154 India) |
+| Hevo Data | Lever | `hevodata` | 39 (39 India) |
+| Zeta | Lever | `zeta` | 31 (25 India) |
+| Meesho | Lever | `meesho` | 63 (62 India) |
 | HSBC | Eightfold | `portal.careers.hsbc.com/api/apply/v2/jobs?domain=hsbc.com` | 1596 |
 
 ### 2.4 Company-specific — Stage 5 (7)

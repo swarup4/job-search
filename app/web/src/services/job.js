@@ -25,11 +25,6 @@ export function getJob(jobId) {
     return orNull(axiosInstance.get(`/job/getJob/${jobId}`));
 }
 
-/** PATCH /api/job/updateJob/{id} — listing details only; where you stand is an application. */
-export function updateJob(jobId, changes) {
-    return axiosInstance.patch(`/job/updateJob/${jobId}`, changes);
-}
-
 /** GET /api/job/countries — `{ country, code, cities }` for every country the server
  * recognises; `cities` are those in the stored jobs first, then known ones. */
 export function listCountries() {
@@ -42,11 +37,6 @@ export function listCountries() {
  */
 export function listUnenriched({ limit = 50, skip = 0 } = {}) {
     return axiosInstance.get("/job/unenriched", { params: { limit, skip } });
-}
-
-/** GET /api/job/unenriched?limit=0 — how many live jobs have not been read into their fields yet. */
-export async function countUnenriched() {
-    return (await axiosInstance.get("/job/unenriched", { params: { limit: 0 } })).total;
 }
 
 /** GET /api/job/technologies — every technology in a live job's stack, most common first. */

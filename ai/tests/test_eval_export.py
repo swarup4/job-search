@@ -16,7 +16,6 @@ PROFILE: dict[str, Any] = {
     "name": "Real Name",
     "email": "real@example.com",
     "role": "Backend Engineer",
-    "profilePicture": "data:image/png;base64,AAAA",
     "profile": {
         "id": "p1",
         "userId": "u1",

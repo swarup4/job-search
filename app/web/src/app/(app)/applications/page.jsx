@@ -6,6 +6,8 @@ import { AlertTriangle, ArrowRight, Bookmark, CheckCheck, ExternalLink, Lock, Se
 import { PageHeader } from "@/layout/PageHeader";
 import { StatCard } from "@/component/StatCard";
 import { HistoryList, OutcomeChip, StageDialog, SubmittedDialog } from "@/component/ApplicationOutcome";
+import { DraftFollowUps, FollowUpDraft } from "@/component/FollowUpDraft";
+import { PREP_STAGES } from "@/component/InterviewPrep";
 import { FilePath } from "@/component/FilePath";
 import { ShortlistButton } from "@/component/ShortlistButton";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
@@ -204,6 +206,12 @@ export default function Page() {
                                     ) : null}
 
                                     <span className="grow" />
+                                    <Link
+                                        href={ROUTES.interviewPrep(row.jobId, "applications")}
+                                        className={buttonVariants({ variant: "outline" })}
+                                    >
+                                        Interview prep
+                                    </Link>
                                     <OpenAndAutofill url={row.applyUrl ?? row.listingUrl} />
                                 </PanelBody>
                             ))
@@ -219,6 +227,8 @@ export default function Page() {
                         <PanelHeader>
                             <PanelTitle>Submitted</PanelTitle>
                             <span className="text-13 text-muted-foreground">{submitted.length}</span>
+                            <span className="grow" />
+                            <DraftFollowUps due={submitted.filter(needsDraft).length} onFinished={load} />
                         </PanelHeader>
 
                         {submitted.length ? (
@@ -242,7 +252,7 @@ export default function Page() {
                                             <tr
                                                 className={cn(
                                                     "transition-colors hover:bg-secondary/50",
-                                                    (i < submitted.length - 1 || expanded === row.id) &&
+                                                    (i < submitted.length - 1 || expanded === row.id || row.followUpDraft) &&
                                                         "border-b border-border",
                                                     CLOSED.has(row.status) && "opacity-55"
                                                 )}
@@ -273,6 +283,14 @@ export default function Page() {
                                                 </td>
                                                 <td className="px-5 py-4">
                                                     <div className="flex justify-end gap-1.5">
+                                                        {PREP_STAGES.has(row.status) ? (
+                                                            <Link
+                                                                href={ROUTES.interviewPrep(row.jobId, "applications")}
+                                                                className={buttonVariants({ variant: "ghost", size: "sm" })}
+                                                            >
+                                                                Interview prep
+                                                            </Link>
+                                                        ) : null}
                                                         <Button
                                                             size="sm"
                                                             variant="ghost"
@@ -298,6 +316,18 @@ export default function Page() {
                                                     </div>
                                                 </td>
                                             </tr>
+                                            {row.followUpDraft ? (
+                                                <tr
+                                                    className={cn(
+                                                        (i < submitted.length - 1 || expanded === row.id) &&
+                                                            "border-b border-border"
+                                                    )}
+                                                >
+                                                    <td colSpan={6} className="bg-well px-5 py-4">
+                                                        <FollowUpDraft row={row} onResolved={load} />
+                                                    </td>
+                                                </tr>
+                                            ) : null}
                                             {expanded === row.id ? (
                                                 <tr className={cn(i < submitted.length - 1 && "border-b border-border")}>
                                                     <td colSpan={6} className="bg-well px-5 py-4">
@@ -356,6 +386,17 @@ function OpenAndAutofill({ url }) {
             <ExternalLink />
             Open &amp; autofill
         </a>
+    );
+}
+
+/** Past its follow-up date, still open, and nothing drafted yet: what the agent takes. */
+function needsDraft(row) {
+    return (
+        !CLOSED.has(row.status) &&
+        row.status !== "offer" &&
+        !row.followUpDraft &&
+        row.followUpDueAt &&
+        new Date(row.followUpDueAt).getTime() <= Date.now()
     );
 }
 

@@ -52,7 +52,8 @@ function history() {
     }
 }
 
-function remember(key, ms) {
+/** Keep how long a call of this sort took, for the next estimate. */
+export function remember(key, ms) {
     const all = history();
     all[key] = [...(all[key] ?? []), Math.round(ms)].slice(-KEEP);
     try {

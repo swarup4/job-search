@@ -21,7 +21,7 @@ describe("statusSlice", () => {
     it("starts at zeros with no sync time", () => {
         const state = reducer(undefined, { type: "@@init" });
         expect(state.syncedAt).toBeNull();
-        expect(state.badges).toEqual({ keywordSelections: 0, nextJobId: null, shortlisted: 0, staged: 0, pending: 0 });
+        expect(state.badges).toEqual({ keywordSelections: 0, nextJobId: null, shortlisted: 0, staged: 0, pending: 0, unprocessed: 0, processed: 0 });
         expect(state.pipeline).toEqual({ new: 0, shortlisted: 0, staged: 0, applied: 0, interview: 0 });
     });
 
