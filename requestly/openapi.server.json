@@ -4232,8 +4232,19 @@
             ],
             "title": "Careersurl"
           },
+          "mode": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "scrape"
+          },
           "platform": {
-            "$ref": "#/components/schemas/Platform"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Platform"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "config": {
             "additionalProperties": {
@@ -4261,9 +4272,7 @@
         },
         "type": "object",
         "required": [
-          "name",
-          "platform",
-          "config"
+          "name"
         ],
         "title": "CareerSourceCreate"
       },
@@ -4279,6 +4288,26 @@
               }
             ],
             "title": "Careersurl"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Platform"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "config": {
             "anyOf": [
@@ -5594,6 +5623,15 @@
           "evidence"
         ],
         "title": "MissingKeyword"
+      },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "scrape",
+          "capture_only"
+        ],
+        "title": "Mode",
+        "description": "`capture_only` is a company whose site refuses crawlers: it is listed with its\ncareers link, never scraped, and its jobs come in through the extension."
       },
       "Platform": {
         "type": "string",

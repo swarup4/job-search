@@ -30,6 +30,12 @@ describe("DiscoverySources", () => {
         expect(screen.getAllByText(/failed \d runs/)).toHaveLength(2);
     });
 
+    it("cannot switch on a Capture-only company", () => {
+        show({ ...source("Acme", 0, false), mode: "capture_only" });
+        expect(screen.getByText(/Capture only/)).toBeInTheDocument();
+        expect(screen.getByRole("switch", { name: "Enable Acme" })).toBeDisabled();
+    });
+
     it("says nothing when none are failing", () => {
         show(source("Acme", 0), source("Globex", 1));
         expect(screen.queryByText(/Failing/)).not.toBeInTheDocument();

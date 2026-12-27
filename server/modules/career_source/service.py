@@ -2,15 +2,17 @@ from datetime import UTC, datetime, timedelta
 
 from beanie import PydanticObjectId
 
-from config.errors import Conflict, NotFound
+from config.errors import Conflict, Invalid, NotFound
 from modules.career_source.models import (
     CareerSource,
     CareerSourceCreate,
     CareerSourceCreated,
     CareerSourceUpdate,
     DiscoverySummary,
+    Mode,
     Platform,
     RunResult,
+    source_problem,
 )
 
 # One agent search scrapes a company up to four times. Results closer together than this
@@ -63,6 +65,13 @@ async def update_source(source_id: PydanticObjectId, payload: CareerSourceUpdate
 
     for field, value in changes.items():
         setattr(source, field, value)
+    problem = source_problem(source.mode, source.platform, source.config, source.careersUrl)
+    if problem:
+        raise Invalid(problem)
+    if source.mode is Mode.CAPTURE_ONLY:
+        if payload.enabled:
+            raise Invalid(f"{source.name} is Capture only, so it cannot be switched on")
+        source.enabled = False
     source.updatedAt = datetime.now(UTC)
     await source.save()
     return source

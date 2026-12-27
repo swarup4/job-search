@@ -144,7 +144,7 @@ export function DiscoverySources() {
                             would look like it did something it cannot. */}
                         <Toggle
                             on={source.enabled}
-                            disabled={running}
+                            disabled={running || source.mode === "capture_only"}
                             label={`${source.enabled ? "Disable" : "Enable"} ${source.name}`}
                             onChange={(value) => setEnabled(source, value)}
                         />
@@ -175,6 +175,7 @@ function summary(sources, enabled, run) {
 }
 
 function describe(source, live, running) {
+    if (source.mode === "capture_only") return "Capture only: save its jobs with the extension";
     if (!source.enabled) return source.notes ? `disabled — ${source.notes}` : "disabled";
 
     const result = live.get(source.name) ?? (running ? null : source.lastResult);

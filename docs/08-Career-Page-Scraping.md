@@ -78,6 +78,12 @@ run clears it. Results less than an hour apart count as one run, because Agent s
 company four times. A robots.txt refusal is not a failure. A board that simply returns no listings is
 not flagged either.
 
+### Capture-only companies
+
+A company whose site refuses crawlers is listed with `mode: capture_only` and its careers link. The
+server never lets one be switched on, and discovery only asks for companies that are, so it is never
+scraped. Its jobs come in through the extension's Capture button.
+
 ### Rules every adapter follows
 
 - **robots.txt is checked on the host the jobs come from.** `ai/sources/http.py`

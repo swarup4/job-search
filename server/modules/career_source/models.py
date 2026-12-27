@@ -1,9 +1,11 @@
+import re
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Self
 
 import pymongo
 from beanie import Document, PydanticObjectId
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Platform(StrEnum):
@@ -14,6 +16,44 @@ class Platform(StrEnum):
     GREENHOUSE = "greenhouse"
     LEVER = "lever"
     ORACLE = "oracle"
+
+
+class Mode(StrEnum):
+    """`capture_only` is a company whose site refuses crawlers: it is listed with its
+    careers link, never scraped, and its jobs come in through the extension."""
+
+    SCRAPE = "scrape"
+    CAPTURE_ONLY = "capture_only"
+
+
+# What each adapter needs to address a company's board.
+CONFIG_KEYS: dict[Platform, set[str]] = {
+    Platform.WORKDAY: {"tenant", "wd", "site"},
+    Platform.GREENHOUSE: {"board"},
+    Platform.LEVER: {"board"},
+    Platform.ORACLE: {"host", "site"},
+}
+# These values are placed into the URLs the AI tier fetches.
+_CONFIG_VALUE = re.compile(r"[\w.-]+")
+
+
+def source_problem(
+    mode: Mode, platform: Platform | None, config: dict[str, str], careers_url: str | None
+) -> str | None:
+    """Why this company could not be used as described, or None when it can."""
+    if careers_url and not careers_url.startswith(("https://", "http://")):
+        return "the careers address must start with https:// or http://"
+    if mode is Mode.CAPTURE_ONLY:
+        return None if careers_url else "a Capture-only company needs its careers address"
+    if platform is None:
+        return "a scraped company needs a platform"
+    needed = CONFIG_KEYS[platform]
+    if set(config) != needed:
+        return f"{platform} needs exactly these settings: {', '.join(sorted(needed))}"
+    wrong = sorted(key for key, value in config.items() if not _CONFIG_VALUE.fullmatch(value))
+    if wrong:
+        return f"only letters, digits, '.', '-' and '_' are allowed in: {', '.join(wrong)}"
+    return None
 
 
 # Fewer unreadable postings than this say something about those postings, not the board.
@@ -38,27 +78,39 @@ class RunResult(BaseModel):
         postings failed and none could be read. A robots.txt refusal is an answer, not a fault."""
         if self.blocked:
             return False
-        return bool(self.error and not self.fetched) or (self.failed >= UNREADABLE and not self.matched)
+        return bool(self.error and not self.fetched) or (
+            self.failed >= UNREADABLE and not self.matched
+        )
 
 
 class CareerSourceCreate(BaseModel):
     name: str = Field(min_length=1)
     careersUrl: str | None = None
-    platform: Platform
-    # Whatever the adapter needs to address this company's board — for Workday,
-    # `tenant`, `wd` and `site`; for Greenhouse and Lever, `board`;
-    # for Oracle, `host` and `site`. Kept as strings so every platform fits one shape.
-    config: dict[str, str]
+    mode: Mode = Mode.SCRAPE
+    platform: Platform | None = None
+    # See `CONFIG_KEYS`. Kept as strings so every platform fits one shape.
+    config: dict[str, str] = Field(default_factory=dict)
     enabled: bool = True
     notes: str | None = None
+
+    @model_validator(mode="after")
+    def usable(self) -> Self:
+        problem = source_problem(self.mode, self.platform, self.config, self.careersUrl)
+        if problem:
+            raise ValueError(problem)
+        # Discovery scrapes whatever is enabled, so a Capture-only company never is.
+        if self.mode is Mode.CAPTURE_ONLY:
+            self.enabled = False
+        return self
 
 
 class CareerSource(Document):
     # The company name written onto every job this source produces.
     name: str
     careersUrl: str | None = None
-    platform: Platform
-    config: dict[str, str]
+    mode: Mode = Mode.SCRAPE
+    platform: Platform | None = None
+    config: dict[str, str] = Field(default_factory=dict)
     enabled: bool = True
     notes: str | None = None
     lastRunAt: datetime | None = None
@@ -95,6 +147,8 @@ class CareerSourceUpdate(BaseModel):
     """Every field optional: a PATCH sends only what changed."""
 
     careersUrl: str | None = None
+    mode: Mode | None = None
+    platform: Platform | None = None
     config: dict[str, str] | None = None
     enabled: bool | None = None
     notes: str | None = None
@@ -107,7 +161,8 @@ class CareerSourceRead(BaseModel):
     id: PydanticObjectId
     name: str
     careersUrl: str | None = None
-    platform: Platform
+    mode: Mode
+    platform: Platform | None = None
     config: dict[str, str]
     enabled: bool
     notes: str | None = None

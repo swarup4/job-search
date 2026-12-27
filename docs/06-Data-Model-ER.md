@@ -337,7 +337,8 @@ erDiagram
         ObjectId _id PK
         string   name UK
         string   careersUrl
-        enum     platform "workday | greenhouse | lever | oracle"
+        enum     mode "scrape | capture_only"
+        enum     platform "workday | greenhouse | lever | oracle; empty when capture_only"
         object   config "workday: tenant, wd, site; oracle: host, site; others: board"
         bool     enabled
         string   notes
