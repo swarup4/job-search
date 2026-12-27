@@ -301,7 +301,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and a company name to Wikipedia, downloads question lists from GitHub, searches the web through Tavily when a key is set, and its worker scrapes career sites. ai queues every run in Redis; the Taskiq worker takes it, scrapes career sites for discovery, and writes progress back to Redis. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
     <p class="cap">Swimlanes are where each piece runs. The server owns the only database, a local MongoDB; the ai tier and the MCP server hold no connection string. ai acts with your forwarded JWT, and the <code>jobpilot</code> MCP server lets Claude Code read your jobs, matches and resumes with a read-only personal access token.</p>
     <p class="cap">Discovery, process, analysis, scoring and follow-up drafts run in the Taskiq worker. ai queues the run in Redis and streams its progress back to the page, so a reload of ai leaves a run going. The worker runs the same agents as ai, so it also calls the server, Ollama and Voyage; only its own scrape line is drawn.</p>
-    <p class="cap">Five things reach the internet from the ai tier. Discovery reads public Workday, Oracle, Greenhouse and Lever job feeds. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Interview prep reads Wikipedia for company facts and sends only the company's name, as a page title. It also downloads whole question lists from GitHub, the same ones for every job, at most once a week. With a Tavily key set, it searches the web for skills those lists miss, and Glassdoor for questions reported at the company, sending only the skill’s or the company’s name. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
+    <p class="cap">Five things reach the internet from the ai tier. Discovery reads public Workday, Oracle, Greenhouse, Lever and SuccessFactors job lists, and job sitemaps. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Interview prep reads Wikipedia for company facts and sends only the company's name, as a page title. It also downloads whole question lists from GitHub, the same ones for every job, at most once a week. With a Tavily key set, it searches the web for skills those lists miss, and Glassdoor for questions reported at the company, sending only the skill’s or the company’s name. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
   </div>
 </section>
 
@@ -423,11 +423,11 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <p>api → agents → llm / rag / client. Nothing here touches a database. Two processes: the API on :8001 and the Taskiq worker. One run per kind at a time: start returns 202, your own running run 200, another account's 409.</p>
     <div class="cardgrid">
       <div class="fc k-web"><div class="t"><span class="ico" data-i="redis"></span>api/runs · worker.py</div><div class="d">Run state, results, events and heartbeat in Redis. No heartbeat for 30 s: the run is marked failed, and the message says how to start the worker</div><div class="s">config/broker.py · redelivery after 6 h · finished runs deleted after 1 min</div></div>
-      <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday, Oracle, Greenhouse and Lever sources, Semaphore(4), shared budget, expiry sweep after every run. Agent search repeats with new titles, up to 4 searches</div><div class="s">POST /runs/discovery/start · …/events</div></div>
+      <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday, Oracle, Greenhouse, Lever, SuccessFactors and sitemap sources, Semaphore(4), shared budget, expiry sweep after every run. Agent search repeats with new titles, up to 4 searches</div><div class="s">POST /runs/discovery/start · …/events</div></div>
       <div class="fc k-web"><div class="t">api/enrichment · analysis</div><div class="d">Process: brief and details, two at a time in pages of 10, no match. Analyze: ≤50 jobs a click, two at a time, then the match; a click while one is going queues into it</div><div class="s">/runs/enrichment · /runs/analysis</div></div>
       <div class="fc k-web"><div class="t">api/scoring</div><div class="d">≤50 jobs inside your Search targets; a failure is recorded, the run goes on</div><div class="s">POST /runs/scoring/start</div></div>
       <div class="fc k-web"><div class="t">api/followup</div><div class="d">Drafts a message, or waits, for each overdue application, ≤8 a run; you send it</div><div class="s">POST /runs/followup/start</div></div>
-      <div class="fc k-web"><div class="t">api/tailoring · interview · capture · answers</div><div class="d">Plain requests: tailor and cuts, interview prep a round at a time, parse a captured page, suggest stored answers</div><div class="s">/tailoring/{jobId} · /interview/{jobId}?round= · /capture/{descId} · /answers/suggest</div></div>
+      <div class="fc k-web"><div class="t">api/tailoring · interview · capture · answers · companies</div><div class="d">Plain requests: tailor and cuts, interview prep a round at a time, parse a captured page, suggest stored answers</div><div class="s">/tailoring/{jobId} · /interview/{jobId}?round= · /capture/{descId} · /answers/suggest</div></div>
       <div class="fc k-web"><div class="t">agents/</div><div class="d">matching (rectify), cleaning, gates, inventory, tailoring, cuts, interview, parsing, answers, evidence. Loops where the model picks the next step: discovery, followup, research</div><div class="s">ai/agents</div></div>
       <div class="fc k-web"><div class="t">config/llm.generate</div><div class="d">Strict JSON schema, temperature 0, ≤3 attempts, context budget, &lt;document&gt; fence against injection</div><div class="s">roles DEFAULT · BRIEF · INVENTORY · MATCH</div></div>
       <div class="fc k-web"><div class="t">rag/</div><div class="d">embeddings (Voyage voyage-4-lite, 1024 dims checked), indexing (batches of 32), retrieval (nearest_spans, threshold 0.45)</div><div class="s">ai/rag</div></div>
@@ -494,6 +494,7 @@ const FMAP = {
       { title: 'Dashboard · :3000', icon: 'nextjs', kind: 'mob', cards: [
         ['d1', 'Sign in', 'Login · signup · token refresh', '/login · /signup'],
         ['d3', 'Settings', 'Search targets, places by country and city · career sources · API tokens · Run discovery · Agent search', '/settings'],
+        ['d10', 'Companies', 'Add by careers address · test · edit · switch on or off · last result', '/companies'],
         ['d2', 'My details · Resume', 'Profile sections · template → base resume', '/profile · /resume'],
         ['d4', 'Unprocessed · Process jobs · Search', 'Process briefs · filter by tech stack, place and work mode', '/unprocessed · /process · /search'],
         ['d5', 'Pipeline · Job page', 'Analyze · score · board columns', '/ · /jobs/[id]'],
@@ -519,7 +520,7 @@ const FMAP = {
         ['app', 'application', 'Board · fill · status · insights · follow-ups · prep'],
         ['aist', 'resume_chunk · skill_inventory · llm_usage', 'Stores the ai tier writes over HTTP'],
         ['airun', 'ai runs', 'Discovery · process · analysis · scoring · follow-ups', 'queued by ai, done by the Taskiq worker'],
-        ['aireq', 'ai requests', 'Tailoring · interview prep · capture · answer suggestions'],
+        ['aireq', 'ai requests', 'Tailoring · interview prep · capture · answer suggestions · finding and testing a company\'s board'],
       ] },
     ] },
     { head: ['③ Data and services', [['mongodb', ''], ['ollama', ''], ['latex', ''], ['web', '']]], spread: true, groups: [
@@ -536,20 +537,21 @@ const FMAP = {
         ['redis', 'Redis', 'Queue, state and progress of every run', 'finished runs deleted after 1 min', 'redis', 'svc'],
         ['ollama', 'Ollama', 'Every generation call', 'qwen3.5:9b · on this machine', 'ollama', 'svc'],
         ['voy', 'Voyage', 'Embeddings only; the text sent leaves this machine', 'voyage-4-lite · 1024 dims', 'web', 'svc'],
-        ['wd', 'Career sites', 'Workday · Oracle · Greenhouse · Lever', 'robots.txt · ≤2 per host', 'web', 'svc'],
+        ['wd', 'Career sites', 'Workday · Oracle · Greenhouse · Lever · SuccessFactors · sitemaps', 'robots.txt · ≤2 per host', 'web', 'svc'],
         ['wiki', 'Wikipedia · GitHub · Tavily', 'Company facts, question lists, web search with a key', 'only a company or skill name is sent', 'web', 'svc'],
       ] },
     ] },
   ],
   links: [
     ['d1', 'acc', 'mob'], ['d3', 'prof', 'mob'], ['d3', 'acc', 'mob'], ['d3', 'job', 'mob'], ['d3', 'airun', 'mob'],
+    ['d10', 'job', 'mob'], ['d10', 'aireq', 'mob'],
     ['d2', 'prof', 'mob'], ['d2', 'res', 'mob'], ['d4', 'job', 'mob'], ['d4', 'airun', 'mob'],
     ['d5', 'airun', 'mob'], ['d5', 'match', 'mob'], ['d5', 'app', 'mob'], ['d6', 'match', 'mob'],
     ['d7', 'aireq', 'mob'], ['d7', 'res', 'mob'], ['d8', 'app', 'mob'], ['d8', 'airun', 'mob'], ['d9', 'app', 'mob'], ['d9', 'aireq', 'mob'],
     ['e1', 'acc', 'web'], ['e2', 'aireq', 'web'], ['e2', 'job', 'web'], ['e3', 'app', 'web'], ['e3', 'prof', 'web'], ['e4', 'app', 'web'],
     ['acc', 'c_acc', 'data'], ['prof', 'c_prof', 'data'], ['prof', 'c_tpl', 'data'], ['job', 'c_jobs', 'data'], ['match', 'c_match', 'data'],
     ['res', 'c_res', 'data'], ['res', 'c_tpl', 'data'], ['res', 'pdf', 'data'], ['app', 'c_app', 'data'], ['aist', 'c_ai', 'data'],
-    ['airun', 'redis', 'data'], ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'], ['airun', 'voy', 'data'], ['aireq', 'voy', 'data'], ['aireq', 'wiki', 'data'], ['e3', 'aireq', 'web'],
+    ['airun', 'redis', 'data'], ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'], ['airun', 'voy', 'data'], ['aireq', 'voy', 'data'], ['aireq', 'wiki', 'data'], ['aireq', 'wd', 'data'], ['e3', 'aireq', 'web'],
   ],
 };
 const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -587,7 +589,7 @@ const DMAP = {
       { kind: 'out', cards: [
         ['jobs', 'jobs', 'One posting, shared across accounts', 'dedupHash unique', 'mongodb', 'db'],
         ['job_descriptions', 'job_descriptions', "The posting's page and the brief every step reuses", 'contentHash unique', 'mongodb', 'db'],
-        ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday, Oracle, Greenhouse, Lever', 'mongodb', 'db'],
+        ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday, Oracle, Greenhouse, Lever, SuccessFactors, sitemaps', 'mongodb', 'db'],
         ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', '', 'mongodb', 'db'],
         ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl', 'not in MongoDB', 'latex', 'svc'],
         ['runs', 'Run state', 'Redis: each run’s fields, results, progress events and heartbeat', 'jobpilot:{kind}:{run id}:* · deleted 1 min after a run ends', 'redis', 'svc'],
@@ -657,7 +659,7 @@ const AIMAP = {
         ['i-oll', 'Ollama', 'qwen3.5:9b · every generation call', '127.0.0.1:11434', 'ollama'],
         ['i-voy', 'Voyage', 'voyage-4-lite embeddings; the text sent leaves this machine', 'api.voyageai.com', 'web'],
         ['i-srv', 'server :8000', '/api/* with your JWT, or a read-only PAT', 'the only database', 'fastapi'],
-        ['i-wd', 'Career sites', 'Workday · Oracle · Greenhouse · Lever · robots-checked', 'discovery; expiry is Workday only', 'web'],
+        ['i-wd', 'Career sites', 'Workday · Oracle · Greenhouse · Lever · SuccessFactors · sitemaps · robots-checked', 'discovery; expiry is Workday only', 'web'],
         ['i-wk', 'Wikipedia · GitHub · Tavily', 'Company pages · question lists · web search, only with TAVILY_API_KEY', 'gets a company or skill name at most', 'web'],
       ] },
     ] },

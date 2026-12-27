@@ -1315,10 +1315,11 @@ unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 test → 7 SuccessFactors → 6 Zwayam → RippleHire, Avature and Phenom (`P12-31`…`P12-33`) →
 single-company sites (`P12-18`, Stage 5, `P12-34`, `P12-35`) → 8 Render + parse.
 
-**What "the whole list" means.** Of the 118 companies: 47 are covered, 49 can be added or need a look
-first, HubSpot is supported but has no India jobs, and 21 are Capture only (`P12-51`): 15 refused by
-robots.txt and 6 behind a bot check. So at most about 97 can be scraped. An investigation that ends in
-"not possible" moves that company to Capture only.
+**What "the whole list" means.** Of the 118 companies, after all their careers links were checked on
+2026-12-27: 74 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
+board, and HubSpot has no India jobs) and 8 are pending. Persistent, Cyient, Coforge and ITC Infotech wait for Zwayam (Stage 6), Siemens and
+Tesco for Avature (`P12-32`), Mercedes-Benz for `P12-20`, and Atlassian for an adapter of its own.
+An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
 |---|---|---|---|---|
@@ -1326,12 +1327,12 @@ robots.txt and 6 behind a bot check. So at most about 97 can be scraped. An inve
 | 2 | Workday | 41 | ✅ | `P12-08`…`P12-12` |
 | 3 | Oracle Recruiting Cloud | 8 | ✅ | `P12-13`…`P12-16` |
 | 4 | Greenhouse, Lever, Eightfold | 20 | 🟡 | `P12-17`, `P12-18` |
-| 5 | Company-specific adapters | 7 | ⬜ | `P12-19`…`P12-22` |
-| 6 | Zwayam | 5 | ⬜ | `P12-23`…`P12-25` |
-| 7 | SAP SuccessFactors | 7 | ⬜ | `P12-26`…`P12-28` |
+| 5 | Company-specific adapters | 7 | 🟡 | `P12-19`…`P12-22` |
+| 6 | Zwayam | 4 | ⬜ | `P12-23`…`P12-25` |
+| 7 | SAP SuccessFactors | 7 | ✅ | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | 15 | ⬜ | `P12-29`, `P12-30` |
-| 9 | The remaining platforms | 20 | ⬜ | `P12-31`…`P12-35` |
-| 10 | Companies page and running it | — | 🟡 **next** | `P12-36`…`P12-40`, `P12-48`…`P12-51`, plus `P3-07` / `P3-27` |
+| 9 | The remaining platforms | 20 | 🟡 | `P12-31`…`P12-35` |
+| 10 | Companies page and running it | — | 🟡 **next** | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
 | 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
 
 #### Stage 1 — Foundation
@@ -1435,34 +1436,42 @@ outage there that day.
 #### Stage 5 — Company-specific adapters
 ⬜ **not started.** **7 companies** that work today but share no platform.
 
-- ⬜ `P12-19` 🟡 *(was `P3-18`)* **Capgemini adapter** — `GET cg-jobstream-api.azurewebsites.net/api/job-search`. The
+- ⬜ `P12-19` 🟡 *(was `P3-18`; its SuccessFactors site is readable since `P12-27` but had 42 India jobs, against
+  920 here)* **Capgemini adapter** — `GET cg-jobstream-api.azurewebsites.net/api/job-search`. The
   description comes in the list response, so one call per page and no detail fetch
 - ⬜ `P12-20` 🟡 *(was `P3-52`, 08·P5-02)* Mercedes-Benz: `jobs.api.mercedes-benz.com/search`. Find the India /
   MBRDI filter parameter first, since `country=IN` did not narrow it
-- ⬜ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
-  find the detail URLs
-- ⬜ `P12-22` 🟡 *(was `P3-53`, 08·P5-04)* Server-rendered HTML lists: Birlasoft (`jobs.birlasoft.com/search`)
-  and Intuit (`jobs.intuit.com` category pages; `/search-jobs/` is robots-disallowed)
+- ✅ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
+  find the detail URLs. *2026-12-27: `sources/jobpage.py`, with the sitemap adapter (`P12-52`) finding the
+  URLs. Reads Bank of America, Société Générale and NTT Data*
+- ✅ `P12-22` 🟡 *(was `P3-53`, 08·P5-04)* Server-rendered HTML lists: Birlasoft (`jobs.birlasoft.com/search`)
+  and Intuit (`jobs.intuit.com` category pages; `/search-jobs/` is robots-disallowed). *2026-12-27: Birlasoft is a
+  SuccessFactors site (`P12-27`), and Intuit is read through its sitemap (`P12-52`)*
 
 #### Stage 6 — Zwayam
-⬜ **not started** (reopened 2026-12-27). **5 Indian IT services companies** on one identical Angular app.
+⬜ **not started** (reopened 2026-12-27). **4 Indian IT services companies** on one identical Angular app.
 
 - ⬜ `P12-23` 🟡 *(was `P3-54`, 08·P6-01)* Capture the real request once in a browser (DevTools → Network). The
   endpoints are known (`public.zwayam.com/jobs-service/v1/jobs/search`), but a hand-built payload
   returns 400
 - ⬜ `P12-24` 🟡 *(was `P3-55`, 08·P6-02)* `ai/sources/zwayam.py`, keyed by `companyId`: ITC Infotech `15154`,
-  Happiest Minds `15974`; find the others the same way
-- ⬜ `P12-25` 🟡 *(was `P3-56`, 08·P6-03)* Seed ITC Infotech, Happiest Minds, Cyient, Persistent and Coforge
+  find the others the same way. Happiest Minds (`15974`) is Capture only: its own site refuses crawlers
+- ⬜ `P12-25` 🟡 *(was `P3-56`, 08·P6-03)* Seed ITC Infotech, Cyient, Persistent and Coforge
 
 #### Stage 7 — SAP SuccessFactors
-⬜ **not started** (reopened 2026-12-27). **7 companies**, most of them large Indian employers.
+✅ **built and added 2026-12-27.** **7 companies**, most of them large Indian employers.
 
-- ⬜ `P12-26` 🟡 *(was `P3-57`, 08·P7-01)* Find the public job-search call the Career Site Builder front end
-  makes. The OData API needs auth and is out of scope
-- ⬜ `P12-27` 🟡 *(was `P3-58`, 08·P7-02)* `ai/sources/successfactors.py`. Where there's no JSON, fall back to the
-  rendered list (Birlasoft's pattern in `P12-22`)
-- ⬜ `P12-28` 🟡 *(was `P3-59`, 08·P7-03)* Seed Wipro, HCLTech, EY, Atos, Fujitsu and Standard Chartered. NetApp
-  stays disabled because its host disallows everything
+- ✅ `P12-26` 🟡 *(was `P3-57`, 08·P7-01)* Find the public job-search call the Career Site Builder front end
+  makes. The OData API needs auth and is out of scope. *2026-12-27: `/search/` is built by the
+  server and takes a title and a country. The newer design calls `/services/`, which robots.txt forbids*
+- ✅ `P12-27` 🟡 *(was `P3-58`, 08·P7-02)* `ai/sources/successfactors.py`. Where there's no JSON, fall back to the
+  rendered list (Birlasoft's pattern in `P12-22`). *2026-12-27: dry-run on Deloitte, EY, Capgemini,
+  Atos and Birlasoft. Wipro, HCLTech and Standard Chartered use the newer design and are read through
+  their sitemap*
+- ✅ `P12-28` 🟡 *(was `P3-59`, 08·P7-03)* Seed Wipro, HCLTech, EY, Atos, Fujitsu and Standard Chartered. *2026-12-27: all
+  added. Fujitsu's board (`www.jobs.global.fujitsu.com`) names cities and never a country, so India is now
+  read from Indian city names. Added with them: Deloitte, Capgemini, Birlasoft, Bank of
+  America and Société Générale. NetApp came with `P12-52`*
 
 #### Stage 8 — Render + parse fallback
 ⬜ **not started** (reopened 2026-12-27). For the **15 companies** with no feed, plus anything a later stage gives up
@@ -1481,21 +1490,24 @@ bot challenge. The plan doesn't try to get past one. Those companies are covered
 extension's capture button instead, when you open a posting yourself.
 
 #### Stage 9 — The remaining platforms, one at a time
-⬜ **not started** (reopened 2026-12-27). **20 companies** on platforms each used by only one to three of them. Each task
+🟡 **links checked 2026-12-27; Avature is next here.** **20 companies** on platforms each used by only one to three of them. Each task
 is an investigation that ends in one of three outcomes: an adapter, Stage 8, or "extension capture
 only".
 
 - ⬜ `P12-31` 🟡 *(was `P3-61`, 08·P9-01)* RippleHire: LTIMindtree, Mphasis, UST. Needs a session token, so check
-  whether the career site issues one anonymously
+  whether the career site issues one anonymously. *2026-12-27: Mphasis and UST are Capture only until
+  then. LTIMindtree is read from its SuccessFactors site, which had only 2 or 3 India jobs*
 - ⬜ `P12-32` 🟡 *(was `P3-62`, 08·P9-02)* Avature: Deloitte, Tesco, Siemens. Check Deloitte's robots.txt first,
-  since it ends in a catch-all `Disallow`
+  since it ends in a catch-all `Disallow`. *2026-12-27: Deloitte is read through SuccessFactors.
+  Tesco (42 India jobs, with `JobPosting` data) and Siemens (934 results for "india", without) are left*
 - ⬜ `P12-33` 🟡 *(was `P3-63`, 08·P9-03)* Phenom: Virtusa (Akamai-blocked), Snowflake, NatWest (Cloudflare;
-  Workday underneath is unconfirmed)
-- ⬜ `P12-34` 🟡 *(was `P3-64`, 08·P9-04)* Own apps: Goldman Sachs (only `/roles/` allowed), Walmart (`/api`
-  disallowed), EPAM
-- ⬜ `P12-35` 🟡 *(was `P3-65`, 08·P9-05)* Single-company platforms: Infosys (SmartDreamers), KPMG
+  Workday underneath is unconfirmed). *2026-12-27: Virtusa is Capture only until then*
+- ✅ `P12-34` 🟡 *(was `P3-64`, 08·P9-04)* Own apps: Goldman Sachs (only `/roles/` allowed), Walmart (`/api`
+  disallowed), EPAM. *2026-12-27: Walmart is read from its Workday board; the other two are Capture only*
+- ✅ `P12-35` 🟡 *(was `P3-65`, 08·P9-05)* Single-company platforms: Infosys (SmartDreamers), KPMG
   (TalentRecruit), UBS (PeopleFluent), Teradata (GR8 People), Schneider (Taleo), CGI (Njoyn, bot
-  manager), Sasken (HireWand), Qualcomm (Eightfold, gated)
+  manager), Sasken (HireWand), Qualcomm (Eightfold, gated). *2026-12-27: KPMG is read from its Oracle
+  board. Infosys, UBS, Schneider, CGI, Sasken and Qualcomm are Capture only*
 
 #### Stage 10 — Companies page and running it
 🟡 **runs by hand; the Companies page is next.** Turning a set of adapters into something you use every
@@ -1521,29 +1533,36 @@ The list stays shared between accounts. Each person runs their own copy.
   endpoint is visible rather than silent
   *2026-12-27: `career_sources.failedRuns` counts them and Settings → Sources names the company. Results
   under an hour apart are one try. Not covered: a board that answers with no listings and no error*
-- ⬜ `P12-38` 🟠 *(was `P3-20`)* ATS detection from a pasted careers URL — host first, then the page's embed script;
+- ✅ `P12-38` 🟠 *(was `P3-20`)* ATS detection from a pasted careers URL — host first, then the page's embed script;
   stored on the `career_source` so it runs once per company. *In `ai`, through the
   robots-checked fetcher. Oracle's site number is read from the page, since a wrong one is answered
-  with the default site. An address no adapter reads is reported as not supported, never guessed*
+  with the default site. An address no adapter reads is reported as not supported, never guessed.
+  2026-12-27: `POST /api/companies/detect` (`sources/detect.py`). Of the 67 seeded addresses 61 came back
+  exact, 5 are refused by robots.txt, and JPMorgan was down. It also reads a company's own careers page when
+  that names one board; 8 of 19 tried did. Pages built in the browser usually name none. A robots.txt
+  that could not be read is now retried, and reported as an error rather than a refusal*
 - ✅ `P12-48` 🟠 `career_source` accepts Capture-only companies: a mode of `scrape` or `capture_only`, where
   Capture only needs a careers URL and no platform, and discovery never picks it up. Settings are
   checked per platform (Workday needs `tenant`, `wd`, `site`; Oracle `host`, `site`; the others
   `board`), so a bad edit is refused rather than failing in the next run
   *2026-12-27: a Capture-only company can never be switched on, which is what keeps discovery away from
   it. Values are limited to letters, digits, `.`, `-` and `_`, since they go into fetched URLs*
-- ⬜ `P12-50` 🟠 **Test a company:** `ai` runs its adapter once with your saved targets and returns how many
+- ✅ `P12-50` 🟠 **Test a company:** `ai` runs its adapter once with your saved targets and returns how many
   listings it saw and a few matching titles. **Writes no jobs** and does not touch `failedRuns`
+  *2026-12-27: `POST /api/companies/test`. It takes the settings on screen rather than a saved company, so
+  a board can be tried before it is added. One page a search and at most five matches, so it samples a
+  board and does not count it*
 
 **UI**
-- 🟡 `P12-39` 🟠 *(was `P3-27`)* Settings: add a company by pasting its careers URL, showing the detected ATS; a
+- ✅ `P12-39` 🟠 *(was `P3-27`)* Settings: add a company by pasting its careers URL, showing the detected ATS; a
   **Run discovery** button showing the last run's report. *The button and the live Sources rail
-  are built (`DiscoverySources`), replacing the fixture list. Adding a company by URL moves to the
-  Companies page and waits on `P12-38`*
-- ⬜ `P12-49` 🟠 **Companies page** of its own in the sidebar: search, platform, last result and failing mark for
+  are built (`DiscoverySources`), replacing the fixture list. 2026-12-27: adding by URL is on the
+  Companies page. It warns when another company already reads the same board*
+- ✅ `P12-49` 🟠 **Companies page** of its own in the sidebar: search, platform, last result and failing mark for
   every company; edit its address and settings; switch it on or off; **Test** (`P12-50`).
   The name stays fixed: it is part of the hash that recognises a job already stored.
   Settings keeps **Run discovery**. No delete: a company is switched off, and running the seed again
-  would bring a deleted one back
+  would bring a deleted one back. *2026-12-27: `/companies`, with `CompanyDialog` for add and edit*
 - ✅ `P12-40` *(was `P3-39`)* **Run discovery with a limit.** `POST /api/runs/discovery/start` takes an optional
   `{"limit": N}` (1–500): the run stops once N **new** jobs are stored — duplicates do not
   count, since a stored posting is recognised before its detail is fetched. The limit is one
@@ -1556,10 +1575,21 @@ The list stays shared between accounts. Each person runs their own copy.
   lands; the number stored is still exact*
 
 **Data**
-- ⬜ `P12-51` 🟠 Seed the 21 Capture-only companies with their careers links. Refused by robots.txt: Palo Alto
-  Networks, Lowe's, PwC, Citi, Zoom, Adobe, DXC Technology, NetApp, ServiceNow, Bosch, Sopra Steria,
-  Western Digital, Nagarro, T-Systems and Freshworks. Behind a bot check: IBM India, TCS, Cognizant,
-  Fidelity, Wells Fargo and GlobalLogic. The first seven are already registered and change mode
+- ✅ `P12-51` 🟠 Seed the 19 Capture-only companies with their careers links. Palo Alto Networks, Lowe's, PwC, Citi
+  and Zoom were already registered and changed mode; their robots.txt refuses us. Added: ServiceNow,
+  Sopra Steria, Cognizant, Fidelity, Wells Fargo, Western Digital, T-Systems, Freshworks, GlobalLogic,
+  NetApp, Bosch, Nagarro, IBM India and TCS.
+  *2026-12-27: the reason first given for most of the 14 was wrong. What refuses crawlers is
+  SmartRecruiters' API, not those companies' own sites, and no bot check was met this time. See `P12-52`.
+  Adobe and DXC were on this list by mistake: one failed read of their robots.txt had been recorded as
+  a refusal (fixed in `P12-38`)*
+- ✅ `P12-52` 🟠 **Sitemap adapter:** one adapter for any careers site that lists its jobs in `sitemap.xml` and
+  describes each with schema.org `JobPosting` data. **Find platform** recognises such a site by itself
+  *2026-12-27: `sources/sitemap.py`, dry-run on ServiceNow, Cognizant, Fidelity, Wells Fargo, Sopra Steria
+  and NetApp. Titles are judged on the words in the address, so skills are not searched. Those six are switched on, and
+  so are NTT Data, Teradata, Intuit, NatWest Group and Snowflake, found the same way. Western
+  Digital, T-Systems and Freshworks stay Capture only: SmartRecruiters' pages allow crawlers but its
+  API refuses them, and the refusal is respected*
 
 #### Stage 11 — Free company discovery
 ⛔ **left out 2026-12-27.** Finds companies that aren't in the sheet but are hiring for your role on a
@@ -2294,7 +2324,7 @@ fail stays on Unprocessed with its error and a Retry.
   Certifications}`. The service functions and models only they used went too; tests that
   staged or inspected through them now go through the services. Kept on purpose, though
   nothing calls them yet: the profile deletes (My Details has no delete button), template
-  upload / read / update / download, `POST /career-source` (`P12-39`) and `PUT
+  upload / read / update / download, `POST /career-source` (used since `P12-39`) and `PUT
   /application/applicant` (its only way in)
 
 **CI runs on every pull request** (`CC-05`, green since PR #65), so both suites now guard every change
@@ -2308,7 +2338,7 @@ Recounted on 2026-12-27. `server/` mounts 16 modules with 100 endpoints under `/
 collections; every `/api` endpoint except signup, login and refresh needs a token. The AI tier
 (`ai/api/`, port 8001) adds discovery, enrichment, analysis, scoring, follow-ups, tailoring,
 interview prep, capture, answer suggestions and settings; the long ones run in a Taskiq worker.
-Tests: 792 pass in `ai/tests/` (7 live-model ones not run); `server/tests/` has 399 test functions,
+Tests: 821 pass in `ai/tests/` (7 live-model ones not run); `server/tests/` has 399 test functions,
 not run whole on this date. CI was last green on 2026-12-24 and runs on every pull request (`CC-05`).
 
 **Almost everything runs on this machine:** a local MongoDB, Redis, and Ollama for generation

@@ -18,6 +18,7 @@ from api import (
     analysis,
     answers,
     capture,
+    companies,
     discovery,
     enrichment,
     followup,
@@ -31,6 +32,7 @@ from config.errors import DomainError, handle_domain_error
 
 MODULES = (
     discovery,
+    companies,
     enrichment,
     analysis,
     scoring,

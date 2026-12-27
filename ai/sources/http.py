@@ -50,6 +50,8 @@ class Fetcher:
         )
         self._robots: dict[str, RobotFileParser] = {}
         self._slots: dict[str, asyncio.Semaphore] = {}
+        # Origins whose robots.txt never answered: refused like a "no", reported apart.
+        self._unread: set[str] = set()
 
     async def __aenter__(self) -> Self:
         return self
@@ -66,8 +68,14 @@ class Fetcher:
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
         if origin not in self._robots:
-            self._robots[origin] = await self._read_robots(origin, parts.netloc)
+            self._robots[origin] = await self._read_robots(origin)
         return self._robots[origin].can_fetch(USER_AGENT, url)
+
+    def robots_unread(self, url: str) -> bool:
+        """Whether `url` is refused only because its robots.txt could not be read, which
+        may pass, rather than because the site said no."""
+        parts = urlsplit(url)
+        return f"{parts.scheme}://{parts.netloc}" in self._unread
 
     async def get_json(self, url: str, **kwargs: Any) -> Any:
         return (await self._send("GET", url, **kwargs)).json()
@@ -78,18 +86,24 @@ class Fetcher:
     async def get_text(self, url: str) -> str:
         return (await self._send("GET", url, headers={"Accept": "text/html"})).text
 
-    async def _read_robots(self, origin: str, host: str) -> RobotFileParser:
+    async def get_xml(self, url: str) -> str:
+        # Wells Fargo answers 406 unless anything at all is accepted as a last resort.
+        accept = {"Accept": "application/xml,text/xml,*/*;q=0.5"}
+        return (await self._send("GET", url, headers=accept)).text
+
+    async def _read_robots(self, origin: str) -> RobotFileParser:
         parser = RobotFileParser()
         try:
-            async with self._slot(host):
-                # The client's default Accept is JSON, and Workday answers a JSON
-                # request for robots.txt with a 406.
-                response = await self._client.get(
-                    f"{origin}/robots.txt", headers={"Accept": "text/plain"}
-                )
+            # The client's default Accept is JSON, and Workday answers a JSON request for
+            # robots.txt with a 406. Retried, because one passing 503 would otherwise
+            # refuse the company for the whole run.
+            response = await self._request(
+                "GET", f"{origin}/robots.txt", headers={"Accept": "text/plain"}
+            )
         except httpx.HTTPError:
             # No answer is not permission.
             parser.disallow_all = True
+            self._unread.add(origin)
             return parser
 
         # Only a file that is not there permits everything. Any other refusal — an
@@ -99,6 +113,8 @@ class Fetcher:
             parser.allow_all = True
         elif response.status_code >= 400:
             parser.disallow_all = True
+            if response.status_code in RETRY_STATUSES:
+                self._unread.add(origin)
         else:
             parser.parse(response.text.splitlines())
         return parser
@@ -106,7 +122,11 @@ class Fetcher:
     async def _send(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         if not await self.allowed(url):
             raise RobotsDisallowed(url)
+        response = await self._request(method, url, **kwargs)
+        response.raise_for_status()
+        return response
 
+    async def _request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         host = urlsplit(url).netloc
         for attempt in range(ATTEMPTS):
             async with self._slot(host):
@@ -114,8 +134,6 @@ class Fetcher:
             if response.status_code not in RETRY_STATUSES or attempt == ATTEMPTS - 1:
                 break
             await asyncio.sleep(_backoff(response, attempt))
-
-        response.raise_for_status()
         return response
 
     def _slot(self, host: str) -> asyncio.Semaphore:

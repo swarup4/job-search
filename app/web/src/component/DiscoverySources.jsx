@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, Play, RefreshCw, Sparkles } from "lucide-react";
 
 import { useDiscovery } from "@/component/DiscoveryContext";
@@ -10,10 +11,9 @@ import { Button } from "@/component/ui/button";
 import { Input } from "@/component/ui/field";
 import { Toggle } from "@/component/ui/toggle";
 import { Tooltip } from "@/component/ui/tooltip";
+import { ROUTES } from "@/routes";
+import { describeResult, isCaptureOnly, isFailing } from "@/util/company";
 import { cn } from "@/util/helper";
-
-// One bad run is often a passing outage; two in a row is worth a look.
-const FAILING_AFTER = 2;
 
 /**
  * The Sources rail on Settings: every registered career source with its last result
@@ -88,7 +88,10 @@ export function DiscoverySources() {
             </div>
 
             <p className="border-b border-border px-5 py-3 text-[12.5px] text-muted-foreground">
-                {summary(sources, enabled, run)}
+                {summary(sources, enabled, run)}{" "}
+                <Link href={ROUTES.companies} className="underline hover:text-foreground">
+                    Manage companies
+                </Link>
             </p>
 
             {failing.length ? (
@@ -144,7 +147,7 @@ export function DiscoverySources() {
                             would look like it did something it cannot. */}
                         <Toggle
                             on={source.enabled}
-                            disabled={running || source.mode === "capture_only"}
+                            disabled={running || isCaptureOnly(source)}
                             label={`${source.enabled ? "Disable" : "Enable"} ${source.name}`}
                             onChange={(value) => setEnabled(source, value)}
                         />
@@ -153,11 +156,6 @@ export function DiscoverySources() {
             </div>
         </Panel>
     );
-}
-
-/** A company switched off is not scraped, so its old failures are no longer news. */
-function isFailing(source) {
-    return source.enabled && source.failedRuns >= FAILING_AFTER;
 }
 
 function summary(sources, enabled, run) {
@@ -175,18 +173,12 @@ function summary(sources, enabled, run) {
 }
 
 function describe(source, live, running) {
-    if (source.mode === "capture_only") return "Capture only: save its jobs with the extension";
+    if (isCaptureOnly(source)) return "Capture only: save its jobs with the extension";
     if (!source.enabled) return source.notes ? `disabled — ${source.notes}` : "disabled";
 
     const result = live.get(source.name) ?? (running ? null : source.lastResult);
-    if (!result) return running ? "waiting…" : "not run yet";
-    if (result.skipped) return "skipped — limit reached";
-    if (result.blocked) return "blocked by robots.txt";
-    if (result.error && !result.new && !result.duplicate) return `error — ${result.error}`;
-
-    const parts = [`${result.new} new`, `${result.duplicate} already stored`];
-    if (result.failed) parts.push(`${result.failed} failed`);
-    return parts.join(" · ");
+    if (!result && running) return "waiting…";
+    return describeResult(result);
 }
 
 function ago(timestamp) {

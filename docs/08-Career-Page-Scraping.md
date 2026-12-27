@@ -70,10 +70,63 @@ column but keeps its application.
 The sweep covers Workday postings only. A Greenhouse, Lever or Oracle posting that is taken
 down is not marked as expired yet.
 
+### Managing the companies
+
+The dashboard's **Companies** page lists every company with its platform and last result. There you can
+search, switch one on or off, edit its address and settings, or add one by pasting its careers address.
+The list is shared by every account on this machine. A name cannot be changed, because it is part of
+how a stored job is recognised. A company is never deleted, only switched off.
+
+### Finding the platform
+
+`POST /api/companies/detect` on the `ai` service takes a careers address and answers with the platform and
+the settings its adapter needs. It saves nothing. **Find platform** on the Companies page calls it.
+
+- A board's own address (Workday, Greenhouse, Lever) is read from the link alone.
+- For Oracle the page is fetched, because only the page shows the real site number.
+- For a company's own site the page is fetched once and searched for a board link. It must name exactly
+  one. If it names none or several, the answer says so.
+- A page that builds its job list in the browser usually names none. Paste the job list's own address.
+- A robots.txt refusal, or a 401 or 403, suggests Capture only. A site that is down does not.
+
+### Sites read through their sitemap
+
+Many careers sites list every job in `sitemap.xml` and describe each one with schema.org `JobPosting`
+data, both meant for search engines. One adapter, `ai/sources/sitemap.py`, reads any of them; its only
+setting is the host. **Find platform** tries it when a page names no known board and has no SuccessFactors search page.
+
+- The sitemap gives only addresses, so titles are first judged on the words in the address. Only pages
+  that could match are fetched, newest first and at most 300 a run. An address that holds only a code
+  (Whatfix's `/jobs/fk0zcnq/`) is fetched to learn its title.
+- The place is on the job's page, so a matching job in another country is fetched on every run.
+- Your skills are not searched, because that would mean reading every job on the site.
+- It never follows a sitemap to another host.
+
+### SuccessFactors sites
+
+`ai/sources/successfactors.py` reads a SuccessFactors site through its own search page, narrowed by title
+and country, so few pages are fetched. Your skills are searched too. Its only setting is the host.
+
+The newer SuccessFactors design (Wipro, HCLTech, Standard Chartered) fills its list from an address its
+robots.txt forbids. Those sites are read through their sitemap instead. HCLTech's pages give the country
+but no city in a form that can be relied on.
+
+Both adapters read job pages with `ai/sources/jobpage.py`. When a page names cities and no country, as
+Fujitsu's do, India is read from the names of its large cities. A date such as 06/05/2026 is left out, because
+nothing says which number is the month.
+
+### Testing a board
+
+**Test**, when adding or editing a company, calls `POST /api/companies/test` with the platform and settings
+on screen, so they can be tried before saving. The adapter runs once with your saved targets, one page a
+search, and answers with how many listings it read and up to five that match. It stores no job and does
+not count as a run. If nothing matches, it shows other titles from the board, which helps to spot a side
+board: GitLab's careers page leads to `gitlabcrm`, but its jobs are on `gitlab`.
+
 ### Failing companies
 
 A run counts as bad when the board errors before any listing, or when three or more postings fail and
-none can be read. After two bad runs in a row, Settings → Sources names the company as failing; one good
+none can be read. After two bad runs in a row, Settings and the Companies page mark the company as failing; one good
 run clears it. Results less than an hour apart count as one run, because Agent search can scrape a
 company four times. A robots.txt refusal is not a failure. A board that simply returns no listings is
 not flagged either.
@@ -88,6 +141,7 @@ scraped. Its jobs come in through the extension's Capture button.
 
 - **robots.txt is checked on the host the jobs come from.** `ai/sources/http.py`
   checks it inside every request, with no setting to turn it off, so a disallowed path is skipped.
+  A file that cannot be read also stops the request, but is reported as an error, not a refusal.
 - **One identifying User-Agent**, at most 2 concurrent requests per host (`SCRAPE_MAX_PER_HOST`), and backoff on 429/503.
 - **Read-only.** No login, no form submit, and no apply step. Applying stays with the extension.
 - **Every adapter ships with a recorded JSON fixture and a test.** Undocumented endpoints change
@@ -238,6 +292,16 @@ added then, because their boards had India postings.
 | Company | What robots.txt says |
 |---|---|
 | ServiceNow, Bosch, Sopra Steria, Western Digital, Nagarro, T-Systems, Freshworks | `api.smartrecruiters.com` disallows every crawler except LinkedInBot |
+
+**Update 2026-12-27:** that is the API's rule, not these companies'. ServiceNow and Sopra Steria can be read
+through their own sitemaps, and so can NetApp, and Cognizant, Fidelity and Wells Fargo from the
+bot-challenge row above. Those six are read by the sitemap adapter. The rest of
+these two groups and the five ⚠ Workday rows are registered as Capture only, 13 in all.
+
+**All careers links checked, 2026-12-27.** Of the 34 companies still unregistered, 7 are now scraped: KPMG and
+EXL (Oracle), Walmart (Workday), LTIMindtree (SuccessFactors), Clari (Salesloft's Greenhouse board),
+and Fujitsu and Whatfix (their sitemaps). Eight wait for an adapter: ITC Infotech, Cyient,
+Persistent, Coforge, Siemens, Tesco, Mercedes-Benz and Atlassian. The other 19 are Capture only, 32 in all.
 
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open
