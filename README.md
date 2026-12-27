@@ -33,23 +33,25 @@ fills application forms in your own browser session.
 
 ## Current state
 
-*Updated 2026-12-27.* The application works end to end. Most AI steps are fixed sequences in plain
+*Updated 2026-12-28.* The application works end to end. Most AI steps are fixed sequences in plain
 Python. Three are small agents, where the local model chooses the next step inside a hard limit: job
 search, follow-ups and company research. There is no LangGraph, and nothing runs on a schedule yet.
 
 | Area | Status |
 |---|---|
-| **Dashboard** (`app/web`) | **Built and wired.** 16 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, resume, my details, settings, login, signup. No screen reads a fixture. The resume chat panel is laid out but inert |
+| **Dashboard** (`app/web`) | **Built and wired.** 17 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, companies, resume, my details, settings, login, signup. No screen reads a fixture |
 | **REST API** (`server`) | **Built.** 16 modules, 100 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
 | **AI tier** (`ai`) | **Built.** A FastAPI server on `:8001` and a Taskiq worker. The worker does discovery, processing, analysis, scoring and follow-up drafts as background runs that stream progress over server-sent events; tailoring, capture, interview prep and answer suggestions are plain requests |
 | **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors and job sitemaps.** 122 companies in the seed list (86 enabled, 32 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
 | **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
 | **Resume** | **Built.** One LaTeX template rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
-| **Chrome extension** (`app/extension`) | **Built.** Fills Workday, Greenhouse, Lever and LinkedIn Easy Apply forms, highlights every field it touched, captures any career page into a job. No LLM fallback for unclear fields yet |
+| **Chrome extension** (`app/extension`) | **Built.** Fills Workday, Greenhouse, Lever and LinkedIn Easy Apply forms, highlights every field it touched, attaches the tailored resume, and captures any career page into a job. A field it cannot answer may get a stored answer as a suggestion, which you accept or ignore |
 | **Agents** | **Three built:** job search, follow-ups, company research for interview prep |
 | **MCP server** | **Built.** Eleven read-only tools over your own data, for Claude Code |
-| **LangGraph, scheduler, Ragas** | **Not built.** LangGraph is optional (roadmap Phase 8); the evaluation runner exists but nothing is measured yet (Phase 10) |
+| **Daily schedule** | **Not built.** You start every run yourself (`P3-07`) |
+| **Evaluation** | **Runner built, nothing measured yet.** It waits on a labelled set of real postings (roadmap Phase 10) |
+| **Not yet tried on real data** | Agent search, interview prep, and attaching the tailored resume on a live form |
 | **Tests** | 881 in `ai/`, 488 in `server/`, 596 in `app/web`, 285 in `app/extension`, all passing |
 
 ---
@@ -85,9 +87,10 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
   the source. Questions candidates reported at that company are added too, from a GitHub list and
   from Glassdoor. The local model writes the rest unchecked, so verify them
 
-**Planned** — see the [roadmap](05-Roadmap-Backlog.md): more job sources (Indeed, SerpAPI,
-LinkedIn, Naukri and ten more career-page platforms), a daily schedule, Google Sheets sync, and a
-measured evaluation baseline.
+**Planned** — see the [roadmap](05-Roadmap-Backlog.md): a daily schedule, a measured
+evaluation baseline, and the career sites still missing from the company list (Zwayam, Avature,
+Eightfold and a few single-company sites). Indeed, Google search, Naukri and Google Sheets sync were
+dropped.
 
 ---
 
@@ -119,7 +122,7 @@ Four processes and one database:
 
 - **`server` is the only process with a database connection.** `ai` reads and writes everything
   through `server`'s REST API (`ai/mcp_servers/jobpilot_api/client.py`), acting with the signed-in
-  user's forwarded token. It holds no database URI; its only secret is the Voyage key.
+  user's forwarded token. It holds no database URI; its only secrets are the Voyage key and an optional Tavily key.
 - **One store.** Structural data, job-description text and profile chunks with their vectors all
   live in one MongoDB database, and any MongoDB will do. Vector search is an exact cosine over
   one user's chunks, computed in the server, so it needs no search index and no hosted cluster.
@@ -180,7 +183,6 @@ named outside that file and the AI tier's config.
 | Extension | Chrome Manifest V3, TypeScript, esbuild, `turndown` |
 | Queue | [Taskiq](https://taskiq-python.github.io/) over local Redis (`ai/config/broker.py`): the worker for every background run |
 | MCP | FastMCP, a read-only server for Claude Code |
-| Planned | LangGraph (optional), Ragas, Langfuse/Phoenix |
 
 ---
 
@@ -260,7 +262,7 @@ Then load the extension: `chrome://extensions` → **Developer mode** → **Load
 
 ```bash
 cd server
-.venv/bin/python seed_career_sources.py    # the 67 companies; adds only new names
+.venv/bin/python seed_career_sources.py    # the 122 companies; adds only new names
 .venv/bin/python import_templates.py       # the resume template; re-run after editing it
 ```
 
@@ -413,7 +415,8 @@ job-search/
 │   │                       parsing · analysis · matching · inventory · tailoring · cuts · interview
 │   │                       answers · evidence · gates · cleaning · question_bank (published lists)
 │   ├── rag/                embeddings (Voyage) · indexing · retrieval
-│   ├── sources/            career-page scraping: http (robots-checked fetcher) · base · run · feed · workday · oracle · greenhouse · lever
+│   ├── sources/            career-page scraping: http (robots-checked fetcher) · base · run · expiry · detect
+│   │                       feed · jobpage · workday · oracle · greenhouse · lever · sitemap · successfactors
 │   ├── mcp_servers/jobpilot_api/   HTTP client for the server's API, and the read-only MCP server
 │   ├── config/             llm (the one LLM client and its roles) · errors · paths · error_log
 │   └── tests/
@@ -428,8 +431,8 @@ job-search/
 ## Tests
 
 ```bash
-cd server && .venv/bin/python -m pytest      # 471 tests, against a throwaway jobpilot_test database
-cd ai && .venv/bin/python -m pytest          # 768 tests, model and API faked
+cd server && .venv/bin/python -m pytest      # 488 tests, against a throwaway jobpilot_test database
+cd ai && .venv/bin/python -m pytest          # 881 tests, model and API faked
 cd ai && .venv/bin/python -m pytest -m llm   # 7 tests against the real local model
 cd app/web && npm test                       # 596 tests
 cd app/extension && npm test                 # 285 tests
@@ -475,22 +478,22 @@ copied here, because a copy is a second roadmap that goes stale.
 | Phase | Delivers | State |
 |---|---|---|
 | 1 | Sign in, and the profile everything hangs off | ✅ |
-| 2 | A resume built from that profile, downloadable | 🚧 |
-| 3 | Real jobs in the system, searchable and shortlistable | 🚧 |
-| 4 | Tracking what you applied to, and the preferences driving it | 🚧 |
+| 2 | A resume built from that profile, downloadable | ✅ |
+| 3 | Real jobs in the system, searchable and shortlistable | 🚧 the daily schedule and two small fields are open |
+| 4 | Tracking what you applied to, and the preferences driving it | ✅ |
 | 5 | A resume rectified against a specific job | ✅ |
 | 6 | Retrieval over your own resume | ✅ |
 | 7 | A read-only MCP server for Claude Code | ✅ |
-| 8 | LangGraph agents under a supervisor, with approval interrupts | ⚪ optional |
-| 9 | Form autofill in your own browser session | 🚧 |
-| 10 | Evaluation, guardrail tests, tracing | 🚧 |
-| 11 | What only real daily use reveals | ⬜ |
-| 12 | Postings pulled straight from company career pages, in eleven stages | 🚧 |
-| 13 | A local, open-source stack | 🚧 |
-| 14 | Every model call inside a fixed budget | 🚧 |
+| 8 | LangGraph agents under a supervisor, with approval interrupts | ⛔ left out; the job search agent is a plain loop |
+| 9 | Form autofill in your own browser session | ✅ |
+| 10 | Evaluation, budget and guardrail tests | 🚧 built, nothing measured yet |
+| 11 | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
+| 12 | Postings pulled straight from company career pages, in eleven stages | 🚧 six kinds of site built; 8 listed companies pending |
+| 13 | A local, open-source stack | 🚧 built, not measured |
+| 14 | Every model call inside a fixed budget | 🚧 built, not measured |
 | 15 | Features a new tester needs | ✅ |
 | 16 | Ready for a few people, each on their own machine | ✅ |
-| 17 | Filters before the match; resume checks, outcomes and agents after it | 🚧 |
+| 17 | Filters before the match; resume checks, outcomes and agents after it | 🚧 built; interview prep not yet run on a real job |
 | 18 | Saved step records and live progress | ✅ |
 
 ---
