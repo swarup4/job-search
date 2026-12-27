@@ -117,7 +117,7 @@ Three processes and one database:
 
 ```
 discovery (Workday feed) ─┐
-capture (extension)  ─────┴─▶ job + description ─▶ analyze: details · embedding · tech stack
+capture (extension)  ─────┴─▶ job + description ─▶ analyze: details · tech stack
                                                          │
                                                          ▼
                               score: brief × skill inventory ─▶ Present / Missing / risks
@@ -381,7 +381,7 @@ job-search/
 │   ├── main.py             mounts each api module at /api/{PREFIX}
 │   ├── api/                discovery · capture · analysis · scoring · tailoring · settings
 │   ├── agents/             parsing · analysis · matching · inventory · tailoring · evidence
-│   ├── rag/                embeddings · indexing · retrieval (Ollama)
+│   ├── rag/                embeddings (Voyage) · indexing · retrieval
 │   ├── sources/            career-page scraping: http (robots-checked fetcher) · base · run · workday
 │   ├── mcp_servers/jobpilot_api/   HTTP client for the server's API, and the read-only MCP server
 │   ├── config/             llm (the one LLM client and its roles) · errors · paths · error_log
@@ -426,8 +426,8 @@ form submission anywhere in the extension, and no imports across tiers or module
 > authentication was built (PRD §4 and SRS §42 rule it out); PDF compilation was built (SRS FR-4.4
 > says `.tex` only); there is one database rather than a local-plus-Atlas split; agents reach data
 > through `server`'s REST API rather than the MongoDB MCP Server (SRS FR-8.1); templating is
-> `{{TOKEN}}` substitution, not Jinja2. SRS NFR-3, "all inference is local", holds again since
-> 2026-11-18: generation and embeddings both run on Ollama.
+> `{{TOKEN}}` substitution, not Jinja2. SRS NFR-3, "all inference is local", holds for
+> generation only: embeddings use Voyage's hosted API.
 
 ---
 
@@ -463,8 +463,8 @@ copied here, because a copy is a second roadmap that goes stale.
   clicks a submit control or dispatches a submit event.
 - **A human at every consequential step.** Keyword selection and application review are gates you
   answer, not steps that run past you.
-- **Inference is local.** Every LLM call and every embedding goes to Ollama by default, on
-  open-weights models — see [What leaves your machine](#what-leaves-your-machine).
+- **Generation is local.** Every LLM call goes to Ollama by default, on open-weights models. Text
+  to be embedded goes to Voyage — see [What leaves your machine](#what-leaves-your-machine).
 - **Localhost only.** `server` and `ai` bind `127.0.0.1`; CORS admits the dashboard and the
   extension.
 - **One database, one owner.** Only `server` connects to MongoDB; `ai` holds no URI and works
