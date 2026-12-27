@@ -1316,8 +1316,8 @@ test → 7 SuccessFactors → 6 Zwayam → RippleHire, Avature and Phenom (`P12-
 single-company sites (`P12-18`, Stage 5, `P12-34`, `P12-35`) → 8 Render + parse.
 
 **What "the whole list" means.** Of the 118 companies: 49 are covered, 49 can be added or need a look
-first, HubSpot is supported but has no India jobs, and 19 are Capture only (`P12-51`): 13 refused by
-robots.txt and 6 behind a bot check. So at most about 99 can be scraped. An investigation that ends in
+first, HubSpot is supported but has no India jobs, and 13 are Capture only (`P12-51`). Six more
+were, until the sitemap adapter (`P12-52`) could read them. So at most about 105 can be scraped. An investigation that ends in
 "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1331,7 +1331,7 @@ robots.txt and 6 behind a bot check. So at most about 99 can be scraped. An inve
 | 7 | SAP SuccessFactors | 7 | ⬜ | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | 15 | ⬜ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | ⬜ | `P12-31`…`P12-35` |
-| 10 | Companies page and running it | — | 🟡 **next** | `P12-36`…`P12-40`, `P12-48`…`P12-51`, plus `P3-07` / `P3-27` |
+| 10 | Companies page and running it | — | 🟡 **next** | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
 | 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
 
 #### Stage 1 — Foundation
@@ -1563,12 +1563,20 @@ The list stays shared between accounts. Each person runs their own copy.
   lands; the number stored is still exact*
 
 **Data**
-- ⬜ `P12-51` 🟠 Seed the 19 Capture-only companies with their careers links. Refused by robots.txt: Palo Alto
-  Networks, Lowe's, PwC, Citi, Zoom, NetApp, ServiceNow, Bosch, Sopra Steria,
-  Western Digital, Nagarro, T-Systems and Freshworks. Behind a bot check: IBM India, TCS, Cognizant,
-  Fidelity, Wells Fargo and GlobalLogic. The first five are already registered and change mode.
-  *Adobe and DXC were on this list by mistake: their robots.txt allows us, and one failed read of it had
-  been recorded as a refusal (fixed in `P12-38`)*
+- ✅ `P12-51` 🟠 Seed the 19 Capture-only companies with their careers links. Palo Alto Networks, Lowe's, PwC, Citi
+  and Zoom were already registered and changed mode; their robots.txt refuses us. Added: ServiceNow,
+  Sopra Steria, Cognizant, Fidelity, Wells Fargo, Western Digital, T-Systems, Freshworks, GlobalLogic,
+  NetApp, Bosch, Nagarro, IBM India and TCS.
+  *2026-12-27: the reason first given for most of the 14 was wrong. What refuses crawlers is
+  SmartRecruiters' API, not those companies' own sites, and no bot check was met this time. See `P12-52`.
+  Adobe and DXC were on this list by mistake: one failed read of their robots.txt had been recorded as
+  a refusal (fixed in `P12-38`)*
+- ✅ `P12-52` 🟠 **Sitemap adapter:** one adapter for any careers site that lists its jobs in `sitemap.xml` and
+  describes each with schema.org `JobPosting` data. **Find platform** recognises such a site by itself
+  *2026-12-27: `sources/sitemap.py`, dry-run on ServiceNow, Cognizant, Fidelity, Wells Fargo, Sopra Steria
+  and NetApp. Titles are judged on the words in the address, so skills are not searched. Those six are switched on. Western
+  Digital, T-Systems and Freshworks stay Capture only: SmartRecruiters' pages allow crawlers but its
+  API refuses them, and the refusal is respected*
 
 #### Stage 11 — Free company discovery
 ⛔ **left out 2026-12-27.** Finds companies that aren't in the sheet but are hiring for your role on a

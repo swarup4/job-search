@@ -86,6 +86,11 @@ class Fetcher:
     async def get_text(self, url: str) -> str:
         return (await self._send("GET", url, headers={"Accept": "text/html"})).text
 
+    async def get_xml(self, url: str) -> str:
+        # Wells Fargo answers 406 unless anything at all is accepted as a last resort.
+        accept = {"Accept": "application/xml,text/xml,*/*;q=0.5"}
+        return (await self._send("GET", url, headers=accept)).text
+
     async def _read_robots(self, origin: str) -> RobotFileParser:
         parser = RobotFileParser()
         try:

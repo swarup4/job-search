@@ -6,6 +6,7 @@ export const PLATFORMS = {
     oracle: { label: "Oracle", keys: ["host", "site"] },
     greenhouse: { label: "Greenhouse", keys: ["board"] },
     lever: { label: "Lever", keys: ["board"] },
+    sitemap: { label: "Sitemap", keys: ["host"] },
 };
 
 // One bad run is often a passing outage; two in a row is worth a look.

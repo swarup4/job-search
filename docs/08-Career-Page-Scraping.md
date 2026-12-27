@@ -89,6 +89,18 @@ the settings its adapter needs. It saves nothing. **Find platform** on the Compa
 - A page that builds its job list in the browser usually names none. Paste the job list's own address.
 - A robots.txt refusal, or a 401 or 403, suggests Capture only. A site that is down does not.
 
+### Sites read through their sitemap
+
+Many careers sites list every job in `sitemap.xml` and describe each one with schema.org `JobPosting`
+data, both meant for search engines. One adapter, `ai/sources/sitemap.py`, reads any of them; its only
+setting is the host. **Find platform** tries it when a page names no known board.
+
+- The sitemap gives only addresses, so titles are first judged on the words in the address. Only pages
+  that could match are fetched, newest first and at most 300 a run.
+- The place is on the job's page, so a matching job in another country is fetched on every run.
+- Your skills are not searched, because that would mean reading every job on the site.
+- It never follows a sitemap to another host.
+
 ### Testing a board
 
 **Test**, when adding or editing a company, calls `POST /api/companies/test` with the platform and settings
@@ -266,6 +278,11 @@ added then, because their boards had India postings.
 | Company | What robots.txt says |
 |---|---|
 | ServiceNow, Bosch, Sopra Steria, Western Digital, Nagarro, T-Systems, Freshworks | `api.smartrecruiters.com` disallows every crawler except LinkedInBot |
+
+**Update 2026-12-27:** that is the API's rule, not these companies'. ServiceNow and Sopra Steria can be read
+through their own sitemaps, and so can NetApp, and Cognizant, Fidelity and Wells Fargo from the
+bot-challenge row above. Those six are read by the sitemap adapter. The rest of
+these two groups and the five ⚠ Workday rows are registered as Capture only, 13 in all.
 
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open

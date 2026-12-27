@@ -3,7 +3,7 @@
     python seed_career_sources.py
 
 Rows are the Workday companies checked on 2026-09-24 and the Greenhouse, Lever
-and Oracle ones checked on 2026-12-27 (docs/08-Career-Page-Scraping.md §2). A name already
+and Oracle ones checked on 2026-12-27, plus those that are Capture only (docs/08-Career-Page-Scraping.md §2). A name already
 present is skipped, so re-running is safe and never undoes an `enabled` you changed since.
 """
 

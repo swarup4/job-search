@@ -17,7 +17,7 @@ import httpx
 from config.config import CONFIG
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
-from sources import greenhouse, lever, oracle, workday
+from sources import greenhouse, lever, oracle, sitemap, workday
 from sources.base import Filters, Harvest, ingest
 from sources.expiry import sweep
 from sources.http import Fetcher, RobotsDisallowed
@@ -36,6 +36,7 @@ ADAPTERS: dict[str, Adapter] = {
     "greenhouse": greenhouse.fetch,
     "lever": lever.fetch,
     "oracle": oracle.fetch,
+    "sitemap": sitemap.fetch,
 }
 
 COMPANIES_AT_ONCE = CONFIG["discovery"]["companies_at_once"]

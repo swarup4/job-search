@@ -1,7 +1,8 @@
 """Which platform a careers address is on, and the settings its adapter needs.
 
 A board's own address says it outright. A company's branded site usually links to or
-embeds its board, so that page is fetched once and searched. Nothing is guessed: no
+embeds its board, so that page is fetched once and searched. Failing that, the site itself
+may be readable through its sitemap. Nothing is guessed: no
 board found, or several, is said rather than picked from.
 """
 
@@ -16,6 +17,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel, Field
 
+from sources import sitemap
 from sources.http import Fetcher, RobotsDisallowed
 
 _NAME = r"[\w-]+(?:\.[\w-]+)*"
@@ -101,6 +103,10 @@ async def detect(url: str, http: Fetcher) -> Detection:
             return found
         if oracle is not None:
             return await _oracle(found, oracle, http)
+        host = (urlsplit(url).hostname or "").lower()
+        if await sitemap.readable(host, http):
+            found.platform, found.config = "sitemap", {"host": host}
+            return found
     except RobotsDisallowed as refused:
         if http.robots_unread(refused.url):
             found.reason = UNREACHABLE
