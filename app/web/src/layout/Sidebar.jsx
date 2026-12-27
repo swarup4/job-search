@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import {
-    ChartNoAxesColumn, ChevronLeft,
+    Building2, ChartNoAxesColumn, ChevronLeft,
     Columns3, FileText, ListFilter, ScanText, Search, Send, Settings2, UserRound, Database, Cpu, Workflow,
 } from "lucide-react";
 import { batchOf } from "@/component/Enrichment";
@@ -31,6 +31,7 @@ const ICON = {
     insights: ChartNoAxesColumn,
     profile: UserRound,
     resume: FileText,
+    companies: Building2,
     settings: Settings2,
 };
 

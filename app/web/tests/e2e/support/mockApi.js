@@ -68,10 +68,13 @@ function defaultRoutes() {
         ["GET", "server", "/preference", () => json(settings.preferences)],
         ["PUT", "server", "/preference", ({ body }) => json(body)],
         ["GET", "server", "/career-source", () => json(settings.careerSources)],
+        ["POST", "server", "/career-source", () => json({ id: "src-new" }, 201)],
         ["PATCH", "server", "/career-source/:id", ({ body }) => json(body)],
         ["GET", "server", "/errorLog", () => json([])],
         ["POST", "server", "/errorLog", () => json({ ok: true })],
         ["DELETE", "server", "/errorLog", () => json({ ok: true })],
+        ["POST", "ai", "/companies/detect", ({ body }) =>
+            json({ careersUrl: body.url, platform: "lever", config: { board: "acme" }, blocked: false, reason: null })],
         ["GET", "ai", "/settings", () => json(settings.tier)],
         ["GET", "ai", "/runs/:kind/events", () => ({ status: 204, body: null })],
     ];

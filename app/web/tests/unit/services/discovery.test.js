@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { getTierSettings, listCareerSources, updateCareerSource } from "@/services/discovery";
+import {
+    createCareerSource,
+    detectCompany,
+    getTierSettings,
+    listCareerSources,
+    updateCareerSource,
+} from "@/services/discovery";
 import { onlyRequest, useMockApi } from "./harness";
 
 const mocks = useMockApi();
@@ -18,6 +24,22 @@ describe("discovery service", () => {
             url: "/career-source/s1",
             body: { enabled: false },
         });
+    });
+
+    it("adds a company on the API server", async () => {
+        const source = { name: "Acme", careersUrl: "https://jobs.lever.co/acme", platform: "lever", config: { board: "acme" } };
+        await createCareerSource(source);
+        expect(onlyRequest(mocks.api)).toMatchObject({ method: "POST", url: "/career-source", body: source });
+    });
+
+    it("asks the AI tier for a platform, which is the only one that fetches career sites", async () => {
+        await detectCompany("https://acme.com/careers");
+        expect(onlyRequest(mocks.ai)).toMatchObject({
+            method: "POST",
+            url: "/companies/detect",
+            body: { url: "https://acme.com/careers" },
+        });
+        expect(mocks.api.history).toHaveLength(0);
     });
 
     it("reads tier settings from the AI tier, not the API server", async () => {

@@ -70,10 +70,17 @@ column but keeps its application.
 The sweep covers Workday postings only. A Greenhouse, Lever or Oracle posting that is taken
 down is not marked as expired yet.
 
+### Managing the companies
+
+The dashboard's **Companies** page lists every company with its platform and last result. There you can
+search, switch one on or off, edit its address and settings, or add one by pasting its careers address.
+The list is shared by every account on this machine. A name cannot be changed, because it is part of
+how a stored job is recognised. A company is never deleted, only switched off.
+
 ### Finding the platform
 
 `POST /api/companies/detect` on the `ai` service takes a careers address and answers with the platform and
-the settings its adapter needs. It saves nothing.
+the settings its adapter needs. It saves nothing. **Find platform** on the Companies page calls it.
 
 - A board's own address (Workday, Greenhouse, Lever) is read from the link alone.
 - For Oracle the page is fetched, because only the page shows the real site number.
@@ -85,7 +92,7 @@ the settings its adapter needs. It saves nothing.
 ### Failing companies
 
 A run counts as bad when the board errors before any listing, or when three or more postings fail and
-none can be read. After two bad runs in a row, Settings → Sources names the company as failing; one good
+none can be read. After two bad runs in a row, Settings and the Companies page mark the company as failing; one good
 run clears it. Results less than an hour apart count as one run, because Agent search can scrape a
 company four times. A robots.txt refusal is not a failure. A board that simply returns no listings is
 not flagged either.

@@ -1539,15 +1539,15 @@ The list stays shared between accounts. Each person runs their own copy.
   listings it saw and a few matching titles. **Writes no jobs** and does not touch `failedRuns`
 
 **UI**
-- 🟡 `P12-39` 🟠 *(was `P3-27`)* Settings: add a company by pasting its careers URL, showing the detected ATS; a
+- ✅ `P12-39` 🟠 *(was `P3-27`)* Settings: add a company by pasting its careers URL, showing the detected ATS; a
   **Run discovery** button showing the last run's report. *The button and the live Sources rail
-  are built (`DiscoverySources`), replacing the fixture list. Adding a company by URL moves to the
-  Companies page and waits on `P12-38`*
-- ⬜ `P12-49` 🟠 **Companies page** of its own in the sidebar: search, platform, last result and failing mark for
-  every company; edit its address and settings; switch it on or off; **Test** (`P12-50`).
+  are built (`DiscoverySources`), replacing the fixture list. 2026-12-27: adding by URL is on the
+  Companies page. It warns when another company already reads the same board*
+- ✅ `P12-49` 🟠 **Companies page** of its own in the sidebar: search, platform, last result and failing mark for
+  every company; edit its address and settings; switch it on or off. **Test** comes with `P12-50`.
   The name stays fixed: it is part of the hash that recognises a job already stored.
   Settings keeps **Run discovery**. No delete: a company is switched off, and running the seed again
-  would bring a deleted one back
+  would bring a deleted one back. *2026-12-27: `/companies`, with `CompanyDialog` for add and edit*
 - ✅ `P12-40` *(was `P3-39`)* **Run discovery with a limit.** `POST /api/runs/discovery/start` takes an optional
   `{"limit": N}` (1–500): the run stops once N **new** jobs are stored — duplicates do not
   count, since a stored posting is recognised before its detail is fetched. The limit is one
@@ -2300,7 +2300,7 @@ fail stays on Unprocessed with its error and a Retry.
   Certifications}`. The service functions and models only they used went too; tests that
   staged or inspected through them now go through the services. Kept on purpose, though
   nothing calls them yet: the profile deletes (My Details has no delete button), template
-  upload / read / update / download, `POST /career-source` (`P12-39`) and `PUT
+  upload / read / update / download, `POST /career-source` (used since `P12-39`) and `PUT
   /application/applicant` (its only way in)
 
 **CI runs on every pull request** (`CC-05`, green since PR #65), so both suites now guard every change

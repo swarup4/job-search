@@ -11,7 +11,21 @@ export function listCareerSources() {
     return axiosInstance.get("/career-source");
 }
 
-/** PATCH /api/career-source/{id} — today only `enabled`, from the Sources toggles. */
+/** POST /api/career-source — answers with the new id only. */
+export function createCareerSource(source) {
+    return axiosInstance.post("/career-source", source);
+}
+
+// A slow careers page, with the AI tier's own retries, outlasts the default 15 seconds.
+const DETECT_TIMEOUT_MS = 90_000;
+
+/** POST /api/companies/detect on the AI tier — the platform behind a careers address.
+ * Saves nothing. */
+export function detectCompany(url) {
+    return aiInstance.post("/companies/detect", { url }, { timeout: DETECT_TIMEOUT_MS });
+}
+
+/** PATCH /api/career-source/{id} — any of `enabled`, `careersUrl`, `mode`, `platform`, `config`. */
 export function updateCareerSource(sourceId, changes) {
     return axiosInstance.patch(`/career-source/${sourceId}`, changes);
 }
