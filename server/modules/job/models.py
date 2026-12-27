@@ -49,7 +49,6 @@ class JobCreate(BaseModel):
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
-    applicantCount: int | None = None
     dedupHash: str | None = None
 
 
@@ -90,7 +89,6 @@ class Job(Document):
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
-    applicantCount: int | None = None
     # Set when the board stops listing the posting (an expiry sweep found it gone).
     # An expired job leaves the board and Search; an application keeps its row.
     expiredAt: datetime | None = None
@@ -156,7 +154,6 @@ class JobRead(BaseModel):
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
-    applicantCount: int | None = None
     expiredAt: datetime | None = None
     discoveredAt: datetime
 

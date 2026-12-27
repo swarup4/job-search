@@ -39,7 +39,6 @@ async def create_description(payload: JobDescriptionCreate) -> JobDescriptionCre
     description = JobDescription(
         **payload.model_dump(exclude={"contentHash"}),
         contentHash=contentHash,
-        markdownLength=len(payload.jdText),
     )
     await description.insert()
     return JobDescriptionCreated(id=description.id, duplicate=False)

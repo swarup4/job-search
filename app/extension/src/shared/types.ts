@@ -10,7 +10,6 @@ export interface AccountRead {
     name: string;
     email: string;
     role: string;
-    profilePicture: string | null;
 }
 
 export interface LoginResult {
@@ -67,7 +66,6 @@ export interface UserProfile {
     name: string;
     email: string;
     role: string;
-    profilePicture: string | null;
     profile: ProfileRead | null;
     work: ExperienceRead[];
     education: EducationRead[];

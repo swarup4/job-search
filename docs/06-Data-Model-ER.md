@@ -88,7 +88,6 @@ erDiagram
         string   email UK
         string   passwordHash "argon2"
         string   role
-        string   profilePicture
         bool     active
         datetime createdAt
     }
@@ -211,7 +210,6 @@ erDiagram
         array    embedding "1024 floats, compared in the server"
         datetime embeddedAt
         string   embeddingModel
-        datetime chunkedAt
     }
 
     SKILL_INVENTORIES {
@@ -253,7 +251,6 @@ erDiagram
         int      version "unique with jobId"
         int      promptVersion
         array    selectedKeys "snapshot of the gate decision"
-        datetime renderedAt
     }
 
     APPLICATIONS {
@@ -313,7 +310,6 @@ erDiagram
         url      listingUrl
         datetime postedAt
         datetime deadlineAt
-        int      applicantCount
         datetime expiredAt
         datetime checkedAt
         string   dedupHash UK "FR-1.4 content hash"
@@ -330,7 +326,6 @@ erDiagram
         string   jdText "markdown"
         array    links
         object   brief "embedded JobBrief: requirements, seniority, minYears, locationRule, workMode, modelName, briefVersion, builtAt"
-        int      markdownLength
         int      textLength
         string   contentHash UK
         enum     status "raw | parsed | discarded"

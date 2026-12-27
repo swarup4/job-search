@@ -14,7 +14,6 @@ export function makeProfile(overrides: Partial<UserProfile> = {}): UserProfile {
         name: "Test Applicant",
         email: "applicant@example.com",
         role: "Software Engineer",
-        profilePicture: null,
         profile: {
             id: "p1",
             userId: "u1",
@@ -144,7 +143,6 @@ export function makeLogin(overrides: Partial<LoginResult> = {}): LoginResult {
             name: "Test Applicant",
             email: "applicant@example.com",
             role: "user",
-            profilePicture: null,
         },
         ...overrides,
     };

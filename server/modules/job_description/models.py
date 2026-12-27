@@ -164,10 +164,9 @@ class JobDescription(Document):
     # given `contentHash`, so a brief stays true for the row it is stored on.
     brief: JobBrief | None = None
 
-    # Both stored rather than derived, so a listing can answer "did this work?"
+    # Stored rather than derived, so a listing can answer "did this work?"
     # without loading the text. Visible text near zero is a sign-in wall or a
     # shell that never rendered — the one tell those failures share.
-    markdownLength: int
     textLength: int
 
     contentHash: str
@@ -203,7 +202,6 @@ class JobDescriptionRead(BaseModel):
     url: str
     pageTitle: str
     region: CaptureRegion
-    markdownLength: int
     textLength: int
     status: DescriptionStatus
     capturedAt: datetime

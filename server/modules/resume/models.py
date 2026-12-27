@@ -46,8 +46,6 @@ class TailoredResume(Document):
     # The audit trail NFR-8 requires: every changed line traces back to these.
     selectedKeys: list[str] = Field(default_factory=list)
 
-    renderedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
-
     class Settings:
         name = "resumes"
         indexes = [
@@ -79,7 +77,6 @@ class ResumeRead(BaseModel):
     version: int
     promptVersion: int | None = None
     selectedKeys: list[str]
-    renderedAt: datetime
 
 
 class BaseResumeStore(BaseModel):

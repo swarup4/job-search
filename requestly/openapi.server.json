@@ -3655,17 +3655,6 @@
               }
             ],
             "title": "Role"
-          },
-          "profilePicture": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Profilepicture"
           }
         },
         "type": "object",
@@ -4866,17 +4855,6 @@
             ],
             "title": "Deadlineat"
           },
-          "applicantCount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Applicantcount"
-          },
           "dedupHash": {
             "anyOf": [
               {
@@ -6022,7 +6000,7 @@
           "password"
         ],
         "title": "SignUp",
-        "description": "Three fields and no more. Role and picture are set later from My Details,\nthrough `AccountUpdate` \u2014 asking for them at signup only adds a field nobody\nfills in."
+        "description": "Three fields and no more. The role is set later from My Details, through\n`AccountUpdate` \u2014 asking for it at signup only adds a field nobody fills in."
       },
       "SkillEntry": {
         "properties": {

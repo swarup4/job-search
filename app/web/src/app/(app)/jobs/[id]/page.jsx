@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
     AlertTriangle, ArrowRight, Briefcase, Building2, CalendarClock, Clock, ExternalLink,
-    Hash, Laptop, Loader2, MapPin, Sparkles, Users, Wallet,
+    Hash, Laptop, Loader2, MapPin, Sparkles, Wallet,
 } from "lucide-react";
 import { MatchScore } from "@/component/MatchScore";
 import { ExpiredBadge, SetAside } from "@/component/JobStatus";
@@ -338,7 +338,6 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                                 <Row icon={Laptop} label="Workplace">{WORK_MODE_LABEL[job.workMode] ?? "—"}</Row>
                                 <Row icon={Briefcase} label="Experience">{job.experienceBand ?? "—"}</Row>
                                 <Row icon={Wallet} label="Salary">{job.salaryText ?? "—"}</Row>
-                                <Row icon={Users} label="Applicants">{job.applicantCount ?? "—"}</Row>
                                 {job.refId ? <Row icon={Hash} label="Requisition">{job.refId}</Row> : null}
                             </dl>
                         </PanelBody>

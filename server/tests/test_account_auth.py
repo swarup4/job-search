@@ -166,12 +166,11 @@ async def test_refresh_needs_a_token_in_the_body(client: AsyncClient) -> None:
 async def test_update_account_changes_what_it_is_sent(signed_in: AsyncClient) -> None:
     response = await signed_in.patch(
         "/account/updateAccount",
-        json={"name": "Renamed", "role": "GenAI Engineer", "profilePicture": "https://x/p.png"},
+        json={"name": "Renamed", "role": "GenAI Engineer"},
     )
     assert response.status_code == 200, response.text
     assert response.json()["name"] == "Renamed"
     assert response.json()["role"] == "GenAI Engineer"
-    assert response.json()["profilePicture"] == "https://x/p.png"
 
     stored = (await signed_in.get("/account/getAccount")).json()
     assert (stored["name"], stored["role"]) == ("Renamed", "GenAI Engineer")
