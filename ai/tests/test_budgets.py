@@ -21,13 +21,32 @@ No call carries tools yet; the last two rows are pinned so step 6 inherits them.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 
-from agents import answers, inventory, matching, parsing, tailoring
+from agents import (
+    answers,
+    discovery,
+    followup,
+    inventory,
+    matching,
+    parsing,
+    research,
+    tailoring,
+)
 from agents.cleaning import clean_posting
-from agents.interview import PREP_REPLY_TOKENS, PREP_SYSTEM, prep_prompt
+from agents.interview import (
+    KNOWLEDGE_SYSTEM,
+    PERSONAL_SYSTEM,
+    PREP_REPLY_TOKENS,
+    PREP_SYSTEM,
+    QUESTIONS_REPLY_TOKENS,
+    experience,
+    prep_prompt,
+    questions_prompt,
+)
 from agents.inventory import INVENTORY_SYSTEM, MAX_OUTPUT_TOKENS, Inventory, Skill
 from agents.matching import BRIEF_SYSTEM, COMPARE_SYSTEM, Brief, Requirement
 from agents.parsing import PARSE_SYSTEM
@@ -43,6 +62,8 @@ REPLY = {
     "compare": 2_048,
     "tailor": 2_048,
     "interview": PREP_REPLY_TOKENS,
+    "knowledge": QUESTIONS_REPLY_TOKENS,
+    "personal": QUESTIONS_REPLY_TOKENS,
 }
 
 SYSTEMS = {
@@ -52,7 +73,12 @@ SYSTEMS = {
     "inventory": INVENTORY_SYSTEM,
     "tailor": TAILOR_SYSTEM,
     "interview": PREP_SYSTEM,
+    "knowledge": KNOWLEDGE_SYSTEM,
+    "personal": PERSONAL_SYSTEM,
     "answers": answers.ANSWER_SYSTEM,
+    "search": discovery.SEARCH_SYSTEM,
+    "research": research.RESEARCH_SYSTEM,
+    "followup": followup.FOLLOW_UP_SYSTEM,
 }
 
 
@@ -242,9 +268,15 @@ def test_the_interview_prompt_fits_at_its_largest() -> None:
     candidate = inventory.render_candidate(huge_inventory().skills, huge_profile())
     labels = [f"Requirement number {n} at full length"[:60] for n in range(25)]
     job = {"title": "Principal Generative AI Platform Engineer", "company": "A Company"}
+    facts = [research.Fact(fact="f" * 400, source="s", url="u")] * research.MAX_FACTS
 
-    prompt = prep_prompt(candidate, job, labels[:12], labels[12:])
+    prompt = prep_prompt(huge_profile(), candidate, job, labels[:12], labels[12:])
     fits("interview", llm.DEFAULT, prompt, REPLY["interview"])
+
+    posting = clean_posting(huge_posting()).text
+    prompt = questions_prompt(job, posting, facts, experience(huge_profile()), labels[:4])
+    for name in ("knowledge", "personal"):
+        fits(name, llm.DEFAULT, prompt, REPLY[name])
 
 
 # --- the rows no call uses yet ------------------------------------------------
@@ -259,6 +291,37 @@ def test_the_answer_pick_prompt_fits_at_its_largest() -> None:
 
     assert long[: answers.MAX_QUESTION_CHARS + 1] not in prompt, "a question went in uncut"
     fits("answers", llm.DEFAULT, prompt, answers.PICK_REPLY)
+
+
+def test_the_search_agent_prompt_fits_at_its_largest() -> None:
+    search = discovery.Search(titles=["t" * 80] * 5, skills=["s" * 40] * 3, reason="r")
+    prompt = discovery.search_prompt(
+        huge_profile(), [search] * discovery.MAX_SEARCHES, ["Some Long Title " * 10] * 400, 10
+    )
+    fits("search", llm.DEFAULT, prompt, discovery.SEARCH_REPLY)
+
+
+def test_the_research_agent_prompt_fits_at_its_largest() -> None:
+    facts = [research.Fact(fact="f" * 400, source="s", url="u")] * research.MAX_FACTS
+    log = ["read Wikipedia: " + "t" * 100] * research.MAX_STEPS
+    prompt = research.research_prompt(
+        {"title": "T" * 300, "company": "C" * 120}, log, facts, "x" * 90_000
+    )
+    fits("research", llm.DEFAULT, prompt, research.RESEARCH_REPLY)
+
+
+def test_the_follow_up_agent_prompt_fits_at_its_largest() -> None:
+    row = {
+        "title": "T" * 300, "company": "C" * 200, "status": "interview",
+        "submittedAt": "2026-12-01T00:00:00Z", "lastActivityAt": "2026-12-05T00:00:00Z",
+        "lastActivityNote": "n" * 500,
+    }  # fmt: skip
+    rows = {f"a{n}": row for n in range(followup.MAX_APPLICATIONS)}
+    prompt = followup.follow_up_prompt(
+        rows, dict.fromkeys(rows, "open"), "r" * 300, "d" * followup.DETAIL_CHARS,
+        datetime(2026, 12, 27, tzinfo=UTC),
+    )  # fmt: skip
+    fits("followup", llm.DEFAULT, prompt, followup.FOLLOW_UP_REPLY)
 
 
 def test_the_tool_budgets_are_pinned_for_the_graph_step() -> None:
