@@ -165,6 +165,28 @@ async def test_work_mode_narrows(signed_in: AsyncClient) -> None:
     assert await found(signed_in, workMode="remote") == ["Remote role"]
 
 
+async def test_experience_must_fit_the_range_a_job_states(signed_in: AsyncClient) -> None:
+    await add_job(signed_in, "R1", "Range", experienceBand="5-8 years")
+    await add_job(signed_in, "R2", "Minimum", experienceBand="8+ years")
+    await add_job(signed_in, "R3", "Fresher", experienceBand="Fresher")
+    await add_job(signed_in, "R4", "Not stated")
+
+    assert await found(signed_in, experience=4) == []
+    assert await found(signed_in, experience=5) == ["Range"]
+    assert sorted(await found(signed_in, experience=8)) == ["Minimum", "Range"]
+    assert await found(signed_in, experience=20) == ["Minimum"]
+    assert await found(signed_in, experience=0) == ["Fresher"]
+    assert len(await found(signed_in)) == 4
+
+
+async def test_location_also_matches_the_country(signed_in: AsyncClient) -> None:
+    await add_job(signed_in, "R1", "City only", location="Bengaluru", country="India")
+    await add_job(signed_in, "R2", "Elsewhere", location="Austin, USA")
+
+    assert await found(signed_in, location="india") == ["City only"]
+    assert await found(signed_in, location="united states") == ["Elsewhere"]
+
+
 async def test_posted_within_falls_back_to_when_it_was_found(signed_in: AsyncClient) -> None:
     await add_job(signed_in, "R1", "Old Posting", postedAt="2020-01-01T00:00:00Z")
     await add_job(signed_in, "R2", "Undated")

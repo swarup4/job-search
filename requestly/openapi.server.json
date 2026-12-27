@@ -5225,6 +5225,19 @@
             ],
             "title": "Title"
           },
+          "experience": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience"
+          },
           "postedWithin": {
             "anyOf": [
               {

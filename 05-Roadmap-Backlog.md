@@ -84,7 +84,7 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 |---|---|---|---|
 | [1](#2-phase-1--authentication--profile) | Authentication & Profile | Sign in, and the profile everything hangs off | ✅ done |
 | [2](#3-phase-2--resume-generation--download) | Resume generation & download | A resume built from that profile, downloadable | ✅ done; `.tex` and PDF both download |
-| [3](#4-phase-3--job-scraping-search--shortlist) | Job scraping, search & shortlist | Real jobs in the system, searchable and shortlistable | 🚧 capture, analysis, Search, Shortlist and Job details live; the daily schedule and two small fields open |
+| [3](#4-phase-3--job-scraping-search--shortlist) | Job scraping, search & shortlist | Real jobs in the system, searchable and shortlistable | 🚧 capture, analysis, Search, Shortlist and Job details live; the daily schedule open |
 | [4](#5-phase-4--applications--settings) | Applications & Settings | Tracking what you applied to, and the preferences driving it | ✅ done |
 | [5](#6-phase-5--llm-integration--resume-rectification) | LLM integration & resume rectification | A resume rectified against a specific job | ✅ done; generation on a local Ollama model since 2026-11-18 |
 | [6](#7-phase-6--rag--retrieval) | RAG & retrieval | Retrieval over your own resume | ✅ done; exact cosine in the server, Voyage embeddings, no reranker |
@@ -489,7 +489,7 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   twice: a run skips a job you already have a match for, keeps a JD's existing embedding (the
   description read gained `hasEmbedding`), and skips the details LLM call when all four fields
   are known
-- 🟡 `P3-26` 🟡 Show and filter the `P3-11`…`P3-13` fields: tech stack chips and the country on
+- ✅ `P3-26` 🟡 Show and filter the `P3-11`…`P3-13` fields: tech stack chips and the country on
   Job details; country and tech-stack filters on Search, beside its existing `keywords`.
   *Job details shows the tech stack chips (the `P3-12` panel). 2026-12-02: Search filters on
   tech stack (every one must be a whole entry of the job's stack, ignoring case, with
@@ -501,6 +501,9 @@ Shortlist and Job details all run on the API. The other sources and the schedule
   *2026-12-27: gated matches and flagged lines are shown since Phase 17, and Search's location
   filter takes a country. Only the experience filter on Search and the country on Job details are
   open*
+  *2026-12-28: both are built. Search takes your years and finds jobs whose stated range fits them; a
+  job that states no figure is left out. The location filter now reads `country` too, not only the
+  location text*
 
 **Infrastructure**
 - ✅ `P3-27` Redis + Taskiq for scheduling. `ai/config/broker.py` holds a Redis stream broker
@@ -1443,12 +1446,12 @@ outage there that day.
   description comes in the list response, so one call per page and no detail fetch
 - ⬜ `P12-20` 🟡 *(was `P3-52`, 08·P5-02)* Mercedes-Benz: `jobs.api.mercedes-benz.com/search`. Find the India /
   MBRDI filter parameter first, since `country=IN` did not narrow it
-- ✅ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
-  find the detail URLs. *2026-12-27: `sources/jobpage.py`, with the sitemap adapter (`P12-52`) finding the
-  URLs. Reads Bank of America, Société Générale and NTT Data*
 - ⬜ `P12-53` 🟡 Atlassian adapter: `atlassian.com/company/careers/all-jobs` lists every job with its place.
   Check first where the description can be read, since the apply links go to iCIMS, whose robots.txt
   could not be read on 2026-12-27. If it can't be, Atlassian becomes Capture only
+- ✅ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
+  find the detail URLs. *2026-12-27: `sources/jobpage.py`, with the sitemap adapter (`P12-52`) finding the
+  URLs. Reads Bank of America, Société Générale and NTT Data*
 - ✅ `P12-22` 🟡 *(was `P3-53`, 08·P5-04)* Server-rendered HTML lists: Birlasoft (`jobs.birlasoft.com/search`)
   and Intuit (`jobs.intuit.com` category pages; `/search-jobs/` is robots-disallowed). *2026-12-27: Birlasoft is a
   SuccessFactors site (`P12-27`), and Intuit is read through its sitemap (`P12-52`)*
@@ -2345,7 +2348,7 @@ Recounted on 2026-12-27. `server/` mounts 16 modules with 100 endpoints under `/
 collections; every `/api` endpoint except signup, login and refresh needs a token. The AI tier
 (`ai/api/`, port 8001) adds discovery, enrichment, analysis, scoring, follow-ups, tailoring,
 interview prep, capture, answer suggestions, companies and settings; the long ones run in a Taskiq worker.
-Tests: 881 in `ai/tests/` (plus 7 live-model ones, not run), 488 in `server/tests/`, 596 in `app/web`
+Tests: 881 in `ai/tests/` (plus 7 live-model ones, not run), 490 in `server/tests/`, 597 in `app/web`
 and 285 in `app/extension`. CI last passed on 2026-12-27 and runs on every pull request (`CC-05`).
 
 **Almost everything runs on this machine:** a local MongoDB, Redis, and Ollama for generation

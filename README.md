@@ -52,7 +52,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **Daily schedule** | **Not built.** You start every run yourself (`P3-07`) |
 | **Evaluation** | **Runner built, nothing measured yet.** It waits on a labelled set of real postings (roadmap Phase 10) |
 | **Not yet tried on real data** | Agent search, interview prep, and attaching the tailored resume on a live form |
-| **Tests** | 881 in `ai/`, 488 in `server/`, 596 in `app/web`, 285 in `app/extension`, all passing |
+| **Tests** | 881 in `ai/`, 490 in `server/`, 597 in `app/web`, 285 in `app/extension`, all passing |
 
 ---
 
@@ -431,10 +431,10 @@ job-search/
 ## Tests
 
 ```bash
-cd server && .venv/bin/python -m pytest      # 488 tests, against a throwaway jobpilot_test database
+cd server && .venv/bin/python -m pytest      # 490 tests, against a throwaway jobpilot_test database
 cd ai && .venv/bin/python -m pytest          # 881 tests, model and API faked
 cd ai && .venv/bin/python -m pytest -m llm   # 7 tests against the real local model
-cd app/web && npm test                       # 596 tests
+cd app/web && npm test                       # 597 tests
 cd app/extension && npm test                 # 285 tests
 cd app/extension && npm run typecheck
 ```
@@ -479,7 +479,7 @@ copied here, because a copy is a second roadmap that goes stale.
 |---|---|---|
 | 1 | Sign in, and the profile everything hangs off | ✅ |
 | 2 | A resume built from that profile, downloadable | ✅ |
-| 3 | Real jobs in the system, searchable and shortlistable | 🚧 the daily schedule and two small fields are open |
+| 3 | Real jobs in the system, searchable and shortlistable | 🚧 only the daily schedule is open |
 | 4 | Tracking what you applied to, and the preferences driving it | ✅ |
 | 5 | A resume rectified against a specific job | ✅ |
 | 6 | Retrieval over your own resume | ✅ |

@@ -21,6 +21,7 @@ const detail = (flagged) => ({
     title: "Platform Engineer",
     company: "Example Corp",
     location: "Springfield",
+    country: "United States",
     source: "greenhouse",
     discoveredAt: "2026-12-01T00:00:00Z",
     techStack: [],
@@ -49,6 +50,12 @@ describe("Lines addressed to an AI", () => {
         await screen.findByRole("heading", { name: "Platform Engineer" });
         expect(screen.queryByText(/addressed to an AI/)).toBeNull();
     });
+});
+
+it("shows the job's country beside its location", async () => {
+    renderJob([]);
+    expect(await screen.findByText("Country")).toBeInTheDocument();
+    expect(screen.getByText("United States")).toBeInTheDocument();
 });
 
 describe("An analysis already going", () => {
