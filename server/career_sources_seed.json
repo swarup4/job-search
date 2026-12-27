@@ -490,5 +490,185 @@
     },
     "enabled": true,
     "notes": null
+  },
+  {
+    "name": "Zscaler",
+    "careersUrl": "https://job-boards.greenhouse.io/zscaler",
+    "platform": "greenhouse",
+    "config": {
+      "board": "zscaler"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Databricks",
+    "careersUrl": "https://job-boards.greenhouse.io/databricks",
+    "platform": "greenhouse",
+    "config": {
+      "board": "databricks"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "MongoDB",
+    "careersUrl": "https://job-boards.greenhouse.io/mongodb",
+    "platform": "greenhouse",
+    "config": {
+      "board": "mongodb"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "GitLab",
+    "careersUrl": "https://job-boards.greenhouse.io/gitlab",
+    "platform": "greenhouse",
+    "config": {
+      "board": "gitlab"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Rubrik",
+    "careersUrl": "https://job-boards.greenhouse.io/rubrik",
+    "platform": "greenhouse",
+    "config": {
+      "board": "rubrik"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Twilio",
+    "careersUrl": "https://job-boards.greenhouse.io/twilio",
+    "platform": "greenhouse",
+    "config": {
+      "board": "twilio"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Anthropic",
+    "careersUrl": "https://job-boards.greenhouse.io/anthropic",
+    "platform": "greenhouse",
+    "config": {
+      "board": "anthropic"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Okta",
+    "careersUrl": "https://job-boards.greenhouse.io/okta",
+    "platform": "greenhouse",
+    "config": {
+      "board": "okta"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "New Relic",
+    "careersUrl": "https://job-boards.greenhouse.io/newrelic",
+    "platform": "greenhouse",
+    "config": {
+      "board": "newrelic"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Elastic",
+    "careersUrl": "https://job-boards.greenhouse.io/elastic",
+    "platform": "greenhouse",
+    "config": {
+      "board": "elastic"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Datadog",
+    "careersUrl": "https://job-boards.greenhouse.io/datadog",
+    "platform": "greenhouse",
+    "config": {
+      "board": "datadog"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "HubSpot",
+    "careersUrl": "https://job-boards.greenhouse.io/hubspotjobs",
+    "platform": "greenhouse",
+    "config": {
+      "board": "hubspotjobs"
+    },
+    "enabled": false,
+    "notes": "No India postings on 2026-12-27."
+  },
+  {
+    "name": "Coupa",
+    "careersUrl": "https://jobs.lever.co/coupa",
+    "platform": "lever",
+    "config": {
+      "board": "coupa"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Mindtickle",
+    "careersUrl": "https://jobs.lever.co/mindtickle",
+    "platform": "lever",
+    "config": {
+      "board": "mindtickle"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Paytm",
+    "careersUrl": "https://jobs.lever.co/paytm",
+    "platform": "lever",
+    "config": {
+      "board": "paytm"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Hevo Data",
+    "careersUrl": "https://jobs.lever.co/hevodata",
+    "platform": "lever",
+    "config": {
+      "board": "hevodata"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Zeta",
+    "careersUrl": "https://jobs.lever.co/zeta",
+    "platform": "lever",
+    "config": {
+      "board": "zeta"
+    },
+    "enabled": true,
+    "notes": null
+  },
+  {
+    "name": "Meesho",
+    "careersUrl": "https://jobs.lever.co/meesho",
+    "platform": "lever",
+    "config": {
+      "board": "meesho"
+    },
+    "enabled": true,
+    "notes": null
   }
 ]

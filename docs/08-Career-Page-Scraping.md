@@ -67,6 +67,9 @@ After a run, a sweep asks each stored posting's own URL whether it is still up: 
 and none checked in the last 3 days. One that is gone gets `expiredAt`. It leaves Search and the New
 column but keeps its application.
 
+The sweep covers Workday postings only. A Greenhouse or Lever posting that is taken down is not marked
+as expired yet.
+
 ### Rules every adapter follows
 
 - **robots.txt is checked on the host the jobs come from.** `ai/sources/http.py`
@@ -148,17 +151,32 @@ India filter. ⚠ marks a robots.txt restriction. Those rows are seeded **disabl
 | Hexaware | fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 301 | |
 | Zensar | fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 292 | |
 
-### 2.3 Greenhouse, Lever, Eightfold — Stage 4 (8)
+### 2.3 Greenhouse, Lever, Eightfold — Stage 4 (20)
+
+Greenhouse and Lever counts read on 2026-12-27. Twelve companies outside the original sheet were
+added then, because their boards had India postings.
 
 | Company | Platform | Board / endpoint | Jobs |
 |---|---|---|---|
-| HubSpot | Greenhouse | `hubspotjobs` | ✓ |
-| Okta | Greenhouse | `okta` | ✓ |
-| Datadog | Greenhouse | `datadog` | ✓ |
-| Thoughtworks | Greenhouse | `thoughtworks` | 37 (3 India) |
-| New Relic | Greenhouse | `newrelic` | 52 |
-| Zscaler | Greenhouse | `zscaler` | 372 |
-| Coupa | Lever | `coupa` | 27 |
+| Zscaler | Greenhouse | `zscaler` | 319 (77 India) |
+| Databricks | Greenhouse | `databricks` | 717 (48 India) |
+| MongoDB | Greenhouse | `mongodb` | 441 (86 India) |
+| GitLab | Greenhouse | `gitlab` | 246 (19 India) |
+| Rubrik | Greenhouse | `rubrik` | 234 (40 India) |
+| Twilio | Greenhouse | `twilio` | 111 (10 India) |
+| Anthropic | Greenhouse | `anthropic` | 738 (8 India) |
+| Okta | Greenhouse | `okta` | 313 (89 India) |
+| New Relic | Greenhouse | `newrelic` | 33 (4 India) |
+| Elastic | Greenhouse | `elastic` | 316 (9 India) |
+| Datadog | Greenhouse | `datadog` | 375 (7 India) |
+| HubSpot | Greenhouse | `hubspotjobs` | 33 (none in India; disabled) |
+| Thoughtworks | Greenhouse | `thoughtworks` | ⚠ 404 on 2026-12-27; not seeded |
+| Coupa | Lever | `coupa` | 41 (9 India) |
+| Mindtickle | Lever | `mindtickle` | 17 (16 India) |
+| Paytm | Lever | `paytm` | 187 (154 India) |
+| Hevo Data | Lever | `hevodata` | 39 (39 India) |
+| Zeta | Lever | `zeta` | 31 (25 India) |
+| Meesho | Lever | `meesho` | 63 (62 India) |
 | HSBC | Eightfold | `portal.careers.hsbc.com/api/apply/v2/jobs?domain=hsbc.com` | 1596 |
 
 ### 2.4 Company-specific — Stage 5 (7)

@@ -42,7 +42,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **Dashboard** (`app/web`) | **Built and wired.** 16 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, resume, my details, settings, login, signup. No screen reads a fixture. The resume chat panel is laid out but inert |
 | **REST API** (`server`) | **Built.** 16 modules, 100 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
 | **AI tier** (`ai`) | **Built.** A FastAPI server on `:8001` and a Taskiq worker. The worker does discovery, processing, analysis, scoring and follow-up drafts as background runs that stream progress over server-sent events; tailoring, capture, interview prep and answer suggestions are plain requests |
-| **Job discovery** | **Workday only.** 41 companies registered (33 enabled), scraped from their public Workday feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. Every other platform is planned — roadmap Phase 12 |
+| **Job discovery** | **Workday, Greenhouse and Lever.** 59 companies in the seed list (50 enabled), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. Oracle is next — roadmap Phase 12. Only Workday jobs are checked for expiry |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
 | **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
 | **Resume** | **Built.** One LaTeX template rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
@@ -58,7 +58,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 
 **Working today**
 
-- 🔍 **Career-page discovery** — pulls postings straight from Workday career sites, filtered by your
+- 🔍 **Career-page discovery** — pulls postings straight from Workday, Greenhouse and Lever career sites, filtered by your
   saved target roles, skills and locations before anything is written. robots.txt is checked on
   every request
 - 📥 **One-click capture** — the extension saves the page you are looking at; the AI tier reads it
@@ -132,7 +132,7 @@ Four processes and one database:
 ### How a job flows through it
 
 ```
-discovery (Workday feed) ─┐
+discovery (job feeds) ────┐
 capture (extension)  ─────┴─▶ job + description ─▶ analyze: details · tech stack
                                                          │
                                                          ▼
@@ -260,7 +260,7 @@ Then load the extension: `chrome://extensions` → **Developer mode** → **Load
 
 ```bash
 cd server
-.venv/bin/python seed_career_sources.py    # the 41 Workday companies
+.venv/bin/python seed_career_sources.py    # the 59 companies; adds only new names
 .venv/bin/python import_templates.py       # the resume template; re-run after editing it
 ```
 
@@ -411,7 +411,7 @@ job-search/
 │   │                       parsing · analysis · matching · inventory · tailoring · cuts · interview
 │   │                       answers · evidence · gates · cleaning · question_bank (published lists)
 │   ├── rag/                embeddings (Voyage) · indexing · retrieval
-│   ├── sources/            career-page scraping: http (robots-checked fetcher) · base · run · workday
+│   ├── sources/            career-page scraping: http (robots-checked fetcher) · base · run · feed · workday · greenhouse · lever
 │   ├── mcp_servers/jobpilot_api/   HTTP client for the server's API, and the read-only MCP server
 │   ├── config/             llm (the one LLM client and its roles) · errors · paths · error_log
 │   └── tests/

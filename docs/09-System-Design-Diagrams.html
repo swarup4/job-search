@@ -221,7 +221,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   <div class="panel">
     <h2>System at a glance</h2>
     <p>Under each icon: what it is, what it does, and what it is built with. Solid line: in use. Dashed: read-only or reaching the internet. Dots run from the caller to what it calls. ai is two processes: the API on :8001 and a Taskiq worker that does the runs. Only the server touches the database, and only ai calls the internet. Every connector and part is in the <b>Architecture diagram</b> tab.</p>
-    <div class="sbox" id="glance" role="img" aria-label="System at a glance. The dashboard and the Chrome extension call server :8000 and ai :8001. ai calls server with your JWT, generates on Ollama, sends text to Voyage for embeddings and scrapes Workday sites. Only server uses MongoDB and pdflatex. The jobpilot MCP server reads from server for Claude Code. ai queues every run in Redis, and its Taskiq worker does the work."></div>
+    <div class="sbox" id="glance" role="img" aria-label="System at a glance. The dashboard and the Chrome extension call server :8000 and ai :8001. ai calls server with your JWT, generates on Ollama, sends text to Voyage for embeddings and scrapes career sites. Only server uses MongoDB and pdflatex. The jobpilot MCP server reads from server for Claude Code. ai queues every run in Redis, and its Taskiq worker does the work."></div>
     <h3 class="seqh">Tech stack</h3>
     <dl class="stack">
       <dt>Dashboard</dt><dd><span class="chip"><span class="ico" data-i="nextjs"></span>Next.js</span><span class="chip"><span class="ico" data-i="react"></span>React</span><span class="chip"><span class="ico" data-i="redux"></span>Redux Toolkit</span><span class="chip">axios</span><span class="chip">Formik + Yup</span><span class="chip">Tailwind CSS</span><span class="chip">shadcn/ui</span><span class="chip">SCSS</span></dd>
@@ -298,10 +298,10 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2>JobPilot architecture</h2>
     <p>The whole system on one canvas, drawn the way diagrams.net draws it. Dots run from the caller to what it calls, in the caller's colour, and faster on the path a run takes. Point at a tile to trace its connections. Each module and agent is described in the <b>Internals</b> tab.</p>
     <div class="mtools" id="archtools"><button data-z="-" type="button" title="Zoom out">−</button><output>100%</output><button data-z="+" type="button" title="Zoom in">+</button><button data-z="fit" type="button" title="Fit to width">fit</button><button data-z="1" type="button" title="Actual size">1:1</button><button id="archfs" type="button" title="Show the diagram full screen (Esc to close)">Full screen</button><button id="archdl" type="button">Download SVG</button><span class="hint">⌘/Ctrl + scroll to zoom · drag to pan</span></div>
-    <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and a company name to Wikipedia, downloads question lists from GitHub, searches the web through Tavily when a key is set, and its worker scrapes Workday. ai queues every run in Redis; the Taskiq worker takes it, scrapes Workday for discovery, and writes progress back to Redis. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
+    <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and a company name to Wikipedia, downloads question lists from GitHub, searches the web through Tavily when a key is set, and its worker scrapes career sites. ai queues every run in Redis; the Taskiq worker takes it, scrapes career sites for discovery, and writes progress back to Redis. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
     <p class="cap">Swimlanes are where each piece runs. The server owns the only database, a local MongoDB; the ai tier and the MCP server hold no connection string. ai acts with your forwarded JWT, and the <code>jobpilot</code> MCP server lets Claude Code read your jobs, matches and resumes with a read-only personal access token.</p>
     <p class="cap">Discovery, process, analysis, scoring and follow-up drafts run in the Taskiq worker. ai queues the run in Redis and streams its progress back to the page, so a reload of ai leaves a run going. The worker runs the same agents as ai, so it also calls the server, Ollama and Voyage; only its own scrape line is drawn.</p>
-    <p class="cap">Five things reach the internet from the ai tier. Discovery reads public Workday career sites. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Interview prep reads Wikipedia for company facts and sends only the company's name, as a page title. It also downloads whole question lists from GitHub, the same ones for every job, at most once a week. With a Tavily key set, it searches the web for skills those lists miss, and Glassdoor for questions reported at the company, sending only the skill’s or the company’s name. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
+    <p class="cap">Five things reach the internet from the ai tier. Discovery reads public Workday, Greenhouse and Lever job feeds. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Interview prep reads Wikipedia for company facts and sends only the company's name, as a page title. It also downloads whole question lists from GitHub, the same ones for every job, at most once a week. With a Tavily key set, it searches the web for skills those lists miss, and Glassdoor for questions reported at the company, sending only the skill’s or the company’s name. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
   </div>
 </section>
 
@@ -405,7 +405,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-api"><div class="t">preference</div><div class="d">Search targets, work rights, languages, deal-breakers: what discovery and the gates read</div><div class="s">preferences</div></div>
       <div class="fc k-api"><div class="t">job</div><div class="d">Shared postings: search, tech-stack filter, expiry check, locations</div><div class="s">jobs</div></div>
       <div class="fc k-api"><div class="t">job_description</div><div class="d">The posting's page: markdown, HTML, the cached brief, raw → parsed</div><div class="s">job_descriptions</div></div>
-      <div class="fc k-api"><div class="t">career_source</div><div class="d">Workday tenants to scrape and what the last run found</div><div class="s">career_sources</div></div>
+      <div class="fc k-api"><div class="t">career_source</div><div class="d">Companies to scrape and what the last run found</div><div class="s">career_sources</div></div>
       <div class="fc k-api"><div class="t">match</div><div class="d">writeMatch, the review gate, selection, skill gaps</div><div class="s">matches</div></div>
       <div class="fc k-api"><div class="t">resume</div><div class="d">storeResume gate, base resume, PDF on demand, layout check</div><div class="s">resumes · base_resumes</div></div>
       <div class="fc k-api"><div class="t">template</div><div class="d">The LaTeX design with {{TOKEN}} placeholders</div><div class="s">templates</div></div>
@@ -423,7 +423,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <p>api → agents → llm / rag / client. Nothing here touches a database. Two processes: the API on :8001 and the Taskiq worker. One run per kind at a time: start returns 202, your own running run 200, another account's 409.</p>
     <div class="cardgrid">
       <div class="fc k-web"><div class="t"><span class="ico" data-i="redis"></span>api/runs · worker.py</div><div class="d">Run state, results, events and heartbeat in Redis. No heartbeat for 30 s: the run is marked failed, and the message says how to start the worker</div><div class="s">config/broker.py · redelivery after 6 h · finished runs deleted after 1 min</div></div>
-      <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday sources, Semaphore(4), shared budget, expiry sweep after every run. Agent search repeats with new titles, up to 4 searches</div><div class="s">POST /runs/discovery/start · …/events</div></div>
+      <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday, Greenhouse and Lever sources, Semaphore(4), shared budget, expiry sweep after every run. Agent search repeats with new titles, up to 4 searches</div><div class="s">POST /runs/discovery/start · …/events</div></div>
       <div class="fc k-web"><div class="t">api/enrichment · analysis</div><div class="d">Process: brief and details, two at a time in pages of 10, no match. Analyze: ≤50 jobs a click, two at a time, then the match; a click while one is going queues into it</div><div class="s">/runs/enrichment · /runs/analysis</div></div>
       <div class="fc k-web"><div class="t">api/scoring</div><div class="d">≤50 jobs inside your Search targets; a failure is recorded, the run goes on</div><div class="s">POST /runs/scoring/start</div></div>
       <div class="fc k-web"><div class="t">api/followup</div><div class="d">Drafts a message, or waits, for each overdue application, ≤8 a run; you send it</div><div class="s">POST /runs/followup/start</div></div>
@@ -462,7 +462,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-data"><div class="t"><a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a></div><div class="d">Every collection, field and link</div><div class="s">docs/</div></div>
       <div class="fc k-data"><div class="t"><a href="../03-Architecture-System-Design.md">03 Architecture</a></div><div class="d">The design as written; see Drift for where the code moved on</div><div class="s">repo root</div></div>
       <div class="fc k-data"><div class="t"><a href="../05-Roadmap-Backlog.md">05 Roadmap</a></div><div class="d">Phases, epics and backlog IDs</div><div class="s">repo root</div></div>
-      <div class="fc k-data"><div class="t"><a href="08-Career-Page-Scraping.md">08 Career page scraping</a></div><div class="d">How discovery reads Workday sites</div><div class="s">docs/</div></div>
+      <div class="fc k-data"><div class="t"><a href="08-Career-Page-Scraping.md">08 Career page scraping</a></div><div class="d">How discovery reads career sites</div><div class="s">docs/</div></div>
       <div class="fc k-data"><div class="t"><a href="../CLAUDE.md">CLAUDE.md</a></div><div class="d">The seven invariants and the module rules</div><div class="s">repo root</div></div>
     </div>
   </div>
@@ -536,7 +536,7 @@ const FMAP = {
         ['redis', 'Redis', 'Queue, state and progress of every run', 'finished runs deleted after 1 min', 'redis', 'svc'],
         ['ollama', 'Ollama', 'Every generation call', 'qwen3.5:9b · on this machine', 'ollama', 'svc'],
         ['voy', 'Voyage', 'Embeddings only; the text sent leaves this machine', 'voyage-4-lite · 1024 dims', 'web', 'svc'],
-        ['wd', 'Workday career sites', 'Public CXS API', 'robots.txt · ≤2 per host', 'web', 'svc'],
+        ['wd', 'Career sites', 'Workday · Greenhouse · Lever', 'robots.txt · ≤2 per host', 'web', 'svc'],
         ['wiki', 'Wikipedia · GitHub · Tavily', 'Company facts, question lists, web search with a key', 'only a company or skill name is sent', 'web', 'svc'],
       ] },
     ] },
@@ -587,7 +587,7 @@ const DMAP = {
       { kind: 'out', cards: [
         ['jobs', 'jobs', 'One posting, shared across accounts', 'dedupHash unique', 'mongodb', 'db'],
         ['job_descriptions', 'job_descriptions', "The posting's page and the brief every step reuses", 'contentHash unique', 'mongodb', 'db'],
-        ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday only today', 'mongodb', 'db'],
+        ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday, Greenhouse, Lever', 'mongodb', 'db'],
         ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', '', 'mongodb', 'db'],
         ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl', 'not in MongoDB', 'latex', 'svc'],
         ['runs', 'Run state', 'Redis: each run’s fields, results, progress events and heartbeat', 'jobpilot:{kind}:{run id}:* · deleted 1 min after a run ends', 'redis', 'svc'],
@@ -606,7 +606,7 @@ const AIMAP = {
   cols: [
     { head: ['① ai/api: routes', [['python', 'one run per kind · Redis · SSE']]], groups: [
       { title: 'Runs · progress over SSE', icon: 'python', kind: 'web', cards: [
-        ['i-disc', 'discovery', 'Your enabled Workday sources, once or as an Agent search; 202, your own run 200, another account’s 409', 'POST /runs/discovery/start · GET …/events'],
+        ['i-disc', 'discovery', 'Your enabled sources, once or as an Agent search; 202, your own run 200, another account’s 409', 'POST /runs/discovery/start · GET …/events'],
         ['i-anl', 'analysis · enrichment', 'Analyze: ≤50 jobs, two at a time. Process: brief and details, two at a time, no match', '/runs/analysis/start · /runs/enrichment/start · /stop'],
         ['i-score', 'scoring', '≤50 jobs inside your Search targets; a failure is recorded, the run goes on', 'POST /runs/scoring/start'],
         ['i-fu', 'followup', 'Applications past their follow-up date with no draft waiting, ≤8 a run', 'POST /runs/followup/start'],
@@ -626,7 +626,7 @@ const AIMAP = {
     ] },
     { head: ['② agents/ + sources/', [['python', 'the work · model replies checked in code']]], spread: true, groups: [
       { kind: 'mob', cards: [
-        ['i-src', 'sources/', 'run_all · Semaphore(4) · shared Budget · expiry sweep after every run', 'workday · robots.txt · ≤2 per host'],
+        ['i-src', 'sources/', 'run_all · Semaphore(4) · shared Budget · expiry sweep after every run', 'workday · greenhouse · lever · robots.txt · ≤2 per host'],
         ['i-aan', 'agents/analysis', 'techStack → details → match; enrich() runs only the first two', 'uses matching · details'],
         ['i-rect', 'agents/matching · rectify', 'brief → gates → compare → near misses → score', 'uses cleaning · gates · inventory · evidence'],
         ['i-inv', 'agents/inventory', 'Profile → ≤100 verified skills, cached by profileHash', 'uses cleaning · evidence'],
@@ -657,7 +657,7 @@ const AIMAP = {
         ['i-oll', 'Ollama', 'qwen3.5:9b · every generation call', '127.0.0.1:11434', 'ollama'],
         ['i-voy', 'Voyage', 'voyage-4-lite embeddings; the text sent leaves this machine', 'api.voyageai.com', 'web'],
         ['i-srv', 'server :8000', '/api/* with your JWT, or a read-only PAT', 'the only database', 'fastapi'],
-        ['i-wd', 'Workday sites', 'Public CXS API · robots-checked fetch', 'discovery and expiry only', 'web'],
+        ['i-wd', 'Career sites', 'Workday · Greenhouse · Lever · robots-checked', 'discovery; expiry is Workday only', 'web'],
         ['i-wk', 'Wikipedia · GitHub · Tavily', 'Company pages · question lists · web search, only with TAVILY_API_KEY', 'gets a company or skill name at most', 'web'],
       ] },
     ] },
@@ -740,7 +740,7 @@ const APPFLOW = {
     ['y1', 'you', 1, 'Set up your account', 'My Details: experience, skills · Settings: Search targets, sources · Resume: create it', 'API only · once'],
     ['x1', 'server', 1, 'Store the profile', 'signup / login → JWT · 5 profile endpoints → reindex · render template · PDF. No model call: chunks are embedded later, at Analyze', 'accounts · profile ×5 · preferences · career_sources · base_resumes · resume_chunks'],
     ['y2', 'you', 2, 'Run discovery', 'Settings: fetch jobs for your targets, or Agent search to try other titles too', 'POST :8001 /runs/discovery/start'],
-    ['a1', 'ai', 2, 'Scrape Workday', 'robots.txt · rate limited · keeps Search-target matches · expiry sweep: removed posting → expired', 'sources/ · no model call'],
+    ['a1', 'ai', 2, 'Scrape career sites', 'robots.txt · rate limited · keeps Search-target matches · expiry sweep: removed posting → expired', 'sources/ · no model call'],
     ['x2', 'server', 2, 'createJob', 'content-hash dedup, repeats skipped · POST /job-description stores the page', 'jobs · job_descriptions'],
     ['e1', 'ext', 2, 'Capture a page', 'save the posting you are on', 'POST :8001 /capture'],
     ['l9', 'llm', 2, 'Agent search, if asked', 'picks the next titles from what came back, at most 4 searches', 'LLM · 1 call per extra search'],
@@ -796,7 +796,7 @@ const FLOWS = {
     note: 'The ai tier never issues or stores a token. A personal access token (jp_pat_…) is created in Settings, at most five per account, and stored only as SHA-256. Background runs swap your access token for an 8-hour run token at the start, so a long run outlives the login token. It is read-only: every GET plus the job and chunk searches; any other call gets 403, and it cannot create or revoke tokens. The jobpilot MCP server acts with one.',
   },
   discovery: {
-    desc: 'Settings → Run discovery → Workday tenants → jobs and descriptions. No model call, unless you press Agent search.',
+    desc: 'Settings → Run discovery → career sites → jobs and descriptions. No model call, unless you press Agent search.',
     lanes: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai', 'api/discovery · worker: sources.run_all', 'python'], ['queue', 'Redis', 'Taskiq broker · run state', 'redis'],
       ['server', 'server', 'job · job-description · career-source', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
     steps: [['d1', 'you', 1, 'Run discovery', 'POST /runs/discovery/start {limit?, agent?}'],
@@ -811,7 +811,7 @@ const FLOWS = {
       ['d10', 'ai', 7, 'Agent search only: search again?', 'the local model picks the next titles from the ones that came back · stops at your limit (10 if none) or 4 searches', 'LLM · agents/discovery'],
       ['d8', 'you', 8, 'Run done', 'SSE: search_started · company_done · run_done {new}']],
     links: [['d1', 'd2'], ['d2', 'd3'], ['d3', 'dq'], ['dq', 'd4'], ['d4', 'd5'], ['d5', 'd6'], ['d5', 'd9', 'gate'], ['d6', 'd7'], ['d6', 'd10'], ['d7', 'd8'], ['d10', 'd8']],
-    note: 'Workday is the only adapter so far (ADAPTERS = {workday}). robots.txt is fetched once per site per run and checked before every request; 404/410 means allow, any other error means disallow. dedupHash = sha256(lowercased career_page | company | refId). Skill keywords are searched too: ≤2 pages, kept only if the JD names a skill. After the last company an expiry sweep asks each stored posting’s own URL whether it is still up: GET /job/expiryCheck, then PATCH /job/updateJob with checkedAt, and expiredAt when it is gone. An Agent search never repeats a title, may use only skills already in your profile or Search targets, and sweeps for expired postings once, on its first search.',
+    note: 'Drawn for Workday. Greenhouse and Lever send the whole board in one request, so they need no paging or detail calls; the expiry sweep covers Workday only. robots.txt is fetched once per site per run and checked before every request; 404/410 means allow, any other error means disallow. dedupHash = sha256(lowercased career_page | company | refId). Skill keywords are searched too: ≤2 pages, kept only if the JD names a skill. After the last company an expiry sweep asks each stored posting’s own URL whether it is still up: GET /job/expiryCheck, then PATCH /job/updateJob with checkedAt, and expiredAt when it is gone. An Agent search never repeats a title, may use only skills already in your profile or Search targets, and sweeps for expired postings once, on its first search.',
   },
   analysis: {
     desc: 'The two buttons that turn a stored job into a match: Analyze (one job, or up to 10 new ones) and Topbar Refresh (a scoring run).',
@@ -1169,7 +1169,7 @@ function archSVG(pid = 'arch', live = true) {
     line('MCP server · jobpilot > Local files', 'purple', [[962, 350], [1010, 350], [1010, 425], [1164, 425], [1164, 485]]),
     line('ai > Voyage', 'purple', [[712, 545], [770, 545], [770, 625], [1310, 625], [1310, 520], [1435, 520]]),
     line('ai > Wikipedia', 'purple', [[705, 552], [758, 552], [758, 640], [1325, 640], [1325, 360], [1435, 360]]),
-    line('Taskiq worker > Workday sites', 'purple', [[590, 768], [590, 690], [1435, 690]], { packet: 4 }),
+    line('Taskiq worker > Career sites', 'purple', [[590, 768], [590, 690], [1435, 690]], { packet: 4 }),
     line('ai > Redis', 'purple', [[648, 545], [600, 545], [600, 655], [760, 655], [760, 765]], { both: true, live: true, packet: 2.4 }),
     line('Taskiq worker > Redis', 'purple', [[625, 800], [725, 800]], { both: true, live: true }),
 
@@ -1192,7 +1192,7 @@ function archSVG(pid = 'arch', live = true) {
     tile(1056, 800, 'gray', 'chart', 'Ragas', 'RAG evaluation', { planned: true }),
     tile(1194, 800, 'gray', 'pulse', 'Langfuse / Phoenix', 'tracing', { planned: true }),
     tile(1470, 520, 'pink', 'vector', 'Voyage', 'embeddings only · voyage-4-lite'),
-    tile(1470, 690, 'pink', 'case', 'Workday sites', 'public career APIs'),
+    tile(1470, 690, 'pink', 'case', 'Career sites', 'public job APIs'),
     tile(1470, 360, 'pink', 'globe', 'Wikipedia · GitHub · Tavily', 'interview facts · questions'),
 
     pill(460, 160, 'REST + JWT', 'Dashboard > server'), pill(470, 250, 'runs · SSE · tailoring', 'Dashboard > ai'), pill(580, 320, 'profile · fill · status', 'Service worker > server'), pill(515, 520, 'capture · answers', 'Service worker > ai'),
@@ -1201,7 +1201,7 @@ function archSVG(pid = 'arch', live = true) {
     pill(1055, 330, 'stdio', 'Claude Code > MCP server · jobpilot'), pill(840, 330, 'PAT · read-only', 'MCP server · jobpilot > server'), pill(805, 530, 'generate', 'ai > Ollama'),
     pill(1080, 455, 'writes .tex', 'ai > Local files'), pill(1087, 425, 'resume_pdf', 'MCP server · jobpilot > Local files'), pill(1180, 604, 'PDFs → ~/Downloads/jobpilot', 'MCP server · jobpilot > Local files'),
     pill(682, 655, 'enqueue · progress', 'ai > Redis'), pill(675, 800, 'tasks', 'Taskiq worker > Redis'),
-    pill(1040, 625, 'embed · this text leaves the machine', 'ai > Voyage'), pill(1235, 640, 'company or skill name only', 'ai > Wikipedia'), pill(1190, 690, 'scrape · discovery only', 'Taskiq worker > Workday sites'),
+    pill(1040, 625, 'embed · this text leaves the machine', 'ai > Voyage'), pill(1235, 640, 'company or skill name only', 'ai > Wikipedia'), pill(1190, 690, 'scrape · discovery only', 'Taskiq worker > Career sites'),
   ].join('');
   return wrap(ARCH.w, ARCH.h, body, ' class="mgraph"');
 }
@@ -1248,7 +1248,7 @@ function drawGlance() {
     node(880, 383, 'green', 'fastapi', 'server :8000', '16 modules · checks every rule', 'Python · FastAPI · Beanie · JWT'),
     node(1230, 383, 'indigo', 'mcp', 'jobpilot MCP server', 'for Claude Code · read-only', 'FastMCP · stdio'),
     node(136, 159, 'pink', 'web', 'Wikipedia · GitHub', 'facts · question lists', 'interview prep'),
-    node(136, 309, 'pink', 'web', 'Workday career sites', 'discovery only', 'public JSON API'),
+    node(136, 309, 'pink', 'web', 'Career sites', 'discovery only', 'public JSON API'),
     node(136, 459, 'pink', 'web', 'Voyage', 'embeddings only', 'voyage-4-lite · 1024 dims'),
     node(560, 690, 'orange', 'redis', 'Redis', 'run queue · progress', 'Taskiq broker'),
     node(740, 690, 'orange', 'ollama', 'Ollama', 'all generation, local', 'qwen3.5:9b'),
@@ -1471,7 +1471,7 @@ function drawSeq() {
 // ---------- Server module graph (Internals tab) ----------
 // [module, column, row, hue, collections, what it does]. Left imports right; row 0 holds the six modules status imports.
 const MODS = [
-  ['career_source', 0, 0, 'green', 'career_sources', 'Workday tenants to scrape'],
+  ['career_source', 0, 0, 'green', 'career_sources', 'Companies to scrape'],
   ['resume', 1, 0, 'green', 'resumes · base_resumes', 'gate · PDF · layout'],
   ['application', 2, 0, 'green', 'applications · answer_bank', '+ applicant_profile'],
   ['match', 3, 0, 'green', 'matches · review gate', 'selection · skillGaps'],

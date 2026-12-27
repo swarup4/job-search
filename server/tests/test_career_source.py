@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import json
+
 from httpx import AsyncClient
+
+from modules.career_source.models import CareerSourceCreate
+from seed_career_sources import SEED
 
 ACCENTURE = {
     "name": "Accenture",
@@ -65,3 +70,10 @@ async def test_patch_changes_only_what_it_sends(signed_in: AsyncClient) -> None:
     body = response.json()
     assert body["enabled"] is False
     assert body["config"] == ACCENTURE["config"]
+
+
+async def test_every_seeded_company_is_accepted() -> None:
+    rows = [CareerSourceCreate(**row) for row in json.loads(SEED.read_text())]
+    assert len({row.name for row in rows}) == len(rows)
+    wanted = {"workday": {"tenant", "wd", "site"}, "greenhouse": {"board"}, "lever": {"board"}}
+    assert all(set(row.config) == wanted[row.platform] for row in rows)

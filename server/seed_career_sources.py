@@ -2,8 +2,8 @@
 
     python seed_career_sources.py
 
-Rows are the Workday companies checked on 2026-09-24 (docs/08-Career-Page-Scraping.md
-§3.1). A name already present is skipped, so re-running is safe and never undoes an
+Rows are the Workday companies checked on 2026-09-24 and the Greenhouse and Lever ones
+checked on 2026-12-27 (docs/08-Career-Page-Scraping.md §2). A name already present is skipped, so re-running is safe and never undoes an
 `enabled` you changed since.
 """
 

@@ -10,19 +10,15 @@ matches have run out.
 from __future__ import annotations
 
 import asyncio
-import re
 from collections.abc import Awaitable, Callable, Iterator
 from datetime import UTC, datetime
-from html import unescape
 from typing import Any
 
 from config.config import CONFIG
-from sources.base import Filters, Harvest, Posting
+from sources.base import OTHER_TITLES_KEPT, Filters, Harvest, Posting, plain_text
 from sources.http import Fetcher, RobotsDisallowed
 
 PAGE_SIZE = CONFIG["discovery"]["workday_page_size"]
-# Per company: enough to show what its board calls this work.
-OTHER_TITLES_KEPT = 20
 # Detail fetches are already capped per host by the Fetcher.
 STORED_CHECKS_AT_ONCE = CONFIG["discovery"]["stored_checks_at_once"]
 
@@ -134,16 +130,11 @@ async def fetch(
             continue
         if path in by_skill:
             # Found only by a skill search: kept when its description names a skill.
-            if not filters.skill_wanted(_text(posting.html)):
+            if not filters.skill_wanted(plain_text(posting.html)):
                 continue
             harvest.bySkill += 1
         harvest.postings.append(posting)
     return harvest
-
-
-def _text(html: str) -> str:
-    """The description without its markup, so a skill split by a tag still reads."""
-    return unescape(re.sub(r"<[^>]+>", " ", html))
 
 
 def _search(text: str, facets: dict[str, list[str]], offset: int) -> dict[str, Any]:

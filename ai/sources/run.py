@@ -17,7 +17,7 @@ import httpx
 from config.config import CONFIG
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
-from sources import workday
+from sources import greenhouse, lever, workday
 from sources.base import Filters, Harvest, ingest
 from sources.expiry import sweep
 from sources.http import Fetcher, RobotsDisallowed
@@ -31,7 +31,11 @@ Adapter = Callable[
     Awaitable[Harvest],
 ]
 
-ADAPTERS: dict[str, Adapter] = {"workday": workday.fetch}
+ADAPTERS: dict[str, Adapter] = {
+    "workday": workday.fetch,
+    "greenhouse": greenhouse.fetch,
+    "lever": lever.fetch,
+}
 
 COMPANIES_AT_ONCE = CONFIG["discovery"]["companies_at_once"]
 
