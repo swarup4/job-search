@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Check, RefreshCw, ScanSearch } from "lucide-react";
+import { AlertTriangle, Check, FlaskConical, RefreshCw, ScanSearch } from "lucide-react";
 
 import { Button } from "@/component/ui/button";
 import { Dialog, DialogBody, DialogFooter } from "@/component/ui/dialog";
 import { Field, Input, Select } from "@/component/ui/field";
-import { createCareerSource, detectCompany, updateCareerSource } from "@/services";
+import { createCareerSource, detectCompany, testBoard, updateCareerSource } from "@/services";
 import { PLATFORMS, sameBoard } from "@/util/company";
 import { cn } from "@/util/helper";
 
@@ -30,14 +30,17 @@ export function CompanyDialog({ source, sources, onClose, onSaved }) {
     const [platform, setPlatform] = useState(source?.platform ?? "");
     const [config, setConfig] = useState(source?.config ?? {});
     const [found, setFound] = useState(null);
+    const [tested, setTested] = useState(null);
     const [busy, setBusy] = useState(null);
     const [error, setError] = useState(null);
 
     const scraped = mode === "scrape";
     const keys = scraped ? (PLATFORMS[platform]?.keys ?? []) : [];
     const settings = Object.fromEntries(keys.map((key) => [key, (config[key] ?? "").trim()]));
-    const ready =
-        name.trim() && address.trim() && (!scraped || (keys.length > 0 && keys.every((key) => settings[key])));
+    const readable = keys.length > 0 && keys.every((key) => settings[key]);
+    const ready = name.trim() && address.trim() && (!scraped || readable);
+    // A result belongs to the settings it was read with, so editing one hides it.
+    const board = JSON.stringify([platform, settings]);
     const twin = ready && scraped ? sameBoard(sources, { platform, config: settings }, source?.id) : null;
 
     async function find() {
@@ -55,6 +58,19 @@ export function CompanyDialog({ source, sources, onClose, onSaved }) {
                 setPlatform(result.platform);
                 setConfig(result.config);
             }
+        } catch (failure) {
+            setError(failure.message);
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    async function test() {
+        setBusy("test");
+        setError(null);
+        setTested(null);
+        try {
+            setTested({ board, result: await testBoard(platform, settings) });
         } catch (failure) {
             setError(failure.message);
         } finally {
@@ -170,6 +186,22 @@ export function CompanyDialog({ source, sources, onClose, onSaved }) {
                         </p>
                     )}
 
+                    {scraped && keys.length ? (
+                        <div className="flex flex-col items-start gap-3">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={test}
+                                disabled={!readable || busy !== null}
+                            >
+                                {busy === "test" ? <RefreshCw className="animate-spin" /> : <FlaskConical />}
+                                {busy === "test" ? "Reading the board…" : "Test"}
+                            </Button>
+                            {tested?.board === board ? <Tested result={tested.result} /> : null}
+                        </div>
+                    ) : null}
+
                     {twin ? (
                         <Note tone="attention">
                             {twin.name} already reads this board, so the same jobs could be stored under both names.
@@ -200,6 +232,34 @@ function Found({ found }) {
         <Note>
             Found {PLATFORMS[found.platform]?.label ?? found.platform}: {Object.values(found.config).join(" / ")}.
             Check it is this company&apos;s main job board.
+        </Note>
+    );
+}
+
+function Tested({ result }) {
+    if (result.error) {
+        return (
+            <Note tone="attention">
+                {result.blocked ? "Its robots.txt refuses this, so use Capture only. " : "The board could not be read. "}
+                {result.error}
+            </Note>
+        );
+    }
+    const { fetched, matches, otherTitles, failed } = result;
+    return (
+        <Note tone={matches.length ? undefined : "attention"}>
+            {matches.length
+                ? `Works. Read ${fetched} listings; some that match your Search targets:`
+                : `Read ${fetched} listings, but found none that match your Search targets. Check it is the main job board.`}
+            {matches.map(({ title, location }) => (
+                <span key={`${title} ${location}`} className="block text-foreground">
+                    {title} — {location}
+                </span>
+            ))}
+            {!matches.length && otherTitles.length ? (
+                <span className="block">Other titles there: {otherTitles.join(", ")}.</span>
+            ) : null}
+            {failed ? <span className="block">{failed} could not be read.</span> : null}
         </Note>
     );
 }

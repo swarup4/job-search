@@ -55,6 +55,7 @@ export {
     detectCompany,
     getTierSettings,
     listCareerSources,
+    testBoard,
     updateCareerSource,
 } from "./discovery";
 export { getPreferences, savePreferences } from "./preference";

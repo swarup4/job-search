@@ -341,7 +341,8 @@ NEXT_PUBLIC_AI_URL=http://127.0.0.1:8001/api
    your profile into retrieval chunks.
 2. **Settings** — save your target roles, skills and locations, and **Run discovery**
    (optionally "up to N new"). If it finds too little, press **Agent search**. The companies it reads
-   are on the **Companies** page: add one by pasting its careers address, edit it, or switch it off.
+   are on the **Companies** page: add one by pasting its careers address, test it, edit it,
+   or switch it off.
 3. **Capture** — on any other career page, open the extension popup and press **Capture**.
 4. **Analyze / Refresh** — scores every unscored job; progress appears as toasts.
 5. **Job details → Keywords** — review Present, Missing and risk flags; tick the Missing keywords

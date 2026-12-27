@@ -131,6 +131,44 @@
         }
       }
     },
+    "/api/companies/test": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Test",
+        "description": "Read a board once with the caller's Search targets. Stores no job and leaves the\ncompany's own results alone, so settings can be tried before they are saved.",
+        "operationId": "test_api_companies_test_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Board"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/enrichment/start": {
       "post": {
         "tags": [
@@ -786,6 +824,29 @@
         "type": "object",
         "title": "AnalysisRequest",
         "description": "Exactly one of the two: specific jobs, or the newest `newest` unscored ones."
+      },
+      "Board": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "config": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[\\w.-]+$"
+            },
+            "type": "object",
+            "title": "Config"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "config"
+        ],
+        "title": "Board"
       },
       "CareersAddress": {
         "properties": {

@@ -57,6 +57,37 @@ class Budget:
             self.left -= 1
 
 
+class BoardError(Exception):
+    """A board that gave nothing to read. `blocked` is robots.txt saying no, which is an
+    answer rather than a failure."""
+
+    def __init__(self, message: str, blocked: bool = False) -> None:
+        super().__init__(message)
+        self.blocked = blocked
+
+
+async def pull(
+    source: dict[str, Any],
+    http: Fetcher,
+    is_stored: Callable[[str], Awaitable[bool]],
+    filters: Filters,
+    limit: int | None,
+) -> Harvest:
+    """One company's board through its adapter. Writes nothing."""
+    try:
+        return await ADAPTERS[source["platform"]](source, http, is_stored, filters, limit)
+    except RobotsDisallowed as refused:
+        if http.robots_unread(refused.url):
+            raise BoardError(f"robots.txt could not be read for {refused.url}") from refused
+        raise BoardError(str(refused), blocked=True) from refused
+    except JobPilotApiError:
+        # The stored-check is a call to the server, so a dead token surfaces here
+        # first. That ends the run, not just this company.
+        raise
+    except (httpx.HTTPError, LookupError, ValueError) as error:
+        raise BoardError(f"{type(error).__name__}: {error}"[:300]) from error
+
+
 async def run_source(
     source: dict[str, Any], http: Fetcher, filters: Filters, budget: Budget | None = None
 ) -> dict[str, Any]:
@@ -65,19 +96,10 @@ async def run_source(
     if budget.spent:
         return {**result, "skipped": True}
     try:
-        harvest = await ADAPTERS[source["platform"]](
-            source, http, client.description_stored, filters, budget.left
-        )
-    except RobotsDisallowed as refused:
-        if http.robots_unread(refused.url):
-            return {**result, "error": f"robots.txt could not be read for {refused.url}"}
-        return {**result, "blocked": True, "error": str(refused)}
-    except JobPilotApiError:
-        # The stored-check is a call to the server, so a dead token surfaces here
-        # first. That ends the run, not just this company.
-        raise
-    except (httpx.HTTPError, LookupError, ValueError) as error:
-        return {**result, "error": f"{type(error).__name__}: {error}"[:300]}
+        harvest = await pull(source, http, client.description_stored, filters, budget.left)
+    except BoardError as failure:
+        blocked = {"blocked": True} if failure.blocked else {}
+        return {**result, **blocked, "error": str(failure)}
 
     result.update(
         fetched=harvest.fetched,

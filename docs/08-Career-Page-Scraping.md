@@ -89,6 +89,14 @@ the settings its adapter needs. It saves nothing. **Find platform** on the Compa
 - A page that builds its job list in the browser usually names none. Paste the job list's own address.
 - A robots.txt refusal, or a 401 or 403, suggests Capture only. A site that is down does not.
 
+### Testing a board
+
+**Test**, when adding or editing a company, calls `POST /api/companies/test` with the platform and settings
+on screen, so they can be tried before saving. The adapter runs once with your saved targets, one page a
+search, and answers with how many listings it read and up to five that match. It stores no job and does
+not count as a run. If nothing matches, it shows other titles from the board, which helps to spot a side
+board: GitLab's careers page leads to `gitlabcrm`, but its jobs are on `gitlab`.
+
 ### Failing companies
 
 A run counts as bad when the board errors before any listing, or when three or more postings fail and

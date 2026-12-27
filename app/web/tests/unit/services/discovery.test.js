@@ -5,6 +5,7 @@ import {
     detectCompany,
     getTierSettings,
     listCareerSources,
+    testBoard,
     updateCareerSource,
 } from "@/services/discovery";
 import { onlyRequest, useMockApi } from "./harness";
@@ -40,6 +41,15 @@ describe("discovery service", () => {
             body: { url: "https://acme.com/careers" },
         });
         expect(mocks.api.history).toHaveLength(0);
+    });
+
+    it("tests a board on the AI tier", async () => {
+        await testBoard("lever", { board: "acme" });
+        expect(onlyRequest(mocks.ai)).toMatchObject({
+            method: "POST",
+            url: "/companies/test",
+            body: { platform: "lever", config: { board: "acme" } },
+        });
     });
 
     it("reads tier settings from the AI tier, not the API server", async () => {

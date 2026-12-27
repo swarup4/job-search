@@ -1535,8 +1535,11 @@ The list stays shared between accounts. Each person runs their own copy.
   `board`), so a bad edit is refused rather than failing in the next run
   *2026-12-27: a Capture-only company can never be switched on, which is what keeps discovery away from
   it. Values are limited to letters, digits, `.`, `-` and `_`, since they go into fetched URLs*
-- ⬜ `P12-50` 🟠 **Test a company:** `ai` runs its adapter once with your saved targets and returns how many
+- ✅ `P12-50` 🟠 **Test a company:** `ai` runs its adapter once with your saved targets and returns how many
   listings it saw and a few matching titles. **Writes no jobs** and does not touch `failedRuns`
+  *2026-12-27: `POST /api/companies/test`. It takes the settings on screen rather than a saved company, so
+  a board can be tried before it is added. One page a search and at most five matches, so it samples a
+  board and does not count it*
 
 **UI**
 - ✅ `P12-39` 🟠 *(was `P3-27`)* Settings: add a company by pasting its careers URL, showing the detected ATS; a
@@ -1544,7 +1547,7 @@ The list stays shared between accounts. Each person runs their own copy.
   are built (`DiscoverySources`), replacing the fixture list. 2026-12-27: adding by URL is on the
   Companies page. It warns when another company already reads the same board*
 - ✅ `P12-49` 🟠 **Companies page** of its own in the sidebar: search, platform, last result and failing mark for
-  every company; edit its address and settings; switch it on or off. **Test** comes with `P12-50`.
+  every company; edit its address and settings; switch it on or off; **Test** (`P12-50`).
   The name stays fixed: it is part of the hash that recognises a job already stored.
   Settings keeps **Run discovery**. No delete: a company is switched off, and running the seed again
   would bring a deleted one back. *2026-12-27: `/companies`, with `CompanyDialog` for add and edit*

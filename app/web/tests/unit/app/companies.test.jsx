@@ -4,13 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Page from "@/app/(app)/companies/page";
 import { toast } from "@/component/ui/toast";
-import { ApiError, createCareerSource, detectCompany, listCareerSources, updateCareerSource } from "@/services";
+import { ApiError, createCareerSource, detectCompany, listCareerSources, testBoard, updateCareerSource } from "@/services";
 
 vi.mock("@/services", async (importOriginal) => ({
     ...(await importOriginal()),
     createCareerSource: vi.fn(),
     detectCompany: vi.fn(),
     listCareerSources: vi.fn(),
+    testBoard: vi.fn(),
     updateCareerSource: vi.fn(),
 }));
 vi.mock("@/component/ui/toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -139,6 +140,33 @@ describe("Companies", () => {
         await userEvent.click(submit());
         expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
         expect(submit()).toBeEnabled();
+    });
+
+    it("tests the settings on screen without saving, and drops the result once they change", async () => {
+        const answer = { fetched: 40, matches: [{ title: "LLM Engineer", location: "Pune" }], otherTitles: [], failed: 0, blocked: false, error: null };
+        testBoard.mockResolvedValue(answer);
+        await open();
+        await userEvent.click(screen.getByRole("button", { name: "Edit Acme" }));
+        await userEvent.type(screen.getByLabelText("Board"), "2");
+        await userEvent.click(screen.getByRole("button", { name: "Test" }));
+        expect(await screen.findByText("LLM Engineer — Pune")).toBeInTheDocument();
+        expect(testBoard).toHaveBeenCalledWith("lever", { board: "acme2" });
+        expect(updateCareerSource).not.toHaveBeenCalled();
+
+        await userEvent.type(screen.getByLabelText("Board"), "3");
+        expect(screen.queryByText("LLM Engineer — Pune")).not.toBeInTheDocument();
+    });
+
+    it("says when a board has nothing that matches, or cannot be read", async () => {
+        const empty = { fetched: 22, matches: [], otherTitles: ["Interest form"], failed: 0, blocked: false, error: null };
+        testBoard.mockResolvedValueOnce(empty).mockResolvedValueOnce({ ...empty, error: "404 Not Found" });
+        await open();
+        await userEvent.click(screen.getByRole("button", { name: "Edit Acme" }));
+        await userEvent.click(screen.getByRole("button", { name: "Test" }));
+        expect(await screen.findByText(/Read 22 listings, but found none/)).toBeInTheDocument();
+        expect(screen.getByText(/Interest form/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Test" }));
+        expect(await screen.findByText(/could not be read\. 404 Not Found/)).toBeInTheDocument();
     });
 
     it("edits the settings but never the name", async () => {
