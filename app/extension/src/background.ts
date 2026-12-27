@@ -179,7 +179,14 @@ async function buildContext(tabId: number): Promise<TabContext> {
         }),
     );
 
-    const application = matchApplication(url, applications);
+    // Nothing sets `applyUrl` today, so the job's own listing is what identifies the tab.
+    const application = matchApplication(
+        url,
+        applications.map((entry) => ({
+            ...entry,
+            applyUrl: entry.applyUrl ?? jobs.get(entry.jobId)?.listingUrl ?? null,
+        })),
+    );
 
     return {
         account,
@@ -194,23 +201,35 @@ async function buildContext(tabId: number): Promise<TabContext> {
     };
 }
 
-async function fillData(tracked: boolean): Promise<FillData> {
+/** The tailored PDF for a staged application, the base one for an untracked page. Never
+ * base in place of tailored: the submission record would name a resume that was not sent. */
+async function resumeFor(applicationId: string | null): Promise<FillData["resume"]> {
+    if (!applicationId) return api.getResumePdf(null);
+    const application = (await api.listStaged()).find((entry) => entry.id === applicationId);
+    if (!application) throw new Error("This application is no longer staged.");
+    return api.getResumePdf(application.jobId);
+}
+
+async function fillData(applicationId: string | null): Promise<FillData> {
     const [profile, applicant, answerBank] = await Promise.all([
         api.getProfile(),
         api.getApplicant(),
         api.getAnswerBank(),
     ]);
-    // No base resume, or LaTeX not installed, is a missing attachment — not a
+    // No resume, or LaTeX not installed, is a missing attachment — not a
     // reason to abandon the fill.
-    const resume = await api.getResumePdf().catch(() => null);
-    return { profile, applicant, answerBank, resume, tracked };
+    const resume = await resumeFor(applicationId).catch((error: unknown) => {
+        console.error("JobPilot could not load the resume", error);
+        return null;
+    });
+    return { profile, applicant, answerBank, resume, tracked: applicationId !== null };
 }
 
 /** `applicationId` is null when the tab matches nothing staged. The fill still
  * runs — the profile is what answers the form — there is just no application to
  * record it against. */
 async function fillTab(tabId: number, applicationId: string | null): Promise<FrameResult> {
-    const data = await fillData(applicationId !== null);
+    const data = await fillData(applicationId);
     const result = merge(await broadcast(tabId, { type: "fill", data }));
 
     const answered = result.pending.map(

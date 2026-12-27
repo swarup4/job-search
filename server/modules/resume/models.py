@@ -46,14 +46,11 @@ class TailoredResume(Document):
     # The audit trail NFR-8 requires: every changed line traces back to these.
     selectedKeys: list[str] = Field(default_factory=list)
 
-    renderedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
-
     class Settings:
         name = "resumes"
         indexes = [
             # Versions count per user per job. Without `userId` two accounts tailoring
-            # the same shared posting both tried to store version 1. A database created
-            # before this needs `migrate_per_user_indexes.py`.
+            # the same shared posting both tried to store version 1.
             pymongo.IndexModel(
                 [
                     ("userId", pymongo.ASCENDING),
@@ -80,7 +77,6 @@ class ResumeRead(BaseModel):
     version: int
     promptVersion: int | None = None
     selectedKeys: list[str]
-    renderedAt: datetime
 
 
 class BaseResumeStore(BaseModel):

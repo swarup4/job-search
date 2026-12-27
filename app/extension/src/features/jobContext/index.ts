@@ -48,6 +48,17 @@ function postingId(path: string): string | null {
     return segments[segments.length - 1] ?? null;
 }
 
+const TRACKING = /^(utm_|gh_src$)/;
+
+/** Boards embedded in a career page tell postings apart by query alone
+ * (`/careers?gh_jid=1`), so a parameter both URLs carry has to agree. */
+function sameQuery(a: string, b: string): boolean {
+    const other = new URL(b).searchParams;
+    return [...new URL(a).searchParams].every(
+        ([key, value]) => TRACKING.test(key) || !other.has(key) || other.get(key) === value,
+    );
+}
+
 /**
  * Exact first, then the same posting reached by a slightly different URL — a
  * trailing `/apply`, a tracking query, a `www.`. Below that the host has to match
@@ -63,7 +74,7 @@ export function matchApplication(
 
     const staged = applications.filter(
         (application): application is ApplicationRead & { applyUrl: string } =>
-            application.applyUrl !== null,
+            application.applyUrl !== null && sameQuery(application.applyUrl, tabUrl),
     );
 
     for (const application of staged) {

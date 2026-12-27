@@ -115,7 +115,6 @@ async def get_user_profile(user_id: PydanticObjectId) -> UserProfile:
         name=row["name"],
         email=row["email"],
         role=row.get("role", ""),
-        profilePicture=row.get("profilePicture"),
         profile=ProfileRead(**_with_id(profile)) if profile else None,
         work=[ExperienceRead(**_with_id(entry)) for entry in row["work"]],
         education=[EducationRead(**_with_id(entry)) for entry in row["education"]],

@@ -12,7 +12,6 @@ export {
     listTechnologies,
     listUnenriched,
     searchJobs,
-    updateJob,
 } from "./job";
 export { getMatch, recordSelection, skipSelection } from "./match";
 export {
@@ -23,13 +22,14 @@ export {
     getResumePdf,
     saveBaseResume,
 } from "./resume";
-export { getTemplatePreview, listTemplates, renderTemplate } from "./template";
+export { listTemplates, renderTemplate } from "./template";
 export {
     getBoard,
     getBoardColumn,
     getShortlist,
     getSubmittedRecord,
     getTracker,
+    resolveFollowUp,
     setApplicationStatus,
     setShortlisted,
     shortlistJob,
@@ -54,7 +54,7 @@ export { getTierSettings, listCareerSources, updateCareerSource } from "./discov
 export { getPreferences, savePreferences } from "./preference";
 export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
 export { getInsights, getSkillGaps } from "./insights";
-export { buildInterviewPrep, getInterviewPrep } from "./interview";
+export { buildInterviewPrep, completeInterviewPrep, getInterviewPrep } from "./interview";
 export { followRun, startRun, stopRun } from "./runs";
 export { followActiveSteps, getActiveSteps, getJobSteps } from "./progress";
 export { applyCuts, suggestCuts, tailorResume } from "./tailoring";

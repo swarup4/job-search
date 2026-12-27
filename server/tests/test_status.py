@@ -96,7 +96,7 @@ async def test_the_last_discovery_sums_what_each_company_stored(signed_in: Async
     for name in ("Acme", "Globex", "Initech"):
         created = await signed_in.post(
             "/career-source",
-            json={"name": name, "platform": "workday", "config": {"tenant": name.lower()}},
+            json={"name": name, "platform": "lever", "config": {"board": name.lower()}},
         )
         assert created.status_code == 201, created.text
         ids.append(created.json()["id"])

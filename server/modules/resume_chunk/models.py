@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
 
 import pymongo
@@ -73,8 +73,6 @@ class ResumeChunk(Document):
     # treated as having no vector: left out of the search and back in the work queue.
     # Null on a vector stored before this was recorded, which reads as "another model".
     embeddingModel: str | None = None
-
-    chunkedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     class Settings:
         name = "resume_chunks"

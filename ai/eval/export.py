@@ -44,7 +44,7 @@ def anonymise(profile: dict[str, Any], name: str) -> dict[str, Any]:
     kept = {
         key: value
         for key, value in profile.items()
-        if key not in {"email", "profilePicture", "name"}
+        if key not in {"email", "name"}
     }
     if kept.get("profile"):
         kept["profile"] = {

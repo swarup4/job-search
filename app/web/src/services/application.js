@@ -63,3 +63,11 @@ export function setApplicationStatus(applicationId, status, { note, round, confi
 export function getSubmittedRecord(applicationId) {
     return axiosInstance.get(`/application/submitted/${applicationId}`);
 }
+
+/**
+ * POST /api/application/resolveFollowUp/{id} — you sent the drafted follow-up yourself, or
+ * discarded it. Nothing here sends a message.
+ */
+export function resolveFollowUp(applicationId, sent) {
+    return axiosInstance.post(`/application/resolveFollowUp/${applicationId}`, { sent });
+}

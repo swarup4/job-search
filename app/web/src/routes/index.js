@@ -7,7 +7,6 @@ export const ROUTES = {
   applications: "/applications",
   insights: "/insights",
   resume: "/resume",
-  resumePreview: "/resume/preview",
   profile: "/profile",
   settings: "/settings",
 
@@ -20,6 +19,7 @@ export const ROUTES = {
   // section highlighted while they drill into a job. Without it a job opened
   // from Search would light up Shortlist (or nothing).
   job: (id, from) => withFrom(`/jobs/${id}`, from),
+  interviewPrep: (id, from) => withFrom(`/jobs/${id}/interview`, from),
   keywords: (id, from) => withFrom(`/jobs/${id}/keywords`, from),
   preview: (id, from) => withFrom(`/jobs/${id}/preview`, from),
 };

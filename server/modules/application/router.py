@@ -1,7 +1,7 @@
 from typing import Literal
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 
 from modules.account import CurrentUser
 from modules.application import service
@@ -17,6 +17,9 @@ from modules.application.models import (
     ApplicationStatus,
     Board,
     BoardCard,
+    FollowUpDraft,
+    FollowUpResolve,
+    FollowUpWrite,
     Insights,
     InterviewPrep,
     InterviewPrepWrite,
@@ -114,6 +117,12 @@ async def get_prep(job_id: PydanticObjectId, user_id: CurrentUser) -> InterviewP
     return await service.get_prep(user_id, job_id)
 
 
+@router.delete("/prep/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def complete_prep(job_id: PydanticObjectId, user_id: CurrentUser) -> None:
+    """You are done with this prep: its questions, answers and stories are deleted."""
+    await service.complete_prep(user_id, job_id)
+
+
 @router.get("/insights", response_model=Insights)
 async def insights(user_id: CurrentUser) -> Insights:
     """Your funnel, response rate by source, days per stage and quiet applications."""
@@ -126,6 +135,23 @@ async def submitted_record(
 ) -> SubmittedRecord:
     """The resume and posting as they were when you confirmed you submitted."""
     return await service.submitted_record(user_id, application_id)
+
+
+@router.put("/storeFollowUp/{application_id}", response_model=FollowUpDraft)
+async def store_follow_up(
+    application_id: PydanticObjectId, payload: FollowUpWrite, user_id: CurrentUser
+) -> FollowUpDraft:
+    """Written by the AI tier: a drafted follow-up. 409 unless the application was
+    submitted and is still open."""
+    return await service.store_follow_up(user_id, application_id, payload)
+
+
+@router.post("/resolveFollowUp/{application_id}", response_model=ApplicationRead)
+async def resolve_follow_up(
+    application_id: PydanticObjectId, payload: FollowUpResolve, user_id: CurrentUser
+) -> Application:
+    """You sent the draft yourself, or discarded it. Either way the next nudge is set."""
+    return await service.resolve_follow_up(user_id, application_id, payload.sent)
 
 
 @router.patch("/status/{application_id}", response_model=ApplicationRead)

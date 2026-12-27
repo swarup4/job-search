@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Play, RefreshCw } from "lucide-react";
+import { AlertTriangle, Play, RefreshCw, Sparkles } from "lucide-react";
 
 import { useDiscovery } from "@/component/DiscoveryContext";
+import { Badge } from "@/component/ui/badge";
 import { Panel, PanelHeader, PanelTitle } from "@/component/ui/panel";
 import { Button } from "@/component/ui/button";
 import { Input } from "@/component/ui/field";
 import { Toggle } from "@/component/ui/toggle";
 import { Tooltip } from "@/component/ui/tooltip";
 import { cn } from "@/util/helper";
+
+// One bad run is often a passing outage; two in a row is worth a look.
+const FAILING_AFTER = 2;
 
 /**
  * The Sources rail on Settings: every registered career source with its last result
@@ -22,6 +26,7 @@ export function DiscoverySources() {
 
     const live = new Map((running ? run.results : []).map((result) => [result.name, result]));
     const enabled = sources?.filter((source) => source.enabled).length ?? 0;
+    const failing = (sources ?? []).filter(isFailing);
     // Empty is "every new job"; anything else must be a whole number from 1 to 500.
     const [limit, setLimit] = useState("");
     const limitValue = limit.trim() ? Number(limit) : null;
@@ -65,9 +70,33 @@ export function DiscoverySources() {
                 )}
             </label>
 
+            <div className="flex items-center gap-3 border-b border-border px-5 py-3">
+                <p className="grow text-[12.5px] leading-relaxed text-muted-foreground">
+                    Too few results? The agent tries other titles these companies use, up to 4 searches,
+                    until it finds {limitOk && limitValue ? limitValue : 10} new jobs.
+                </p>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => start(limitValue, { agent: true })}
+                    disabled={running || starting || !enabled || !limitOk}
+                >
+                    <Sparkles />
+                    Agent search
+                </Button>
+            </div>
+
             <p className="border-b border-border px-5 py-3 text-[12.5px] text-muted-foreground">
                 {summary(sources, enabled, run)}
             </p>
+
+            {failing.length ? (
+                <p className="flex items-start gap-1.5 border-b border-border px-5 py-3 text-[12.5px] text-attention-ink">
+                    <AlertTriangle className="mt-0.5 size-[13px] shrink-0" />
+                    <span>Failing: {failing.map((source) => source.name).join(", ")}</span>
+                </p>
+            ) : null}
 
             {error ? (
                 <div className="flex items-start gap-1.5 border-b border-border px-5 py-3 text-[12px] text-risk-ink">
@@ -91,9 +120,14 @@ export function DiscoverySources() {
                         )}
                     >
                         <div className="min-w-0 grow">
-                            <p className={cn("truncate text-[14px]", !source.enabled && "text-muted-foreground")}>
-                                {source.name}
-                            </p>
+                            <div className="flex items-center gap-2">
+                                <p className={cn("truncate text-[14px]", !source.enabled && "text-muted-foreground")}>
+                                    {source.name}
+                                </p>
+                                {isFailing(source) ? (
+                                    <Badge variant="attention">failed {source.failedRuns} runs</Badge>
+                                ) : null}
+                            </div>
                             {/* The notes, or the last error, say why — shown only when there are some. */}
                             <Detail note={source.notes ?? source.lastResult?.error}>
                                 <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
@@ -110,7 +144,7 @@ export function DiscoverySources() {
                             would look like it did something it cannot. */}
                         <Toggle
                             on={source.enabled}
-                            disabled={running}
+                            disabled={running || source.mode === "capture_only"}
                             label={`${source.enabled ? "Disable" : "Enable"} ${source.name}`}
                             onChange={(value) => setEnabled(source, value)}
                         />
@@ -119,6 +153,11 @@ export function DiscoverySources() {
             </div>
         </Panel>
     );
+}
+
+/** A company switched off is not scraped, so its old failures are no longer news. */
+function isFailing(source) {
+    return source.enabled && source.failedRuns >= FAILING_AFTER;
 }
 
 function summary(sources, enabled, run) {
@@ -136,6 +175,7 @@ function summary(sources, enabled, run) {
 }
 
 function describe(source, live, running) {
+    if (source.mode === "capture_only") return "Capture only: save its jobs with the extension";
     if (!source.enabled) return source.notes ? `disabled — ${source.notes}` : "disabled";
 
     const result = live.get(source.name) ?? (running ? null : source.lastResult);

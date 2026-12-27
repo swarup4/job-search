@@ -18,6 +18,8 @@ CONFIG = {
         "parallel_jobs": 2,
         # A bulk click analyzes at most this many, so each click stays small and visible.
         "max_per_run": 50,
+        # A free slot looks this often for a job queued into the run.
+        "queue_check_seconds": 1,
     },
     "scoring": {
         # Unscored jobs fetched per page from the server.
@@ -57,8 +59,10 @@ CONFIG = {
         # click can start a new one.
         "heartbeat_seconds": 10,
         "dead_after_seconds": 30,
-        # A finished run's progress and results stay readable in Redis this long.
-        "keep_finished_hours": 24,
+        # A finished run is deleted from Redis this long after it ends (its results are in the
+        # database by then). It must outlast the page's reconnect attempts, about 30 seconds,
+        # or a page whose stream dropped at the end never hears that the run is over.
+        "keep_finished_seconds": 60,
     },
     "api": {
         # A comment line this often keeps an idle progress stream from being closed as

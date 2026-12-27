@@ -1,0 +1,6 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/body.json",
+  "contentType": "json",
+  "raw": "{\n  \"subject\": \"string\",\n  \"body\": \"string\",\n  \"reason\": \"\",\n  \"modelName\": \"string\",\n  \"promptVersion\": 1.0\n}",
+  "rawContentType": "application/json"
+}

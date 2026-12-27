@@ -112,6 +112,18 @@ describe("EnrichmentProvider", () => {
         expect(toast.success).toHaveBeenCalledTimes(1);
     });
 
+    it("says so when the run ended, and was deleted, while the tab was hidden", async () => {
+        const { store } = mount();
+        await send(0, startedEvent("r1"));
+        await settle();
+        setHidden(true);
+        followRun.mockResolvedValueOnce({ none: true });
+        setHidden(false);
+        await settle();
+        expect(store.getState().processing.run).toBeNull();
+        expect(toast.info).toHaveBeenCalledExactlyOnceWith("Processing ended while you were away.");
+    });
+
     it("follows the new run when the old one ended as a job was queued into it", async () => {
         let actions;
         function Grab() {

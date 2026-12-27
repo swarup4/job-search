@@ -10,6 +10,7 @@ vi.mock("@/services", async (importOriginal) => ({
     ...(await importOriginal()),
     getBoard: vi.fn(),
     getStatus: vi.fn().mockResolvedValue(null),
+    followRun: vi.fn().mockResolvedValue({ none: true }),
 }));
 
 const column = (cards = []) => ({ count: cards.length, cards });

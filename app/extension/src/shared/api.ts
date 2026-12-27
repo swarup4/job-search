@@ -180,15 +180,17 @@ export function setStatus(
 }
 
 /**
- * The compiled base resume, base64 so it survives `chrome.runtime` messaging.
+ * The job's tailored resume, or the base one with no job, compiled; base64 so it
+ * survives `chrome.runtime` messaging.
  * The content script cannot fetch this itself: its origin is the ATS page, which
  * the API's CORS list does not include.
  */
-export async function getResumePdf(): Promise<{ name: string; base64: string }> {
+export async function getResumePdf(jobId: string | null): Promise<{ name: string; base64: string }> {
     const token = await readAccessToken();
-    const response = await send("/resume/base/pdf", {}, token);
+    const path = jobId ? `/resume/pdf/${jobId}` : "/resume/base/pdf";
+    const response = await send(path, {}, token);
     if (!response.ok) {
-        throw new ApiError("No base resume to attach yet.", response.status, "GET /resume/base/pdf");
+        throw new ApiError(`No ${jobId ? "tailored" : "base"} resume to attach yet.`, response.status, `GET ${path}`);
     }
 
     const disposition = response.headers.get("Content-Disposition") ?? "";

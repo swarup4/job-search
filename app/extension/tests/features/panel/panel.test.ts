@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { closePanel, panelIsOpen, renderPanel, type PanelHandlers } from "@/features/panel";
+import { closePanel, renderPanel, type PanelHandlers } from "@/features/panel";
 import type { FrameResult } from "@/shared/messages";
 
 function result(overrides: Partial<FrameResult> = {}): FrameResult {
@@ -80,7 +80,6 @@ describe("answer bank suggestions (P15-01)", () => {
 describe("renderPanel", () => {
     it("renders into a shadow root on documentElement and docks the page", () => {
         renderPanel(result(), handlers());
-        expect(panelIsOpen()).toBe(true);
         expect(document.getElementById("jobpilot-panel-host")?.parentElement).toBe(document.documentElement);
         expect(document.documentElement.style.getPropertyValue("width")).toMatch(/calc\(100% - \d+px\)/);
 
@@ -142,7 +141,7 @@ describe("renderPanel", () => {
         renderPanel(result(), handlers({ onClearHighlights }));
         button(shadow(), "Clear highlights").click();
         expect(onClearHighlights).toHaveBeenCalledTimes(1);
-        expect(panelIsOpen()).toBe(false);
+        expect(document.getElementById("jobpilot-panel-host")).toBeNull();
         expect(document.documentElement.style.getPropertyValue("width")).toBe("");
     });
 
@@ -162,6 +161,6 @@ describe("renderPanel", () => {
     it("closePanel removes it", () => {
         renderPanel(result(), handlers());
         closePanel();
-        expect(panelIsOpen()).toBe(false);
+        expect(document.getElementById("jobpilot-panel-host")).toBeNull();
     });
 });

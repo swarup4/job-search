@@ -229,9 +229,6 @@ async def test_unscored_lists_jobs_without_a_match(signed_in: AsyncClient) -> No
 async def test_details_join_the_description(signed_in: AsyncClient) -> None:
     job_id = await make_job(signed_in, "LLM Engineer", "R1")
     description_id = (await signed_in.get(f"/job-description/for-job/{job_id}")).json()["id"]
-    await signed_in.put(
-        f"/job-description/embedding/{description_id}", json={"embedding": [0.1] * 8}
-    )
 
     response = await signed_in.get(f"/job/getJobDetails/{job_id}")
     assert response.status_code == 200, response.text
@@ -240,8 +237,7 @@ async def test_details_join_the_description(signed_in: AsyncClient) -> None:
     assert body["title"] == "LLM Engineer"
     assert body["description"]["id"] == description_id
     assert "build RAG pipelines" in body["description"]["jdText"]
-    # Neither the vector nor the dedup hash leaves the server.
-    assert "embedding" not in body["description"]
+    # The dedup hash never leaves the server.
     assert "dedupHash" not in body
 
 
@@ -405,16 +401,3 @@ async def test_details_of_a_job_without_a_description(signed_in: AsyncClient) ->
 async def test_details_of_an_unknown_job(signed_in: AsyncClient) -> None:
     response = await signed_in.get("/job/getJobDetails/0123456789abcdef01234567")
     assert response.status_code == 404
-
-
-async def test_a_description_says_whether_it_is_embedded(signed_in: AsyncClient) -> None:
-    job_id = await make_job(signed_in, "LLM Engineer", "R1")
-    description = (await signed_in.get(f"/job-description/for-job/{job_id}")).json()
-    assert description["hasEmbedding"] is False
-    assert "embedding" not in description
-
-    await signed_in.put(
-        f"/job-description/embedding/{description['id']}", json={"embedding": [0.1] * 8}
-    )
-    assert (await signed_in.get(f"/job-description/for-job/{job_id}")).json()["hasEmbedding"]
-    assert (await signed_in.get(f"/job-description/{description['id']}")).json()["hasEmbedding"]

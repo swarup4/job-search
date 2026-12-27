@@ -1,9 +1,8 @@
 /**
  * A rendered template's `.tex` → the blocks `ResumeDocument` draws.
  *
- * It reads the whole file, not line by line: the six templates wrap their skills
- * table and their timeline roles in braces that stay open across several lines, so a
- * line is not a unit here — a brace-balanced chunk is.
+ * It reads the whole file, not line by line: a template may wrap its skills
+ * table in braces that stay open across several lines, so a line is not a unit here — a brace-balanced chunk is.
  *
  * It understands the commands `modules/template/latex.py` emits and nothing else.
  * Add a builder there and add its command here, or it renders as plain text.
@@ -69,7 +68,8 @@ function readChunk(chunk, blocks, state) {
             state.head = [];
             state.heading = false;
         }
-        blocks.push({ kind: "section", text: plain(section[0]) });
+        const icon = iconOf(section[0]);
+        blocks.push({ kind: "section", text: plain(section[0]), ...(icon && { icon }) });
         state.job = null;
         state.project = null;
         return;
@@ -85,24 +85,10 @@ function readChunk(chunk, blocks, state) {
         state.job = {
             kind: "job",
             title: plain(role[0]),
-            company: join([plain(role[1]), plain(role[3])]),
+            company: plain(role[1]),
+            location: plain(role[3]),
             dates: plain(role[2]),
             bullets: [],
-            projects: [],
-        };
-        state.project = null;
-        blocks.push(state.job);
-        return;
-    }
-
-    const timeline = args(chunk, "timelinerole", 4);
-    if (timeline) {
-        state.job = {
-            kind: "job",
-            title: plain(timeline[0]),
-            company: plain(timeline[1]),
-            dates: plain(timeline[2]),
-            bullets: items(timeline[3]),
             projects: [],
         };
         state.project = null;
@@ -140,13 +126,21 @@ function readChunk(chunk, blocks, state) {
         return;
     }
 
+    // Resumes stored before the skill rows still hold pills.
     if (chunk.includes("\\skilltag{")) {
         blocks.push({ kind: "pills", items: every(chunk, "skilltag").map(([item]) => plain(item)) });
         return;
     }
 
-    if (chunk.includes("\\begin{tabularx}")) {
-        blocks.push(...grid(chunk));
+    // The rows share one open brace, so the whole table is a single chunk.
+    if (chunk.includes("\\skillrow{")) {
+        blocks.push(
+            ...every(chunk, "skillrow", 2).map(([name, skills]) => ({
+                kind: "skillRow",
+                name: plain(name),
+                skills: plain(skills),
+            }))
+        );
         return;
     }
 
@@ -172,7 +166,7 @@ function strip(chunk) {
         .trim();
 }
 
-/** The name, then the headline, then every contact entry on one line. */
+/** The name, then the headline, then every contact entry as one block. */
 function header(lines) {
     const isContact = (line) => line.includes("\\contactitem") || /\\fa[A-Z]/.test(line);
     const out = [];
@@ -189,7 +183,7 @@ function header(lines) {
         if (text) out.push({ kind: out.length ? "headerLine" : "name", text });
     });
 
-    if (contact.length) out.push({ kind: "headerLine", text: contact.join(" · ") });
+    if (contact.length) out.push({ kind: "contact", entries: contact });
     return out;
 }
 
@@ -201,32 +195,29 @@ function header(lines) {
 function entries(line) {
     if (line.includes("\\contactitem")) {
         return every(line, "contactitem", 2)
-            .map(([, value]) => plain(value))
-            .filter(Boolean);
+            .map(([icon, value]) => entry(icon, value))
+            .filter(({ text }) => text);
     }
     return line
         .split(/\\enspace/)
-        .map(plain)
-        .filter(Boolean);
+        .map((part) => entry(part, part))
+        .filter(({ text }) => text);
 }
 
-/** One tabularx row per skill group; the cells are that group's items. */
-function grid(chunk) {
-    const start = chunk.indexOf("}", chunk.indexOf("\\begin{tabularx}") + 16);
-    const inner = chunk.slice(start + 1, chunk.indexOf("\\end{tabularx}"));
-    // The first {…} after \begin{tabularx}{width} is the column spec, not content.
-    const rows = inner.replace(/^\s*\{[^{}]*\}/, "").split("\\\\");
+function entry(iconSource, value) {
+    const icon = iconOf(iconSource);
+    const target = plain(args(value, "href", 2)?.[0] ?? "");
+    return {
+        text: plain(value),
+        ...(icon && { icon }),
+        // Only addresses a resume carries: the `.tex` may hold any string.
+        ...(/^(https?:\/\/|mailto:)/.test(target) && { href: target }),
+    };
+}
 
-    return rows
-        .map((row) =>
-            row
-                .split("&")
-                .map(plain)
-                .filter(Boolean)
-                .join(", ")
-        )
-        .filter(Boolean)
-        .map((value) => ({ kind: "skill", label: "", value }));
+/** `\faMapMarker*` → `faMapMarker*`. */
+function iconOf(source) {
+    return source.match(/\\(fa[A-Z][a-zA-Z]*\*?)/)?.[1];
 }
 
 function items(source) {
@@ -236,10 +227,6 @@ function items(source) {
         .slice(1)
         .map(plain)
         .filter(Boolean);
-}
-
-function join(parts) {
-    return parts.filter(Boolean).join(" · ");
 }
 
 /** Everything between \begin{document} and \end{document} — the preamble is styling. */
@@ -254,8 +241,8 @@ function body(source) {
 
 /**
  * Split into brace-balanced chunks, dropping comments. A newline inside an open
- * brace is not a break: `\timelinerole{…}{…}{…}{% \item … }` is one command even
- * though it is written over five lines.
+ * brace is not a break: the skills table is one chunk even though it is written over
+ * several lines.
  */
 function chunks(source) {
     const out = [];

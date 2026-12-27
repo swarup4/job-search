@@ -12,7 +12,7 @@ const RESULT_EVENTS = new Set(["job_done", "company_done"]);
 export const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
 
 /**
- * One background run on the AI tier — `discovery`, `analysis` or `scoring` — started or
+ * One background run on the AI tier — `discovery`, `analysis`, `scoring` or `followup` — started or
  * joined, and followed over its event stream until `run_done`.
  *
  * The stream replays from `run_started`, which carries the run, and marks what had
@@ -82,10 +82,20 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
                       }
                     : prev
             );
+        } else if (event.type === "search_started") {
+            setRun((prev) => (prev ? { ...prev, companies: event.companies, searches: event.searches } : prev));
         } else if (event.type === "run_done") {
             ended.current = true;
             setRun((prev) =>
-                prev ? { ...prev, status: event.status, error: event.error, finishedAt: event.finishedAt } : prev
+                prev
+                    ? {
+                          ...prev,
+                          status: event.status,
+                          error: event.error,
+                          finishedAt: event.finishedAt,
+                          ...(event.stopReason ? { stopReason: event.stopReason } : {}),
+                      }
+                    : prev
             );
         }
         handlers.current.onEvent?.(event, { replay });
@@ -116,10 +126,11 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
                 signal: controller.signal,
             });
             if (controller.signal.aborted) return;
-            // 204: the run is gone — the AI tier restarted.
+            // 204: the run is gone — it ended while the connection was down, and was deleted.
             if (outcome?.none) {
                 if (quiet) return "none";
-                setError("There is no run to follow.");
+                setRun(null);
+                setError("This run has ended. Reload the page to see its results.");
                 return;
             }
             if (ended.current) return;

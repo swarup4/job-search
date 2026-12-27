@@ -696,51 +696,6 @@
         ]
       }
     },
-    "/api/job-description/embedding/{description_id}": {
-      "put": {
-        "tags": [
-          "job-description"
-        ],
-        "summary": "Store Embedding",
-        "operationId": "store_embedding_api_job_description_embedding__description_id__put",
-        "parameters": [
-          {
-            "name": "description_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmbeddingWrite"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/job-description/storeBrief/{description_id}": {
       "put": {
         "tags": [
@@ -1565,77 +1520,6 @@
         ]
       }
     },
-    "/api/template/download/{template_id}": {
-      "get": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Download Template",
-        "description": "The same render as `/render`, handed over as the .tex itself. `/render` returns\nit inside JSON, where every newline is an escape the caller has to undo before\nthe source is usable.",
-        "operationId": "download_template_api_template_download__template_id__get",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ]
-      }
-    },
-    "/api/template/preview/{template_id}": {
-      "get": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Template Preview",
-        "operationId": "template_preview_api_template_preview__template_id__get",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ]
-      }
-    },
     "/api/template": {
       "get": {
         "tags": [
@@ -1677,124 +1561,6 @@
             }
           }
         ]
-      }
-    },
-    "/api/template/upload": {
-      "post": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Upload Template",
-        "description": "The layout is read from the .tex itself, so the upload is the file and\nlittle else. A `%%! skills=grid location=city` line in the .tex overrides it.",
-        "operationId": "upload_template_api_template_upload_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_upload_template_api_template_upload_post"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/template/getTemplate/{template_id}": {
-      "get": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Get Template",
-        "operationId": "get_template_api_template_getTemplate__template_id__get",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ]
-      }
-    },
-    "/api/template/updateTemplate/{template_id}": {
-      "patch": {
-        "tags": [
-          "template"
-        ],
-        "summary": "Update Template",
-        "operationId": "update_template_api_template_updateTemplate__template_id__patch",
-        "parameters": [
-          {
-            "name": "template_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/PydanticObjectId"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TemplateUpdate"
-              }
-            }
-          }
-        }
       }
     },
     "/api/application/applicant": {
@@ -2276,6 +2042,40 @@
             }
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Complete Prep",
+        "description": "You are done with this prep: its questions, answers and stories are deleted.",
+        "operationId": "complete_prep_api_application_prep__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
       }
     },
     "/api/application/insights": {
@@ -2340,6 +2140,98 @@
             }
           }
         ]
+      }
+    },
+    "/api/application/storeFollowUp/{application_id}": {
+      "put": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Store Follow Up",
+        "description": "Written by the AI tier: a drafted follow-up. 409 unless the application was\nsubmitted and is still open.",
+        "operationId": "store_follow_up_api_application_storeFollowUp__application_id__put",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/application/resolveFollowUp/{application_id}": {
+      "post": {
+        "tags": [
+          "application"
+        ],
+        "summary": "Resolve Follow Up",
+        "description": "You sent the draft yourself, or discarded it. Either way the next nudge is set.",
+        "operationId": "resolve_follow_up_api_application_resolveFollowUp__application_id__post",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpResolve"
+              }
+            }
+          }
+        }
       }
     },
     "/api/application/status/{application_id}": {
@@ -3889,17 +3781,6 @@
               }
             ],
             "title": "Role"
-          },
-          "profilePicture": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Profilepicture"
           }
         },
         "type": "object",
@@ -4227,46 +4108,6 @@
         "title": "BaseResumeStore",
         "description": "What the Resume screen submits once the user accepts the render."
       },
-      "Body_upload_template_api_template_upload_post": {
-        "properties": {
-          "tex": {
-            "type": "string",
-            "contentMediaType": "application/octet-stream",
-            "title": "Tex",
-            "description": ".tex source carrying {{TOKEN}} placeholders"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 60
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "preview": {
-            "anyOf": [
-              {
-                "type": "string",
-                "contentMediaType": "application/octet-stream"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Preview",
-            "description": "optional PNG"
-          }
-        },
-        "type": "object",
-        "required": [
-          "tex"
-        ],
-        "title": "Body_upload_template_api_template_upload_post"
-      },
       "BriefAuthorization": {
         "properties": {
           "kind": {
@@ -4391,8 +4232,19 @@
             ],
             "title": "Careersurl"
           },
+          "mode": {
+            "$ref": "#/components/schemas/Mode",
+            "default": "scrape"
+          },
           "platform": {
-            "$ref": "#/components/schemas/Platform"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Platform"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "config": {
             "additionalProperties": {
@@ -4420,9 +4272,7 @@
         },
         "type": "object",
         "required": [
-          "name",
-          "platform",
-          "config"
+          "name"
         ],
         "title": "CareerSourceCreate"
       },
@@ -4438,6 +4288,26 @@
               }
             ],
             "title": "Careersurl"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Platform"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "config": {
             "anyOf": [
@@ -4529,14 +4399,6 @@
           "embedding"
         ],
         "title": "ChunkEmbedding"
-      },
-      "ContactStyle": {
-        "type": "string",
-        "enum": [
-          "contactitem",
-          "plain"
-        ],
-        "title": "ContactStyle"
       },
       "Demographics": {
         "properties": {
@@ -4681,24 +4543,6 @@
         "title": "EmbeddingBatch",
         "description": "Vectors for many chunks at once. The AI tier embeds a profile in a batch or two,\nso storing them one HTTP request at a time would be forty round trips for\nnothing."
       },
-      "EmbeddingWrite": {
-        "properties": {
-          "embedding": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "minItems": 1,
-            "title": "Embedding"
-          }
-        },
-        "type": "object",
-        "required": [
-          "embedding"
-        ],
-        "title": "EmbeddingWrite",
-        "description": "What the AI tier posts once it has a vector. Kept apart from the capture body\nbecause nothing that captures a page is in a position to embed it."
-      },
       "ErrorReport": {
         "properties": {
           "id": {
@@ -4820,14 +4664,6 @@
         ],
         "title": "ExperienceFields"
       },
-      "ExperienceStyle": {
-        "type": "string",
-        "enum": [
-          "jobtitle",
-          "timelinerole"
-        ],
-        "title": "ExperienceStyle"
-      },
       "FieldFill": {
         "properties": {
           "selector": {
@@ -4862,15 +4698,72 @@
         "title": "FieldFill",
         "description": "What the extension put in one field. FR-5.4 \u2014 an unmarked fill is a silent edit."
       },
+      "FollowUpResolve": {
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent"
+        ],
+        "title": "FollowUpResolve",
+        "description": "`sent`: the user sent it themselves. False discards the draft."
+      },
+      "FollowUpWrite": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "default": ""
+          },
+          "modelName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Modelname"
+          },
+          "promptVersion": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Promptversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "body",
+          "modelName",
+          "promptVersion"
+        ],
+        "title": "FollowUpWrite",
+        "description": "A follow-up message drafted by the AI tier, for the user to send themselves."
+      },
       "InterviewPrepWrite": {
         "properties": {
-          "questions": {
+          "questionGroups": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/PrepTopic"
             },
             "type": "array",
-            "maxItems": 8,
-            "title": "Questions"
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Questiongroups"
           },
           "stories": {
             "items": {
@@ -4888,6 +4781,26 @@
             "maxItems": 6,
             "title": "Gaps"
           },
+          "research": {
+            "items": {
+              "$ref": "#/components/schemas/PrepFact"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Research"
+          },
+          "researchNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Researchnote"
+          },
           "modelName": {
             "type": "string",
             "maxLength": 200,
@@ -4902,11 +4815,12 @@
         },
         "type": "object",
         "required": [
+          "questionGroups",
           "modelName",
           "promptVersion"
         ],
         "title": "InterviewPrepWrite",
-        "description": "An interview prep pack, written by the AI tier."
+        "description": "Interview prep from the AI tier, a round at a time. The rounds in `questionGroups` and\nevery other field sent replace what is stored; the rest is kept."
       },
       "JobBriefWrite": {
         "properties": {
@@ -5174,17 +5088,6 @@
             ],
             "title": "Deadlineat"
           },
-          "applicantCount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Applicantcount"
-          },
           "dedupHash": {
             "anyOf": [
               {
@@ -5367,7 +5270,7 @@
         },
         "type": "object",
         "title": "JobSearch",
-        "description": "The Search screen's fields. Text fields match case-insensitively anywhere in the\nvalue; every one of `keywords` must appear in the job description text."
+        "description": "The Search screen's fields. Text fields match case-insensitively anywhere in the\nvalue; every one of `keywords` must appear, as a whole word or its plural in \"s\", in\nthe job description text or the job's `techStack`."
       },
       "JobSource": {
         "type": "string",
@@ -5587,14 +5490,6 @@
         ],
         "title": "Link"
       },
-      "LocationStyle": {
-        "type": "string",
-        "enum": [
-          "full",
-          "city"
-        ],
-        "title": "LocationStyle"
-      },
       "Login": {
         "properties": {
           "email": {
@@ -5729,10 +5624,22 @@
         ],
         "title": "MissingKeyword"
       },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "scrape",
+          "capture_only"
+        ],
+        "title": "Mode",
+        "description": "`capture_only` is a company whose site refuses crawlers: it is listed with its\ncareers link, never scraped, and its jobs come in through the extension."
+      },
       "Platform": {
         "type": "string",
         "enum": [
-          "workday"
+          "workday",
+          "greenhouse",
+          "lever",
+          "oracle"
         ],
         "title": "Platform",
         "description": "Which adapter in `ai/sources/` reads this company. A value is added when its\nadapter lands, so nothing can be registered that no code can pull."
@@ -5838,6 +5745,35 @@
         "title": "PreferenceFields",
         "description": "The whole Search targets form. A full replace: an omitted field means cleared."
       },
+      "PrepFact": {
+        "properties": {
+          "fact": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Fact"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fact",
+          "source",
+          "url"
+        ],
+        "title": "PrepFact",
+        "description": "One thing about the company, copied verbatim from the page named by the AI tier."
+      },
       "PrepGap": {
         "properties": {
           "requirement": {
@@ -5857,6 +5793,52 @@
           "answer"
         ],
         "title": "PrepGap"
+      },
+      "PrepQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 1500,
+            "title": "Answer",
+            "default": ""
+          },
+          "example": {
+            "type": "string",
+            "maxLength": 700,
+            "title": "Example",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Source",
+            "default": ""
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "PrepQuestion"
       },
       "PrepStory": {
         "properties": {
@@ -5895,6 +5877,42 @@
           "evidence"
         ],
         "title": "PrepStory"
+      },
+      "PrepTopic": {
+        "properties": {
+          "round": {
+            "type": "string",
+            "enum": [
+              "screening",
+              "technical",
+              "design",
+              "behavioural"
+            ],
+            "title": "Round"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Topic"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PrepQuestion"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "round",
+          "topic",
+          "questions"
+        ],
+        "title": "PrepTopic",
+        "description": "What one interview round may ask about one topic: a requirement or a general one."
       },
       "PresentKeyword": {
         "properties": {
@@ -6338,7 +6356,7 @@
           "password"
         ],
         "title": "SignUp",
-        "description": "Three fields and no more. Role and picture are set later from My Details,\nthrough `AccountUpdate` \u2014 asking for them at signup only adds a field nobody\nfills in."
+        "description": "Three fields and no more. The role is set later from My Details, through\n`AccountUpdate` \u2014 asking for it at signup only adds a field nobody fills in."
       },
       "SkillEntry": {
         "properties": {
@@ -6454,14 +6472,6 @@
         ],
         "title": "SkillKind"
       },
-      "SkillsStyle": {
-        "type": "string",
-        "enum": [
-          "grid",
-          "pills"
-        ],
-        "title": "SkillsStyle"
-      },
       "StatusTransition": {
         "properties": {
           "status": {
@@ -6559,77 +6569,6 @@
         ],
         "title": "StepChange",
         "description": "What the AI tier posts: `running` starts a step, any other state finishes it."
-      },
-      "TemplateStyle": {
-        "properties": {
-          "contact": {
-            "$ref": "#/components/schemas/ContactStyle",
-            "default": "contactitem"
-          },
-          "skills": {
-            "$ref": "#/components/schemas/SkillsStyle",
-            "default": "pills"
-          },
-          "experience": {
-            "$ref": "#/components/schemas/ExperienceStyle",
-            "default": "jobtitle"
-          },
-          "location": {
-            "$ref": "#/components/schemas/LocationStyle",
-            "default": "full"
-          },
-          "columns": {
-            "type": "integer",
-            "maximum": 6.0,
-            "minimum": 1.0,
-            "title": "Columns",
-            "default": 4
-          }
-        },
-        "type": "object",
-        "title": "TemplateStyle",
-        "description": "How this design lays out the blocks that differ between templates.\n\nAll of it except `location` is read off the uploaded .tex \u2014 see\n`service.infer_style`. A `%%!` directive line in the .tex overrides any of it."
-      },
-      "TemplateUpdate": {
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 60,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          },
-          "style": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TemplateStyle"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "TemplateUpdate",
-        "description": "Every field optional: a PATCH sends only what changed."
       },
       "UsageBatch": {
         "properties": {

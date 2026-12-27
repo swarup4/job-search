@@ -101,7 +101,6 @@ class Match(Document):
         indexes = [
             # One match per user per job. The job is shared by every account, so a
             # unique index on `jobId` alone let only the first user score a posting.
-            # A database created before this needs `migrate_per_user_indexes.py`.
             pymongo.IndexModel(
                 [("userId", pymongo.ASCENDING), ("jobId", pymongo.ASCENDING)], unique=True
             ),

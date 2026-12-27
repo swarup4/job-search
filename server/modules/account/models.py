@@ -15,7 +15,6 @@ class Account(Document):
     email: EmailStr
     passwordHash: str
     role: str = ""
-    profilePicture: str | None = None
     active: bool = True
     createdAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
@@ -25,9 +24,8 @@ class Account(Document):
 
 
 class SignUp(BaseModel):
-    """Three fields and no more. Role and picture are set later from My Details,
-    through `AccountUpdate` — asking for them at signup only adds a field nobody
-    fills in."""
+    """Three fields and no more. The role is set later from My Details, through
+    `AccountUpdate` — asking for it at signup only adds a field nobody fills in."""
 
     name: str
     email: LoginEmail
@@ -44,7 +42,6 @@ class AccountRead(BaseModel):
     name: str
     email: EmailStr
     role: str
-    profilePicture: str | None
 
 
 class AccountUpdate(BaseModel):
@@ -53,7 +50,6 @@ class AccountUpdate(BaseModel):
 
     name: str | None = None
     role: str | None = None
-    profilePicture: str | None = None
 
 
 class Refresh(BaseModel):

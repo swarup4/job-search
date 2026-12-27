@@ -1,0 +1,126 @@
+%% ============================================================
+%%  The resume template. The server fills in the double-brace names.
+%%  Design: accent blue, skills as blue label bars, FA5 icons
+%% ============================================================
+%% !TEX program = pdflatex
+
+\documentclass[10pt, letterpaper]{article}
+
+\usepackage[top=0.40in, bottom=0.40in, left=0.60in, right=0.60in]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{fontawesome5}
+\usepackage{ragged2e}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\definecolor{accent}{HTML}{1F5C99}
+\definecolor{textmain}{HTML}{1A1A1A}
+\definecolor{textmuted}{HTML}{757B80}
+\definecolor{rowshade}{HTML}{EBF2FA}
+
+\hypersetup{colorlinks=true, urlcolor=accent, linkcolor=accent,
+  pdfauthor={{{FULL_NAME}}}, pdftitle={{{FULL_NAME}} Resume}}
+\pagestyle{empty}
+
+\titleformat{\section}
+  {\color{accent}\fontsize{10}{12}\bfseries}
+  {}{0em}{\MakeUppercase}
+  [\vspace{-8pt}\textcolor{accent}{\rule{\linewidth}{0.6pt}}\vspace{2pt}]
+\titlespacing{\section}{0pt}{10pt}{2pt}
+
+\setlist[itemize]{leftmargin=14pt, itemsep=0.5pt, parsep=0pt, topsep=0.5pt,
+  label=\textcolor{textmain}{\textbullet}}
+%% Never a page break between a job or project heading and its first bullet.
+\makeatletter\@beginparpenalty=10000\makeatother
+
+%% One skills row: a white group name on a blue cell, its skills on a light one. White
+%% rules separate the rows.
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\newcolumntype{L}{>{\columncolor{accent}\color{white}\bfseries\raggedright\arraybackslash}m{84pt}}
+\newcolumntype{R}{>{\columncolor{rowshade}\raggedright\arraybackslash}X}
+%% The invisible rules pad a cell above its first line and below its last.
+\newcommand{\skillcell}[1]{\rule{0pt}{10.3pt}#1\rule[-4.7pt]{0pt}{4.7pt}}
+\newcommand{\skillrow}[2]{\skillcell{#1} & \skillcell{#2} \\ \hline}
+
+\newcommand{\jobtitle}[4]{%
+  \vspace{1pt}
+  \noindent
+  {\fontsize{11}{13}\bfseries\color{textmain}#1}
+  {\color{textmuted}\ \ \textbar\ \ }
+  {\color{textmuted}#2}
+  \hfill
+  {\fontsize{9.5}{11}\color{textmuted}#3\ \textperiodcentered\ #4}
+  \nopagebreak\vspace{1pt}
+}
+\newcommand{\projectlabel}[1]{%
+  \vspace{1pt}
+  \noindent{\fontsize{9.5}{11}\bfseries\itshape\color{accent}#1}
+  \nopagebreak\vspace{1pt}
+}
+\newcommand{\educrow}[3]{%
+  \noindent
+  {\fontsize{10}{12}\bfseries\color{textmain}#1}
+  \hfill
+  {\fontsize{9.5}{11}\color{textmuted}#3}\\
+  {\fontsize{9.5}{11}\color{textmuted}#2}
+  \vspace{4pt}\par
+}
+\newcommand{\contactitem}[2]{%
+  \allowbreak\mbox{{\color{accent}#1}\ {\color{textmuted}\fontsize{9}{11}\selectfont #2}}%
+}
+\newcommand{\certrow}[3]{%
+  \noindent
+  {\fontsize{9.5}{11}\bfseries\color{textmain}#1}
+  {\color{textmuted}\ \ \textbar\ \ }
+  {\color{textmuted}#2}
+  \hfill
+  {\fontsize{9}{11}\color{textmuted}#3}\par\vspace{7pt}\vspace{-\parskip}
+}
+
+\begin{document}
+
+\begin{center}
+  {\fontsize{24}{28}\bfseries\color{accent}\MakeUppercase{{{FULL_NAME}}}}\\[4pt]
+  {\fontsize{11}{13}\color{textmuted} {{HEADLINE}}}\par
+  %% Sets the gap above each contact line, so a second line is spaced like the first.
+  \vspace{-\parskip}\setlength{\lineskiplimit}{9pt}\setlength{\lineskip}{9pt}
+  {{CONTACT}}
+\end{center}
+
+\vspace{-2pt}
+\textcolor{accent}{\rule{\linewidth}{1pt}}
+\vspace{0pt}
+
+\section{\faUser\ Professional Summary}
+{\fontsize{9}{13}\color{textmain}
+{{SUMMARY}}}
+
+\section{\faCogs\ Technical Skills}
+\vspace{3pt}
+{\small\setlength{\arrayrulewidth}{2pt}\arrayrulecolor{white}%
+\begin{tabularx}{\linewidth}{LR}
+{{SKILLS}}
+\end{tabularx}}
+\vspace{1pt}
+
+\section{\faBriefcase\ Work Experience}
+
+{{EXPERIENCE}}
+
+\vspace{3pt}
+\section{\faGraduationCap\ Education}
+{{EDUCATION}}
+
+\vspace{3pt}
+\section{\faCertificate\ Certifications}
+{{CERTIFICATIONS}}
+
+\end{document}

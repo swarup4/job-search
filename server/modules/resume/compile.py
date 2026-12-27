@@ -11,6 +11,7 @@ import asyncio
 import os
 import re
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
@@ -55,6 +56,31 @@ def _first_error(log: str) -> str:
     return "pdflatex produced no PDF"
 
 
+# TeX Live 2026 dropped `openin_any`, so a template could `\input` any file on the machine
+# into its PDF. macOS enforces it instead: read TeX and the system, write the workspace.
+_SANDBOX = """(version 1)
+(allow default)
+(deny network*)
+(deny file-write*)
+(deny file-read-data)
+(allow file-read-data
+  (literal "/") (subpath "/System") (subpath "/usr/lib") (subpath "/usr/share") (subpath "/dev")
+  (subpath "/Library/TeX") (subpath (param "TEX")))
+(allow file-write* (subpath "/dev"))
+(allow file-read-data file-write* (subpath (param "WORK")))
+"""
+
+
+def _sandboxed(binary: str, folder: Path) -> list[str]:
+    """shortcut: macOS only; elsewhere `openin_any` still guards TeX Live before 2026."""
+    if sys.platform != "darwin":
+        return [binary]
+    # <root>/bin/<platform>/pdftex
+    root = Path(binary).resolve().parents[2]
+    paths = ["-D", f"TEX={root}", "-D", f"WORK={folder.resolve()}"]
+    return ["/usr/bin/sandbox-exec", *paths, "-p", _SANDBOX, binary]
+
+
 async def to_pdf(source: str) -> bytes:
     binary = _binary()
     limit = float(os.environ.get("PDFLATEX_TIMEOUT_SECONDS", "30"))
@@ -64,7 +90,7 @@ async def to_pdf(source: str) -> bytes:
         (folder / "resume.tex").write_text(source, encoding="utf-8")
 
         process = await asyncio.create_subprocess_exec(
-            binary,
+            *_sandboxed(binary, folder),
             "-interaction=nonstopmode",
             "-halt-on-error",
             # A template is LaTeX somebody uploaded. `\write18` would make it shell
@@ -72,8 +98,7 @@ async def to_pdf(source: str) -> bytes:
             "-no-shell-escape",
             "resume.tex",
             cwd=folder,
-            # TeX Live reads any path by default, so `\input{/…/.env}` would leak the
-            # server's secrets into the PDF or the error. Paranoid: no absolute paths, no `..`.
+            # The same guard for TeX Live before 2026: no absolute paths, no `..`.
             env={**os.environ, "openin_any": "p"},
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,

@@ -81,6 +81,21 @@ a{color:var(--accent)}
 .archbox{overflow:auto;max-height:86vh;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .archbox{cursor:grab}.archbox.drag{cursor:grabbing;user-select:none}
 .archbox svg{display:block;max-width:none;margin:0 auto}
+/* Motion: dots run along every connector, faster on the live run path (.live); a packet follows each main route */
+:is(.archbox,#glance) .flow{animation:arch-flow 3.2s linear infinite}
+.archbox .flow.live{animation:arch-live 1.4s linear infinite}
+.archbox .draw{stroke-dasharray:1;animation:arch-draw 1.1s .8s ease-out backwards}
+.archbox .me{animation:arch-in .4s .8s ease-out backwards}
+.archbox .in{animation:arch-up .5s cubic-bezier(.2,.8,.3,1.2) backwards}
+.archbox .lift{transition:transform .2s ease}.archbox .mn:hover .lift{transform:translateY(-3px)}
+.archbox .pulse{transform-box:fill-box;transform-origin:center;animation:arch-pulse 2.2s ease-out infinite}
+@keyframes arch-flow{to{stroke-dashoffset:-26.1}}
+@keyframes arch-live{to{stroke-dashoffset:-16.1}}
+@keyframes arch-draw{from{stroke-dashoffset:1}}
+@keyframes arch-in{from{opacity:0}}
+@keyframes arch-up{from{opacity:0;transform:translateY(10px)}}
+@keyframes arch-pulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.archbox :is(.draw,.me,.in){animation:none}:is(.archbox,#glance) :is(.flow,.pulse,.packet){display:none}.archbox .lift{transition:none}.archbox .mn:hover .lift{transform:none}}
 .archbox:fullscreen{max-height:none;border:0;border-radius:0;background:var(--bg)}
 /* Zoom on every other diagram: .zoomed once a level is chosen, .pan while there is something to drag to */
 .zoomed{max-height:86vh;overflow:auto}
@@ -179,7 +194,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <body>
 <header>
   <h1>JobPilot System Design</h1>
-  <p class="sub">JobPilot: a job-search co-pilot that runs on this machine. How the dashboard, the Chrome extension, the server, the AI tier and the data fit together. Drawn from the code in <code>server/</code>, <code>ai/</code>, <code>app/web/</code> and <code>app/extension/</code>, not from the design docs, checked on 2 Dec 2026, with embeddings, answers, runs, the Taskiq worker and module counts re-checked on 23 Dec. Where the two disagree, the <b>Guardrails</b> tab lists the drift. Database detail: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
+  <p class="sub">JobPilot: a job-search co-pilot that runs on this machine. How the dashboard, the Chrome extension, the server, the AI tier and the data fit together. Drawn from the code in <code>server/</code>, <code>ai/</code>, <code>app/web/</code> and <code>app/extension/</code>, not from the design docs, checked on 2 Dec 2026, with embeddings, answers, runs and the Taskiq worker re-checked on 23 Dec, and counts, agent search, follow-ups and interview prep on 27 Dec. Where the two disagree, the <b>Guardrails</b> tab lists the drift. Database detail: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
   <nav class="tabs" role="tablist">
     <button data-t="overview" class="on" role="tab">Overview</button>
     <button data-t="guard" role="tab">Guardrails</button>
@@ -198,15 +213,15 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-overview" class="on">
   <div class="cards">
     <div class="card"><div class="n">4 + 1</div><div class="l">processes on this machine (dashboard, server, ai, Taskiq worker) plus the jobpilot MCP server</div></div>
-    <div class="card"><div class="n">16 · 102</div><div class="l">server modules and the routes they mount at /api/{name}</div></div>
+    <div class="card"><div class="n">16 · 100</div><div class="l">server modules and the routes they mount at /api/{name}</div></div>
     <div class="card"><div class="n">21</div><div class="l">collections in one local MongoDB, owned by the server</div></div>
     <div class="card"><div class="n">2</div><div class="l">model calls per posting (brief and compare), or 1 when a gate stops it</div></div>
     <div class="card"><div class="n">1</div><div class="l">hosted model API: Voyage, for embeddings only. All generation runs on Ollama, on this machine</div></div>
   </div>
   <div class="panel">
     <h2>System at a glance</h2>
-    <p>Under each icon: what it is, what it does, and what it is built with. Solid line: in use. Dashed: read-only or reaching the internet. ai is two processes: the API on :8001 and a Taskiq worker that does the runs. Only the server touches the database, and only ai calls the internet. Every connector and part is in the <b>Architecture diagram</b> tab.</p>
-    <div class="sbox" id="glance" role="img" aria-label="System at a glance. The dashboard and the Chrome extension call server :8000 and ai :8001. ai calls server with your JWT, generates on Ollama, sends text to Voyage for embeddings and scrapes Workday sites. Only server uses MongoDB and pdflatex. The jobpilot MCP server reads from server for Claude Code. ai queues every run in Redis, and its Taskiq worker does the work."></div>
+    <p>Under each icon: what it is, what it does, and what it is built with. Solid line: in use. Dashed: read-only or reaching the internet. Dots run from the caller to what it calls. ai is two processes: the API on :8001 and a Taskiq worker that does the runs. Only the server touches the database, and only ai calls the internet. Every connector and part is in the <b>Architecture diagram</b> tab.</p>
+    <div class="sbox" id="glance" role="img" aria-label="System at a glance. The dashboard and the Chrome extension call server :8000 and ai :8001. ai calls server with your JWT, generates on Ollama, sends text to Voyage for embeddings and scrapes career sites. Only server uses MongoDB and pdflatex. The jobpilot MCP server reads from server for Claude Code. ai queues every run in Redis, and its Taskiq worker does the work."></div>
     <h3 class="seqh">Tech stack</h3>
     <dl class="stack">
       <dt>Dashboard</dt><dd><span class="chip"><span class="ico" data-i="nextjs"></span>Next.js</span><span class="chip"><span class="ico" data-i="react"></span>React</span><span class="chip"><span class="ico" data-i="redux"></span>Redux Toolkit</span><span class="chip">axios</span><span class="chip">Formik + Yup</span><span class="chip">Tailwind CSS</span><span class="chip">shadcn/ui</span><span class="chip">SCSS</span></dd>
@@ -215,7 +230,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <dt>ai</dt><dd><span class="chip"><span class="ico" data-i="python"></span>Python</span><span class="chip"><span class="ico" data-i="fastapi"></span>FastAPI</span><span class="chip"><span class="ico" data-i="pydantic"></span>Pydantic</span><span class="chip">httpx</span><span class="chip">markdownify</span><span class="chip"><span class="ico" data-i="mcp"></span>FastMCP</span><span class="chip">voyageai SDK</span></dd>
       <dt>Models</dt><dd><span class="chip"><span class="ico" data-i="ollama"></span>Ollama · qwen3.5:9b</span><span class="chip">Voyage · voyage-4-lite</span></dd>
       <dt>Data and files</dt><dd><span class="chip"><span class="ico" data-i="mongodb"></span>MongoDB</span><span class="chip"><span class="ico" data-i="latex"></span>pdflatex</span></dd>
-      <dt>Queue</dt><dd><span class="chip"><span class="ico" data-i="redis"></span>Redis</span><span class="chip">Taskiq</span></dd>
+      <dt>Queue</dt><dd><span class="chip"><span class="ico" data-i="redis"></span>Redis</span><span class="chip"><span class="ico" data-i="taskiq"></span>Taskiq</span></dd>
       <dt>Tests</dt><dd><span class="chip">pytest</span><span class="chip">Vitest</span><span class="chip">Playwright</span></dd>
       <dt>Planned</dt><dd class=planned><span class="chip"><span class="ico" data-i="langgraph"></span>LangGraph</span><span class="chip">Ragas</span><span class="chip">Langfuse or Phoenix</span></dd>
     </dl>
@@ -223,11 +238,11 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   <div class="panel">
     <h2>The applications</h2>
     <div class="cardgrid">
-      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Dashboard</div><div class="d">Every screen you work in: search, pipeline, keywords, preview, applications</div><div class="s">app/web · Next.js App Router · Redux · :3000</div><div class="u">Holds: <b>your JWT in sessionStorage, this tab only</b></div></div>
+      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Dashboard</div><div class="d">Every screen you work in: search, pipeline, keywords, preview, interview prep, applications</div><div class="s">app/web · Next.js App Router · Redux · :3000</div><div class="u">Holds: <b>your JWT in sessionStorage, this tab only</b></div></div>
       <div class="fc k-web"><div class="t"><span class="ico" data-i="chrome"></span>Chrome extension</div><div class="d">Captures a job page; fills and highlights application forms; never submits</div><div class="s">app/extension · Manifest V3 · TypeScript</div><div class="u">Holds: <b>the token in the service worker only; content scripts make no network calls</b></div></div>
       <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server :8000</div><div class="d">REST API, no model. Owns every collection, checks every rule</div><div class="s">server · FastAPI · Beanie · 16 modules</div><div class="u">Auth: <b>JWT (HS256) + Argon2 + read-only personal tokens</b></div></div>
-      <div class="fc k-api"><div class="t"><span class="ico" data-i="python"></span>ai :8001</div><div class="d">Starts the runs and streams their progress; answers requests itself (tailoring, interview, capture, answers)</div><div class="s">ai · agents/ · rag/ · sources/</div><div class="u">Holds: <b>no database, no credentials; acts with your forwarded JWT</b></div></div>
-      <div class="fc k-api"><div class="t"><span class="ico" data-i="redis"></span>Taskiq worker</div><div class="d">Does the work of every run: discovery, process, analysis, scoring. A reload of ai leaves a run going</div><div class="s">ai/worker.py · Redis · --workers 1</div><div class="u">Restart it by hand: <b>it does not reload after a change to agent code</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="python"></span>ai :8001</div><div class="d">Starts the runs and streams their progress; answers requests itself (tailoring, interview prep, capture, answers)</div><div class="s">ai · agents/ · rag/ · sources/</div><div class="u">Holds: <b>no database, no login; acts with your forwarded JWT. Its one secret is the Voyage key</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="taskiq"></span>Taskiq worker</div><div class="d">Does the work of every run: discovery, process, analysis, scoring, follow-up drafts. A reload of ai leaves a run going</div><div class="s">ai/worker.py · Redis · --workers 1</div><div class="u">Restart it by hand: <b>it does not reload after a change to agent code</b></div></div>
       <div class="fc k-data"><div class="t"><span class="ico" data-i="mcp"></span>jobpilot MCP server</div><div class="d">Lets Claude Code read your jobs, matches and resumes</div><div class="s">ai/mcp_servers/jobpilot_api · FastMCP · stdio</div><div class="u">Acts with: <b>a jp_pat_ token, 11 read-only tools</b></div></div>
     </div>
   </div>
@@ -238,6 +253,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <tr><th>Step</th><th>Runs in</th><th>Model call</th><th>Stored in (MongoDB)</th></tr>
       <tr><td class="k">1 · Set up</td><td>server</td><td>—</td><td>accounts, the 5 profile collections, preferences, career_sources, base_resumes, resume_chunks (text)</td></tr>
       <tr><td class="k">2 · Discover</td><td>ai code → server</td><td>only to parse a page the extension captured (1 LLM call)</td><td>jobs, job_descriptions</td></tr>
+      <tr><td class="k">2 · Discover · Agent search</td><td>ai → Ollama</td><td>only if you press Agent search: 1 LLM call to choose each next search, at most 4 searches a run</td><td>jobs, job_descriptions, as above</td></tr>
       <tr><td class="k">3 · Process · brief</td><td>ai → Ollama</td><td>LLM ①, two jobs at a time, no match; skipped when processed</td><td>job_descriptions.brief; jobs.techStack, processed, experience, salary, workMode, jobType</td></tr>
       <tr><td class="k">3 · Process · Search filters</td><td>server</td><td>—</td><td>reads jobs.techStack (every one must match), jobs.workMode</td></tr>
       <tr><td class="k">4 · Analyze · clean, verify, gates, score</td><td>ai code</td><td>—</td><td>—</td></tr>
@@ -251,7 +267,8 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <tr><td class="k">7 · Apply</td><td>extension → server</td><td>—</td><td>applications, answer_bank</td></tr>
       <tr><td class="k">7 · Apply · answer suggestions</td><td>ai → Voyage, Ollama</td><td>embeddings, then 1 LLM call per question with a close stored answer</td><td>— (you accept or ignore each one)</td></tr>
       <tr><td class="k">8 · Track · status, insights</td><td>server</td><td>—</td><td>applications</td></tr>
-      <tr><td class="k">8 · Track · interview prep</td><td>ai → Ollama</td><td>1 LLM call per job</td><td>applications.interviewPrep</td></tr>
+      <tr><td class="k">8 · Track · follow-up drafts</td><td>ai → Ollama</td><td>1 to 3 LLM calls per overdue application, at most 8 a run</td><td>applications.followUpDraft</td></tr>
+      <tr><td class="k">8 · Track · interview prep</td><td>ai → Ollama, Wikipedia, GitHub</td><td>one round at a time, when you ask: 1 LLM call per 4 topics the published question lists do not cover; plus 1 for gaps (technical) or stories (behavioural), or up to 4 for company facts (screening)</td><td>applications.interviewPrep, until you mark it complete</td></tr>
     </table></div>
   </div>
 </section>
@@ -260,18 +277,18 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-guard">
   <div class="panel">
     <h2>Guardrails: where each one is enforced</h2>
-    <p>The seven invariants from CLAUDE.md, checked against the code on 2 Dec 2026; invariants 2 and 3 re-checked on 23 Dec.</p>
-    <div class="tw"><table><thead><tr><th>Invariant</th><th>Status</th><th>Enforced by</th></tr></thead><tbody><tr><td>1 · No fabrication</td><td><span class="pill built">Held</span></td><td>The selection Set starts empty and risk flags are not selectable (keywords/page.jsx). The server accepts only keys ⊆ missing; storeResume needs the gate selected and incorporated ⊆ selected, else 409 / 422. Tailoring's review() refuses unticked keywords and new words, and cuts only delete lines. Every model answer is checked against its source text (agents/evidence), and interview-prep stories must quote the profile. Tests: server/tests/test_no_fabrication.py, test_multi_account.py; ai/tests/test_guardrails.py (compromised-model cases), test_tailoring.py, test_evidence_properties.py, test_cuts.py, test_interview.py.</td></tr><tr><td>2 · No auto-submit</td><td><span class="pill built">Held</span></td><td>scan.ts skips submit, button, reset, image and password controls and any button without type="button". No submit(), requestSubmit, submit event or Enter synthesis appears anywhere; the only dispatchEvent is input/change (test-enforced in ai/tests/test_guardrails.py). Marking a job applied needs confirmedByUser, else 409; server/tests/test_no_auto_submit.py sends it without the flag to prove it.</td></tr><tr><td>3 · Generation is local</td><td><span class="pill built">Held</span></td><td>Every generation call goes through ai/config/llm.py to Ollama (localhost:11434, qwen3.5:9b), and a hosted LLM_BASE_URL is refused at import (require_local). Embeddings are the one exception: since 12 Dec 2026 rag/embeddings.py sends profile chunks, requirement labels, screening questions and resume bullets to Voyage (voyage-4-lite). There is no reranker, and Voyage never sees a prompt, a tailored resume file or a whole job description. test_guardrails.py fails if Voyage is named anywhere else, and bans every other hosted SDK and URL.</td></tr><tr><td>4 · Split store</td><td><span class="pill gate">Changed</span></td><td>One local MongoDB (default mongodb://127.0.0.1:27017), owned by the server. The ai tier and the MCP server open no database: the boundary is HTTP plus a token — your JWT, or a read-only personal access token — and test_guardrails.py fails on a Mongo client under ai/. Some server services still read other modules' collections directly (see Findings).</td></tr><tr><td>5 · .tex only</td><td><span class="pill gate">Partly</span></td><td>Tailoring writes .tex. The server compiles PDFs on demand with pdflatex for downloads, the extension's resume attach, the layout check and the MCP resume_pdf tool — a deliberate reversal noted in resume/compile.py.</td></tr><tr><td>6 · Localhost only</td><td><span class="pill built">Held</span></td><td>server and ai default to 127.0.0.1; the MCP server speaks stdio and opens no port. CORS allows only :3000 and chrome-extension:// origins. A test fails on 0.0.0.0 or a wildcard origin.</td></tr><tr><td>7 · Steps pause</td><td><span class="pill built">Held, differently</span></td><td>The keyword gate is server state (review.state), not a LangGraph interrupt; a match a rule gates lands in skipped. Submitting is human-only, recorded through confirmedByUser. There is still no graph (Phase 8, optional).</td></tr></tbody></table></div>
+    <p>The seven invariants from CLAUDE.md, checked against the code on 2 Dec 2026; invariants 2 and 3 re-checked on 23 Dec, and 1 to 3 again on 27 Dec for the new agents.</p>
+    <div class="tw"><table><thead><tr><th>Invariant</th><th>Status</th><th>Enforced by</th></tr></thead><tbody><tr><td>1 · No fabrication</td><td><span class="pill built">Held</span></td><td>The selection Set starts empty and risk flags are not selectable (keywords/page.jsx). The server accepts only keys ⊆ missing; storeResume needs the gate selected and incorporated ⊆ selected, else 409 / 422. Tailoring's review() refuses unticked keywords and new words, and cuts only delete lines. Every model answer is checked against its source text (agents/evidence), and an interview-prep story is one of your own bullets, word for word. The follow-up agent never sees your profile, so it has nothing to claim. Tests: server/tests/test_no_fabrication.py, test_multi_account.py; ai/tests/test_guardrails.py (compromised-model cases), test_tailoring.py, test_evidence_properties.py, test_cuts.py, test_interview.py, test_followup.py.</td></tr><tr><td>2 · No auto-submit</td><td><span class="pill built">Held</span></td><td>scan.ts skips submit, button, reset, image and password controls and any button without type="button". No submit(), requestSubmit, submit event or Enter synthesis appears anywhere; the only dispatchEvent is input/change (test-enforced in ai/tests/test_guardrails.py). Marking a job applied needs confirmedByUser, else 409; server/tests/test_no_auto_submit.py sends it without the flag to prove it. Follow-up messages are drafts: there is no mail tool, and only you mark one as sent.</td></tr><tr><td>3 · Generation is local</td><td><span class="pill built">Held</span></td><td>Every generation call goes through ai/config/llm.py to Ollama (localhost:11434, qwen3.5:9b), and a hosted LLM_BASE_URL is refused at import (require_local). Embeddings are the one exception: since 12 Dec 2026 rag/embeddings.py sends profile chunks, requirement labels, screening questions and resume bullets to Voyage (voyage-4-lite). There is no reranker, and Voyage never sees a prompt, a tailored resume file or a whole job description. test_guardrails.py fails if Voyage is named anywhere else, and bans every other hosted SDK and URL. Company research for interview prep reads Wikipedia, which receives only the page title, built from the company's name. Published questions come from fixed GitHub lists and, with a Tavily key set, a web search that receives only a skill's or the company's name; test_guardrails.py fails if Tavily is named outside agents/question_bank.</td></tr><tr><td>4 · Split store</td><td><span class="pill gate">Changed</span></td><td>One local MongoDB (default mongodb://127.0.0.1:27017), owned by the server. The ai tier and the MCP server open no database: the boundary is HTTP plus a token — your JWT, or a read-only personal access token — and test_guardrails.py fails on a Mongo client under ai/. Some server services still read other modules' collections directly (see Findings).</td></tr><tr><td>5 · .tex only</td><td><span class="pill gate">Partly</span></td><td>Tailoring writes .tex. The server compiles PDFs on demand with pdflatex for downloads, the extension's resume attach, the layout check and the MCP resume_pdf tool — a deliberate reversal noted in resume/compile.py.</td></tr><tr><td>6 · Localhost only</td><td><span class="pill built">Held</span></td><td>server and ai default to 127.0.0.1; the MCP server speaks stdio and opens no port. CORS allows only :3000 and chrome-extension:// origins. A test fails on 0.0.0.0 or a wildcard origin.</td></tr><tr><td>7 · Steps pause</td><td><span class="pill built">Held, differently</span></td><td>The keyword gate is server state (review.state), not a LangGraph interrupt; a match a rule gates lands in skipped. Submitting is human-only, recorded through confirmedByUser. There is still no graph (Phase 8, optional).</td></tr></tbody></table></div>
   </div>
   <div class="panel">
-    <h2>Drift from CLAUDE.md</h2>
+    <h2>Drift from the design docs</h2>
     <p>Where the docs and the implementation disagree. Either the code or the docs should move.</p>
-    <div class="tw"><table><thead><tr><th>CLAUDE.md / rules say</th><th>The code does</th></tr></thead><tbody><tr><td>Two databases: local MongoDB for structure, Atlas for vectors, owned by ai</td><td>One local MongoDB, owned by server; ai has none. No Atlas at all since 2026-11-18</td></tr><tr><td>Atlas holds vectors and ids only; chunk text stays local</td><td>No Atlas. resume_chunks keeps text and vector together, locally. Job descriptions are not embedded</td></tr><tr><td>Voyage embeds and reranks; resume and JD text leave the machine for it</td><td>Voyage embeds, but nothing is reranked and job descriptions are not embedded: only profile chunks, requirement labels, screening questions and resume bullets are sent</td></tr><tr><td>server enqueues runs to Redis; ai’s Taskiq workers consume them</td><td>Taskiq on Redis does the runs, but server never touches the queue: the dashboard calls ai over HTTP, ai queues the run, and <code>ai/worker.py</code> does it. A scheduler is defined in <code>ai/config/broker.py</code>, but nothing is scheduled yet (the daily run is P3-07)</td></tr><tr><td>LangGraph supervisor with two interrupts</td><td>Not built, and now optional (Roadmap D8). The gate is server state; the extension handles the submit pause</td></tr><tr><td>jobpilot_api is an MCP server (stdio) the agents use</td><td>It is now a real FastMCP stdio server — for Claude Code, with 11 read-only tools and a personal access token. The agents still call client.py over plain httpx</td></tr><tr><td>No auth, no user table</td><td>accounts + JWT + read-only personal access tokens; per-user data keyed by userId; jobs and descriptions are shared</td></tr><tr><td>Six server modules</td><td>Sixteen mounted: account, career_source, job_description, llm_usage, preference, resume_chunk, skill_inventory, status, progress, template and error_log added, and event gone. step is a shared helper with no routes</td></tr><tr><td>Two-stage retrieval with Voyage rerank</td><td>nearest_spans only, no rerank; retrieve() and the reranker were deleted</td></tr><tr><td>Jinja2 over LaTeX with \VAR{} / \BLOCK{}</td><td>{{TOKEN}} and loop-block replacement in the template module; no jinja2 dependency</td></tr><tr><td>Extension never sets file inputs (FR-5.5)</td><td>Attaches the base resume PDF with DataTransfer, and falls back to manual attach</td></tr><tr><td>No PDF in v1 (FR-4.4)</td><td>pdflatex on demand: base and tailored downloads, the layout check, the extension&#x27;s attach, MCP resume_pdf</td></tr><tr><td>.claude/rules/server-api.md: no tests in server/</td><td>38 test files in server/tests and 38 in ai/tests; CI runs both on pull requests</td></tr></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Docs 01–04 say</th><th>The code does</th></tr></thead><tbody><tr><td>Two databases: local MongoDB for structure, Atlas for vectors, owned by ai</td><td>One local MongoDB, owned by server; ai has none. No Atlas at all since 2026-11-18</td></tr><tr><td>Atlas holds vectors and ids only; chunk text stays local</td><td>No Atlas. resume_chunks keeps text and vector together, locally. Job descriptions are not embedded</td></tr><tr><td>Voyage embeds and reranks; resume and JD text leave the machine for it</td><td>Voyage embeds, but nothing is reranked and job descriptions are not embedded: only profile chunks, requirement labels, screening questions and resume bullets are sent</td></tr><tr><td>server enqueues runs to Redis; ai’s Taskiq workers consume them</td><td>Taskiq on Redis does the runs, but server never touches the queue: the dashboard calls ai over HTTP, ai queues the run, and <code>ai/worker.py</code> does it. A scheduler is defined in <code>ai/config/broker.py</code>, but nothing is scheduled yet (the daily run is P3-07)</td></tr><tr><td>Five agents under a LangGraph supervisor with two interrupts</td><td>No graph, and it is now optional (Roadmap D8). Three bounded loops in plain Python let the model choose the next step (agents/discovery, followup, research); every other AI step is a fixed sequence. The gate is server state; the extension handles the submit pause</td></tr><tr><td>jobpilot_api is an MCP server (stdio) the agents use</td><td>It is now a real FastMCP stdio server — for Claude Code, with 11 read-only tools and a personal access token. The agents still call client.py over plain httpx</td></tr><tr><td>No auth, no user table</td><td>accounts + JWT + read-only personal access tokens; per-user data keyed by userId; jobs and descriptions are shared</td></tr><tr><td>Six server modules</td><td>Sixteen mounted: account, career_source, job_description, llm_usage, preference, resume_chunk, skill_inventory, status, progress, template and error_log added, and event gone. step is a shared helper with no routes</td></tr><tr><td>Two-stage retrieval with Voyage rerank</td><td>nearest_spans only, no rerank; retrieve() and the reranker were deleted</td></tr><tr><td>Jinja2 over LaTeX with \VAR{} / \BLOCK{}</td><td>{{TOKEN}} and loop-block replacement in the template module; no jinja2 dependency</td></tr><tr><td>No PDF in v1 (FR-4.4)</td><td>pdflatex on demand: base and tailored downloads, the layout check, the extension&#x27;s attach, MCP resume_pdf</td></tr><tr><td>.claude/rules/server-api.md: no tests in server/</td><td>38 test files in server/tests and 42 in ai/tests; CI runs both on pull requests</td></tr></tbody></table></div>
   </div>
   <div class="panel">
     <h2>Findings worth a look</h2>
-    <p>Turned up while mapping the code, checked on 2 Dec 2026; the rows below that changed were updated on 23 Dec. Fixed items stay listed so the history is visible.</p>
-    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. migrate_per_user_indexes.py drops the old indexes; test_multi_account.py covers it.</td><td><code>match/models.py:105 · resume/models.py:57</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:187-506 · application/service.py:182-684 · match/service.py:131</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:322-356</code></td></tr><tr><td>Fixed</td><td>A test now sends applied without confirmedByUser to prove the 409.</td><td><code>server/tests/test_no_auto_submit.py:21</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:135 · ai/agents/tailoring.py:172</code></td></tr><tr><td>Fixed</td><td>Answers you type in the extension's panel are now saved to the answer bank (POST /application/saveAnswers), and /answers/suggest offers a stored one for a question the word match missed. The unused follow-up fields are gone.</td><td><code>application/service.py:463 · ai/agents/answers.py</code></td></tr><tr><td>Dead code</td><td>job_descriptions.embedding, PUT /job-description/embedding and client.store_description_embedding have no caller since JDs stopped being embedded.</td><td><code>job_description/router.py:57 · jobpilot_api/client.py:163</code></td></tr><tr><td>Token</td><td>Each queued run carries your login token as plain text in the Redis stream, and a finished task’s message is acknowledged but not removed (no maxlen is set). The token stops working after 60 minutes, and Redis is local.</td><td><code>ai/api/*/service.py (process.kiq) · ai/config/broker.py:27</code></td></tr><tr><td>Stale text</td><td>routes/index.js says the docs specify no accounts; CLAUDE.md and .claude/rules still describe Atlas, a Voyage reranker and server queueing the runs.</td><td><code>app/web/src/routes/index.js:14</code></td></tr></tbody></table></div>
+    <p>Turned up while mapping the code, checked on 2 Dec 2026; the rows below that changed were updated on 23 and 27 Dec. Fixed items stay listed so the history is visible.</p>
+    <div class="tw"><table><thead><tr><th>Kind</th><th>Finding</th><th>Where</th></tr></thead><tbody><tr><td>Fixed</td><td>matches and resumes are now unique per user — (userId, jobId) and (userId, jobId, version) — so a second account can score and tailor a shared job. test_multi_account.py covers it.</td><td><code>match/models.py:105 · resume/models.py:57</code></td></tr><tr><td>Boundary</td><td>job, application and match services read other modules&#x27; collections: $lookup into job_descriptions, matches, applications and jobs, and _record_submission reads resumes and job_descriptions directly to avoid an import cycle.</td><td><code>job/service.py:197-520 · application/service.py:188-737 · match/service.py:131</code></td></tr><tr><td>Lifecycle</td><td>PATCH /application/status has no transition table: any status can move to any other, including back to shortlisted or staged, or to applied with no resume. Re-marking a row applied overwrites submittedAt and followUpDueAt.</td><td><code>application/service.py:328-365</code></td></tr><tr><td>Fixed</td><td>A test now sends applied without confirmedByUser to prove the 409.</td><td><code>server/tests/test_no_auto_submit.py:21</code></td></tr><tr><td>Gate</td><td>The server accepts an empty selection as selected. Only the Keyword Selection page and the tailoring agent refuse to tailor with nothing ticked.</td><td><code>match/models.py:135 · ai/agents/tailoring.py:172</code></td></tr><tr><td>Fixed</td><td>Answers you type in the extension's panel are now saved to the answer bank (POST /application/saveAnswers), and /answers/suggest offers a stored one for a question the word match missed.</td><td><code>application/service.py:516 · ai/agents/answers.py</code></td></tr><tr><td>Token</td><td>Each queued run carries your login token as plain text in the Redis stream, and a finished task’s message is acknowledged but not removed (no maxlen is set). The token stops working after 60 minutes, and Redis is local.</td><td><code>ai/api/*/service.py (process.kiq) · ai/config/broker.py:27</code></td></tr><tr><td>Stale text</td><td>routes/index.js says the docs specify no accounts.</td><td><code>app/web/src/routes/index.js:14</code></td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -279,12 +296,12 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-arch">
   <div class="panel">
     <h2>JobPilot architecture</h2>
-    <p>The whole system on one canvas, drawn the way diagrams.net draws it. Each module and agent is described in the <b>Internals</b> tab.</p>
+    <p>The whole system on one canvas, drawn the way diagrams.net draws it. Dots run from the caller to what it calls, in the caller's colour, and faster on the path a run takes. Point at a tile to trace its connections. Each module and agent is described in the <b>Internals</b> tab.</p>
     <div class="mtools" id="archtools"><button data-z="-" type="button" title="Zoom out">−</button><output>100%</output><button data-z="+" type="button" title="Zoom in">+</button><button data-z="fit" type="button" title="Fit to width">fit</button><button data-z="1" type="button" title="Actual size">1:1</button><button id="archfs" type="button" title="Show the diagram full screen (Esc to close)">Full screen</button><button id="archdl" type="button">Download SVG</button><span class="hint">⌘/Ctrl + scroll to zoom · drag to pan</span></div>
-    <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and its worker scrapes Workday. ai queues every run in Redis; the Taskiq worker takes it, scrapes Workday for discovery, and writes progress back to Redis. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
+    <div class="archbox" id="archbox" role="img" aria-label="Architecture. Browser: the dashboard calls server and ai; in the extension the popup messages the service worker, the worker messages the content script and makes every network call, and the content script fills the job page and never submits. This machine: ai :8001 calls server :8000 with your JWT, generates on Ollama and writes tailored .tex files; server alone uses MongoDB and spawns pdflatex; Claude Code reads through the jobpilot MCP server, which calls server with a read-only token and saves PDFs. Internet: ai sends text to Voyage for embeddings and a company name to Wikipedia, downloads question lists from GitHub, searches the web through Tavily when a key is set, and its worker scrapes career sites. ai queues every run in Redis; the Taskiq worker takes it, scrapes career sites for discovery, and writes progress back to Redis. Planned, not built: LangGraph, Ragas, Langfuse or Phoenix."></div>
     <p class="cap">Swimlanes are where each piece runs. The server owns the only database, a local MongoDB; the ai tier and the MCP server hold no connection string. ai acts with your forwarded JWT, and the <code>jobpilot</code> MCP server lets Claude Code read your jobs, matches and resumes with a read-only personal access token.</p>
-    <p class="cap">Discovery, process, analysis and scoring run in the Taskiq worker. ai queues the run in Redis and streams its progress back to the page, so a reload of ai leaves a run going. The worker runs the same agents as ai, so it also calls the server, Ollama and Voyage; only its own scrape line is drawn.</p>
-    <p class="cap">Two things reach the internet from the ai tier. Discovery reads public Workday career sites. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
+    <p class="cap">Discovery, process, analysis, scoring and follow-up drafts run in the Taskiq worker. ai queues the run in Redis and streams its progress back to the page, so a reload of ai leaves a run going. The worker runs the same agents as ai, so it also calls the server, Ollama and Voyage; only its own scrape line is drawn.</p>
+    <p class="cap">Five things reach the internet from the ai tier. Discovery reads public Workday, Oracle, Greenhouse and Lever job feeds. Embedding sends profile chunks, requirement labels, screening questions and resume bullets to Voyage. Interview prep reads Wikipedia for company facts and sends only the company's name, as a page title. It also downloads whole question lists from GitHub, the same ones for every job, at most once a week. With a Tavily key set, it searches the web for skills those lists miss, and Glassdoor for questions reported at the company, sending only the skill’s or the company’s name. Every prompt and every generated word stays on this machine, in Ollama. The red connector is the guardrail line: the extension writes into a third-party form, and only you submit it. The faded lane is designed but not built.</p>
   </div>
 </section>
 
@@ -304,7 +321,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <p>One row per part of the system, one column per stage. Numbers show the order. Amber cards are the guardrail steps: only keywords you tick go forward, the server re-checks them, and only you press Submit.</p>
     <div class="lwrap"><div class="lflow" id="aflow"></div></div>
     <p class="cap">Steps marked LLM or EMBED are the only model calls; everything else is plain code or a REST call. The dashboard and the extension talk to the server directly and start AI work on ai. The ai tier holds no database connection: every write goes back to the server over HTTP, and only the server touches MongoDB.</p>
-    <p class="cap">A posting costs two LLM calls, brief and compare, or one when a gate stops it. Process makes the brief call early, for the jobs you choose or for all of them, so Search can filter on the tech stack and work mode; Analyze then finds the brief stored and runs only the compare. The skill inventory is read once per profile edit, not per job.</p>
+    <p class="cap">Scoring a posting costs two LLM calls, brief and compare, or one when a gate stops it. Process makes the brief call early, for the jobs you choose or for all of them, so Search can filter on the tech stack and work mode; Analyze then finds the brief stored and runs only the compare. The skill inventory is read once per profile edit, not per job.</p>
   </div>
 </section>
 
@@ -323,6 +340,8 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <button data-f="capture">Extension capture</button>
       <button data-f="autofill">Autofill and submit</button>
       <button data-f="lifecycle">Application lifecycle</button>
+      <button data-f="followup">Follow-ups</button>
+      <button data-f="interview">Interview prep</button>
       <button data-f="rag">Profile → vectors</button>
       <button data-f="base">Base resume</button>
     </div>
@@ -348,7 +367,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2><span class="ico" data-i="python"></span>AI tier internals</h2>
     <p>api → agents and sources → llm, rag and the client → outside the process. Nothing here opens a database: every agent, source and rag call reaches the server through <code>jobpilot_api/client</code>, with your forwarded token. Point at a card to light up its chain.</p>
     <div class="fmap" id="aimap" aria-label="AI tier map: api routes, agents and sources, llm and rag and the client, and the services outside the ai process"></div>
-    <p class="why">A run goes route → Redis → worker → agent: one per kind at a time, its progress read back from Redis and streamed as SSE. The links from the run routes skip that hop. Tailoring, interview, capture and answers are plain requests, done inside the API. Every model reply is validated against a strict JSON schema, then checked against its source text by agents/evidence or the gates before it counts. Agents never call each other’s routes. Generation goes to Ollama; embeddings go to Voyage, the only hosted API this tier calls. The MCP server is a separate process for Claude Code, and the runs do not go through it.</p>
+    <p class="why">A run goes route → Redis → worker → agent: one per kind at a time, its progress read back from Redis and streamed as SSE. The links from the run routes skip that hop. Tailoring, interview prep, capture and answers are plain requests, done inside the API. Every model reply is validated against a strict JSON schema, then checked against its source text by agents/evidence or the gates before it counts. Agents never call each other’s routes. Generation goes to Ollama; embeddings go to Voyage, the only hosted model API this tier calls; company research reads Wikipedia, and published interview questions come from GitHub lists and, with a key, Tavily web search, both kept in ai/output/question_bank. The MCP server is a separate process for Claude Code, and the runs do not go through it.</p>
   </div>
 </section>
 
@@ -369,7 +388,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-data"><div class="t">Deduplication</div><div class="d"><code>jobs</code> by <code>dedupHash</code>, <code>job_descriptions</code> by <code>contentHash</code>, so a posting is stored and read once</div></div>
       <div class="fc k-data"><div class="t">Copies</div><div class="d">Some facts are stored twice; each copy has one owner. The table is in <a href="10-Data-Model-ER.html">the data model</a> (Overview tab)</div></div>
       <div class="fc k-data"><div class="t">Files</div><div class="d">Tailored <code>.tex</code> on disk (the text is also in <code>resumes.tex</code>). PDFs are compiled on request and never stored</div></div>
-      <div class="fc k-data"><div class="t">Run state</div><div class="d">Runs live in Redis, not MongoDB, and are gone 24 hours after they finish. What a run produced (jobs, briefs, matches, token usage) is saved in MongoDB by the server</div></div>
+      <div class="fc k-data"><div class="t">Run state</div><div class="d">Runs live in Redis, not MongoDB, and are deleted a minute after they finish. What a run produced (jobs, briefs, matches, token usage) is saved in MongoDB by the server</div></div>
       <div class="fc k-data"><div class="t">Secrets</div><div class="d">Passwords hashed with Argon2. Personal tokens shown once and stored only as SHA-256, at most five live per account</div></div>
     </div>
   </div>
@@ -386,10 +405,10 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-api"><div class="t">preference</div><div class="d">Search targets, work rights, languages, deal-breakers: what discovery and the gates read</div><div class="s">preferences</div></div>
       <div class="fc k-api"><div class="t">job</div><div class="d">Shared postings: search, tech-stack filter, expiry check, locations</div><div class="s">jobs</div></div>
       <div class="fc k-api"><div class="t">job_description</div><div class="d">The posting's page: markdown, HTML, the cached brief, raw → parsed</div><div class="s">job_descriptions</div></div>
-      <div class="fc k-api"><div class="t">career_source</div><div class="d">Workday tenants to scrape and what the last run found</div><div class="s">career_sources</div></div>
+      <div class="fc k-api"><div class="t">career_source</div><div class="d">Companies to scrape and what the last run found</div><div class="s">career_sources</div></div>
       <div class="fc k-api"><div class="t">match</div><div class="d">writeMatch, the review gate, selection, skill gaps</div><div class="s">matches</div></div>
       <div class="fc k-api"><div class="t">resume</div><div class="d">storeResume gate, base resume, PDF on demand, layout check</div><div class="s">resumes · base_resumes</div></div>
-      <div class="fc k-api"><div class="t">template</div><div class="d">Uploaded LaTeX designs with {{TOKEN}} placeholders and loop blocks</div><div class="s">templates</div></div>
+      <div class="fc k-api"><div class="t">template</div><div class="d">The LaTeX design with {{TOKEN}} placeholders</div><div class="s">templates</div></div>
       <div class="fc k-api"><div class="t">application</div><div class="d">Board, shortlist, fill, status, insights, applicant profile, answer bank</div><div class="s">applications · answer_bank · applicant_profile</div></div>
       <div class="fc k-api"><div class="t">resume_chunk</div><div class="d">Chunks and vectors; pending queue; exact-cosine search-many</div><div class="s">resume_chunks</div></div>
       <div class="fc k-api"><div class="t">skill_inventory</div><div class="d">Stored here, built by the ai tier, keyed by profileHash</div><div class="s">skill_inventories</div></div>
@@ -403,12 +422,13 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <h2><span class="ico" data-i="python"></span>AI tier</h2>
     <p>api → agents → llm / rag / client. Nothing here touches a database. Two processes: the API on :8001 and the Taskiq worker. One run per kind at a time: start returns 202, your own running run 200, another account's 409.</p>
     <div class="cardgrid">
-      <div class="fc k-web"><div class="t"><span class="ico" data-i="redis"></span>api/runs · worker.py</div><div class="d">Run state, results, events and heartbeat in Redis. No heartbeat for 30 s: the run is marked failed, and the message says how to start the worker</div><div class="s">config/broker.py · redelivery after 6 h · finished runs kept 24 h</div></div>
-      <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday sources, Semaphore(4), shared budget, expiry sweep after every run</div><div class="s">POST /runs/discovery/start · …/events</div></div>
-      <div class="fc k-web"><div class="t">api/enrichment · analysis</div><div class="d">Process: brief and details, two at a time in pages of 10, no match. Analyze: ≤50 jobs, two at a time, then the match</div><div class="s">/runs/enrichment · /runs/analysis</div></div>
+      <div class="fc k-web"><div class="t"><span class="ico" data-i="redis"></span>api/runs · worker.py</div><div class="d">Run state, results, events and heartbeat in Redis. No heartbeat for 30 s: the run is marked failed, and the message says how to start the worker</div><div class="s">config/broker.py · redelivery after 6 h · finished runs deleted after 1 min</div></div>
+      <div class="fc k-web"><div class="t">api/discovery</div><div class="d">Workday, Oracle, Greenhouse and Lever sources, Semaphore(4), shared budget, expiry sweep after every run. Agent search repeats with new titles, up to 4 searches</div><div class="s">POST /runs/discovery/start · …/events</div></div>
+      <div class="fc k-web"><div class="t">api/enrichment · analysis</div><div class="d">Process: brief and details, two at a time in pages of 10, no match. Analyze: ≤50 jobs a click, two at a time, then the match; a click while one is going queues into it</div><div class="s">/runs/enrichment · /runs/analysis</div></div>
       <div class="fc k-web"><div class="t">api/scoring</div><div class="d">≤50 jobs inside your Search targets; a failure is recorded, the run goes on</div><div class="s">POST /runs/scoring/start</div></div>
-      <div class="fc k-web"><div class="t">api/tailoring · interview · capture · answers</div><div class="d">Plain requests: tailor and cuts, interview prep, parse a captured page, suggest stored answers</div><div class="s">/tailoring/{jobId} · /interview/{jobId} · /capture/{descId} · /answers/suggest</div></div>
-      <div class="fc k-web"><div class="t">agents/</div><div class="d">matching (rectify), cleaning, gates, inventory, tailoring, cuts, interview, parsing, answers, evidence</div><div class="s">ai/agents</div></div>
+      <div class="fc k-web"><div class="t">api/followup</div><div class="d">Drafts a message, or waits, for each overdue application, ≤8 a run; you send it</div><div class="s">POST /runs/followup/start</div></div>
+      <div class="fc k-web"><div class="t">api/tailoring · interview · capture · answers</div><div class="d">Plain requests: tailor and cuts, interview prep a round at a time, parse a captured page, suggest stored answers</div><div class="s">/tailoring/{jobId} · /interview/{jobId}?round= · /capture/{descId} · /answers/suggest</div></div>
+      <div class="fc k-web"><div class="t">agents/</div><div class="d">matching (rectify), cleaning, gates, inventory, tailoring, cuts, interview, parsing, answers, evidence. Loops where the model picks the next step: discovery, followup, research</div><div class="s">ai/agents</div></div>
       <div class="fc k-web"><div class="t">config/llm.generate</div><div class="d">Strict JSON schema, temperature 0, ≤3 attempts, context budget, &lt;document&gt; fence against injection</div><div class="s">roles DEFAULT · BRIEF · INVENTORY · MATCH</div></div>
       <div class="fc k-web"><div class="t">rag/</div><div class="d">embeddings (Voyage voyage-4-lite, 1024 dims checked), indexing (batches of 32), retrieval (nearest_spans, threshold 0.45)</div><div class="s">ai/rag</div></div>
       <div class="fc k-web"><div class="t">jobpilot_api/client</div><div class="d">Plain httpx, token in a ContextVar: the agents' only path to data</div><div class="s">ai/mcp_servers/jobpilot_api/client.py</div></div>
@@ -418,7 +438,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
   <div class="panel">
     <h2>Dashboard and extension layers</h2>
     <div class="cardgrid">
-      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Screens</div><div class="d">Route files hold the screen: pipeline, search, unprocessed, process, shortlist, applications, insights, profile, resume, settings, job, keywords, preview</div><div class="s">app/web/src/app/</div></div>
+      <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Screens</div><div class="d">Route files hold the screen: pipeline, search, unprocessed, process, shortlist, applications, insights, profile, resume, settings, job, keywords, preview, interview</div><div class="s">app/web/src/app/</div></div>
       <div class="fc k-mob"><div class="t">services · lib</div><div class="d">One axios instance for server and one for ai; one service file per resource</div><div class="s">src/services · src/lib</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="redux"></span>State</div><div class="d">Redux Toolkit; JWT in sessionStorage; refresh shared by every call</div><div class="s">src/store · src/hooks</div></div>
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="chrome"></span>Extension entrypoints</div><div class="d">popup, background worker (holds the token), content script in every frame</div><div class="s">popup/ · background.ts · content.ts</div></div>
@@ -442,19 +462,19 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-data"><div class="t"><a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a></div><div class="d">Every collection, field and link</div><div class="s">docs/</div></div>
       <div class="fc k-data"><div class="t"><a href="../03-Architecture-System-Design.md">03 Architecture</a></div><div class="d">The design as written; see Drift for where the code moved on</div><div class="s">repo root</div></div>
       <div class="fc k-data"><div class="t"><a href="../05-Roadmap-Backlog.md">05 Roadmap</a></div><div class="d">Phases, epics and backlog IDs</div><div class="s">repo root</div></div>
-      <div class="fc k-data"><div class="t"><a href="08-Career-Page-Scraping.md">08 Career page scraping</a></div><div class="d">How discovery reads Workday sites</div><div class="s">docs/</div></div>
+      <div class="fc k-data"><div class="t"><a href="08-Career-Page-Scraping.md">08 Career page scraping</a></div><div class="d">How discovery reads career sites</div><div class="s">docs/</div></div>
       <div class="fc k-data"><div class="t"><a href="../CLAUDE.md">CLAUDE.md</a></div><div class="d">The seven invariants and the module rules</div><div class="s">repo root</div></div>
     </div>
   </div>
 </section>
 
 </main>
-<footer>JobPilot System Design · 23 Dec 2026 · drawn from the code on the <code>ai</code> branch; the code wins where it differs from the design docs.</footer>
+<footer>JobPilot System Design · 27 Dec 2026 · drawn from the code on the <code>ai</code> branch; the code wins where it differs from the design docs.</footer>
 
 <script>
 // ---------- Icons ----------
 // Embedded so the page works offline. __INK__ is replaced with the theme's text colour so monochrome icons stay visible in dark mode.
-const ICONS = {"prefix": "cx", "icons": {"nextjs": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z\"/></g>", "width": 24, "height": 24}, "react": {"body": "<g fill=\"__INK__\"><path fill=\"#61DAFB\" d=\"M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z\"/></g>", "width": 24, "height": 24}, "redux": {"body": "<g fill=\"__INK__\"><path fill=\"#764ABC\" d=\"M16.634 16.504c.87-.075 1.543-.84 1.5-1.754-.047-.914-.796-1.648-1.709-1.648h-.061a1.71 1.71 0 00-1.648 1.769c.03.479.226.869.494 1.153-1.048 2.038-2.621 3.536-5.005 4.795-1.603.838-3.296 1.154-4.944.93-1.378-.195-2.456-.81-3.116-1.799-.988-1.499-1.078-3.116-.255-4.734.6-1.17 1.499-2.023 2.099-2.443a9.96 9.96 0 01-.42-1.543C-.868 14.408-.416 18.752.932 20.805c1.004 1.498 3.057 2.456 5.304 2.456.6 0 1.23-.044 1.843-.194 3.897-.749 6.848-3.086 8.541-6.532zm5.348-3.746c-2.32-2.728-5.738-4.226-9.634-4.226h-.51c-.253-.554-.837-.899-1.498-.899h-.045c-.943 0-1.678.81-1.647 1.753.03.898.794 1.648 1.708 1.648h.074a1.69 1.69 0 001.499-1.049h.555c2.309 0 4.495.674 6.488 1.992 1.527 1.005 2.622 2.323 3.237 3.897.538 1.288.509 2.547-.045 3.597-.855 1.647-2.294 2.517-4.196 2.517-1.199 0-2.367-.375-2.967-.644-.36.298-.96.793-1.394 1.093 1.318.598 2.652.943 3.94.943 2.922 0 5.094-1.647 5.919-3.236.898-1.798.824-4.824-1.47-7.416zM6.49 17.042c.03.899.793 1.648 1.708 1.648h.06a1.688 1.688 0 001.648-1.768c0-.9-.779-1.647-1.693-1.647h-.06c-.06 0-.15 0-.226.029-1.243-2.098-1.768-4.347-1.572-6.772.12-1.828.72-3.417 1.797-4.735.9-1.124 2.593-1.68 3.747-1.708 3.236-.061 4.585 3.971 4.689 5.574l1.498.45C17.741 3.197 14.686.62 11.764.62 9.02.62 6.49 2.613 5.47 5.535 4.077 9.43 4.991 13.177 6.7 16.174c-.15.195-.24.539-.21.868z\"/></g>", "width": 24, "height": 24}, "typescript": {"body": "<g fill=\"__INK__\"><path fill=\"#3178C6\" d=\"M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0zm17.363 9.75c.612 0 1.154.037 1.627.111a6.38 6.38 0 0 1 1.306.34v2.458a3.95 3.95 0 0 0-.643-.361 5.093 5.093 0 0 0-.717-.26 5.453 5.453 0 0 0-1.426-.2c-.3 0-.573.028-.819.086a2.1 2.1 0 0 0-.623.242c-.17.104-.3.229-.393.374a.888.888 0 0 0-.14.49c0 .196.053.373.156.529.104.156.252.304.443.444s.423.276.696.41c.273.135.582.274.926.416.47.197.892.407 1.266.628.374.222.695.473.963.753.268.279.472.598.614.957.142.359.214.776.214 1.253 0 .657-.125 1.21-.373 1.656a3.033 3.033 0 0 1-1.012 1.085 4.38 4.38 0 0 1-1.487.596c-.566.12-1.163.18-1.79.18a9.916 9.916 0 0 1-1.84-.164 5.544 5.544 0 0 1-1.512-.493v-2.63a5.033 5.033 0 0 0 3.237 1.2c.333 0 .624-.03.872-.09.249-.06.456-.144.623-.25.166-.108.29-.234.373-.38a1.023 1.023 0 0 0-.074-1.089 2.12 2.12 0 0 0-.537-.5 5.597 5.597 0 0 0-.807-.444 27.72 27.72 0 0 0-1.007-.436c-.918-.383-1.602-.852-2.053-1.405-.45-.553-.676-1.222-.676-2.005 0-.614.123-1.141.369-1.582.246-.441.58-.804 1.004-1.089a4.494 4.494 0 0 1 1.47-.629 7.536 7.536 0 0 1 1.77-.201zm-15.113.188h9.563v2.166H9.506v9.646H6.789v-9.646H3.375z\"/></g>", "width": 24, "height": 24}, "chrome": {"body": "<g fill=\"__INK__\"><path fill=\"#4285F4\" d=\"M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z\"/></g>", "width": 24, "height": 24}, "fastapi": {"body": "<g fill=\"__INK__\"><path fill=\"#009688\" d=\"M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896\"/></g>", "width": 24, "height": 24}, "python": {"body": "<g fill=\"__INK__\"><path fill=\"#3776AB\" d=\"M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088\"/></g>", "width": 24, "height": 24}, "pydantic": {"body": "<g fill=\"__INK__\"><path fill=\"#E92063\" d=\"m23.826 17.316-4.23-5.866-6.847-9.496c-.348-.48-1.151-.48-1.497 0l-6.845 9.494-4.233 5.868a.925.925 0 0 0 .46 1.417l11.078 3.626h.002a.92.92 0 0 0 .572 0h.002l11.077-3.626c.28-.092.5-.31.59-.592a.916.916 0 0 0-.13-.825h.002ZM12.001 4.07l4.44 6.158-4.152-1.36c-.032-.01-.066-.008-.098-.016a.8.8 0 0 0-.096-.016c-.032-.004-.062-.016-.094-.016s-.062.012-.094.016a.74.74 0 0 0-.096.016c-.032.006-.066.006-.096.016L7.59 10.221l-.026.008 4.44-6.158h-.002Zm-6.273 8.7 4.834-1.583.516-.168v9.19L2.41 17.372l3.317-4.6Zm7.197 7.437V11.02l5.35 1.752 3.316 4.598-8.666 2.838Z\"/></g>", "width": 24, "height": 24}, "jwt": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M10.2 0v6.456L12 8.928l1.8-2.472V0zm3.6 6.456v3.072l2.904-.96L20.52 3.36l-2.928-2.136zm2.904 2.112l-1.8 2.496 2.928.936 6.144-1.992-1.128-3.432zM17.832 12l-2.928.936 1.8 2.496 6.144 1.992 1.128-3.432zm-1.128 3.432l-2.904-.96v3.072l3.792 5.232 2.928-2.136zM13.8 17.544L12 15.072l-1.8 2.472V24h3.6zm-3.6 0v-3.072l-2.904.96L3.48 20.64l2.928 2.136zm-2.904-2.112l1.8-2.496L6.168 12 .024 13.992l1.128 3.432zM6.168 12l2.928-.936-1.8-2.496-6.144-1.992-1.128 3.432zm1.128-3.432l2.904.96V6.456L6.408 1.224 3.48 3.36Z\"/></g>", "width": 24, "height": 24}, "mongodb": {"body": "<g fill=\"__INK__\"><path fill=\"#47A248\" d=\"M17.193 9.555c-1.264-5.58-4.252-7.414-4.573-8.115-.28-.394-.53-.954-.735-1.44-.036.495-.055.685-.523 1.184-.723.566-4.438 3.682-4.74 10.02-.282 5.912 4.27 9.435 4.888 9.884l.07.05A73.49 73.49 0 0111.91 24h.481c.114-1.032.284-2.056.51-3.07.417-.296.604-.463.85-.693a11.342 11.342 0 003.639-8.464c.01-.814-.103-1.662-.197-2.218zm-5.336 8.195s0-8.291.275-8.29c.213 0 .49 10.695.49 10.695-.381-.045-.765-1.76-.765-2.405z\"/></g>", "width": 24, "height": 24}, "ollama": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M16.361 10.26a.894.894 0 0 0-.558.47l-.072.148.001.207c0 .193.004.217.059.353.076.193.152.312.291.448.24.238.51.3.872.205a.86.86 0 0 0 .517-.436.752.752 0 0 0 .08-.498c-.064-.453-.33-.782-.724-.897a1.06 1.06 0 0 0-.466 0zm-9.203.005c-.305.096-.533.32-.65.639a1.187 1.187 0 0 0-.06.52c.057.309.31.59.598.667.362.095.632.033.872-.205.14-.136.215-.255.291-.448.055-.136.059-.16.059-.353l.001-.207-.072-.148a.894.894 0 0 0-.565-.472 1.02 1.02 0 0 0-.474.007Zm4.184 2c-.131.071-.223.25-.195.383.031.143.157.288.353.407.105.063.112.072.117.136.004.038-.01.146-.029.243-.02.094-.036.194-.036.222.002.074.07.195.143.253.064.052.076.054.255.059.164.005.198.001.264-.03.169-.082.212-.234.15-.525-.052-.243-.042-.28.087-.355.137-.08.281-.219.324-.314a.365.365 0 0 0-.175-.48.394.394 0 0 0-.181-.033c-.126 0-.207.03-.355.124l-.085.053-.053-.032c-.219-.13-.259-.145-.391-.143a.396.396 0 0 0-.193.032zm.39-2.195c-.373.036-.475.05-.654.086-.291.06-.68.195-.951.328-.94.46-1.589 1.226-1.787 2.114-.04.176-.045.234-.045.53 0 .294.005.357.043.524.264 1.16 1.332 2.017 2.714 2.173.3.033 1.596.033 1.896 0 1.11-.125 2.064-.727 2.493-1.571.114-.226.169-.372.22-.602.039-.167.044-.23.044-.523 0-.297-.005-.355-.045-.531-.288-1.29-1.539-2.304-3.072-2.497a6.873 6.873 0 0 0-.855-.031zm.645.937a3.283 3.283 0 0 1 1.44.514c.223.148.537.458.671.662.166.251.26.508.303.82.02.143.01.251-.043.482-.08.345-.332.705-.672.957a3.115 3.115 0 0 1-.689.348c-.382.122-.632.144-1.525.138-.582-.006-.686-.01-.853-.042-.57-.107-1.022-.334-1.35-.68-.264-.28-.385-.535-.45-.946-.03-.192.025-.509.137-.776.136-.326.488-.73.836-.963.403-.269.934-.46 1.422-.512.187-.02.586-.02.773-.002zm-5.503-11a1.653 1.653 0 0 0-.683.298C5.617.74 5.173 1.666 4.985 2.819c-.07.436-.119 1.04-.119 1.503 0 .544.064 1.24.155 1.721.02.107.031.202.023.208a8.12 8.12 0 0 1-.187.152 5.324 5.324 0 0 0-.949 1.02 5.49 5.49 0 0 0-.94 2.339 6.625 6.625 0 0 0-.023 1.357c.091.78.325 1.438.727 2.04l.13.195-.037.064c-.269.452-.498 1.105-.605 1.732-.084.496-.095.629-.095 1.294 0 .67.009.803.088 1.266.095.555.288 1.143.503 1.534.071.128.243.393.264.407.007.003-.014.067-.046.141a7.405 7.405 0 0 0-.548 1.873c-.062.417-.071.552-.071.991 0 .56.031.832.148 1.279L3.42 24h1.478l-.05-.091c-.297-.552-.325-1.575-.068-2.597.117-.472.25-.819.498-1.296l.148-.29v-.177c0-.165-.003-.184-.057-.293a.915.915 0 0 0-.194-.25 1.74 1.74 0 0 1-.385-.543c-.424-.92-.506-2.286-.208-3.451.124-.486.329-.918.544-1.154a.787.787 0 0 0 .223-.531c0-.195-.07-.355-.224-.522a3.136 3.136 0 0 1-.817-1.729c-.14-.96.114-2.005.69-2.834.563-.814 1.353-1.336 2.237-1.475.199-.033.57-.028.776.01.226.04.367.028.512-.041.179-.085.268-.19.374-.431.093-.215.165-.333.36-.576.234-.29.46-.489.822-.729.413-.27.884-.467 1.352-.561.17-.035.25-.04.569-.04.319 0 .398.005.569.04a4.07 4.07 0 0 1 1.914.997c.117.109.398.457.488.602.034.057.095.177.132.267.105.241.195.346.374.43.14.068.286.082.503.045.343-.058.607-.053.943.016 1.144.23 2.14 1.173 2.581 2.437.385 1.108.276 2.267-.296 3.153-.097.15-.193.27-.333.419-.301.322-.301.722-.001 1.053.493.539.801 1.866.708 3.036-.062.772-.26 1.463-.533 1.854a2.096 2.096 0 0 1-.224.258.916.916 0 0 0-.194.25c-.054.109-.057.128-.057.293v.178l.148.29c.248.476.38.823.498 1.295.253 1.008.231 2.01-.059 2.581a.845.845 0 0 0-.044.098c0 .006.329.009.732.009h.73l.02-.074.036-.134c.019-.076.057-.3.088-.516.029-.217.029-1.016 0-1.258-.11-.875-.295-1.57-.597-2.226-.032-.074-.053-.138-.046-.141.008-.005.057-.074.108-.152.376-.569.607-1.284.724-2.228.031-.26.031-1.378 0-1.628-.083-.645-.182-1.082-.348-1.525a6.083 6.083 0 0 0-.329-.7l-.038-.064.131-.194c.402-.604.636-1.262.727-2.04a6.625 6.625 0 0 0-.024-1.358 5.512 5.512 0 0 0-.939-2.339 5.325 5.325 0 0 0-.95-1.02 8.097 8.097 0 0 1-.186-.152.692.692 0 0 1 .023-.208c.208-1.087.201-2.443-.017-3.503-.19-.924-.535-1.658-.98-2.082-.354-.338-.716-.482-1.15-.455-.996.059-1.8 1.205-2.116 3.01a6.805 6.805 0 0 0-.097.726c0 .036-.007.066-.015.066a.96.96 0 0 1-.149-.078A4.857 4.857 0 0 0 12 3.03c-.832 0-1.687.243-2.456.698a.958.958 0 0 1-.148.078c-.008 0-.015-.03-.015-.066a6.71 6.71 0 0 0-.097-.725C8.997 1.392 8.337.319 7.46.048a2.096 2.096 0 0 0-.585-.041Zm.293 1.402c.248.197.523.759.682 1.388.03.113.06.244.069.292.007.047.026.152.041.233.067.365.098.76.102 1.24l.002.475-.12.175-.118.178h-.278c-.324 0-.646.041-.954.124l-.238.06c-.033.007-.038-.003-.057-.144a8.438 8.438 0 0 1 .016-2.323c.124-.788.413-1.501.696-1.711.067-.05.079-.049.157.013zm9.825-.012c.17.126.358.46.498.888.28.854.36 2.028.212 3.145-.019.14-.024.151-.057.144l-.238-.06a3.693 3.693 0 0 0-.954-.124h-.278l-.119-.178-.119-.175.002-.474c.004-.669.066-1.19.214-1.772.157-.623.434-1.185.68-1.382.078-.062.09-.063.159-.012z\"/></g>", "width": 24, "height": 24}, "latex": {"body": "<g fill=\"__INK__\"><path fill=\"#008080\" d=\"M2.176 2.814c.233.42.476.78.73 1.09.247-.013 1.132.456 1.312.523.508.282 1.063.63 1.567.966.505.337.96.662 1.272.9.156.12.278.218.352.286a.483.483 0 01.078.082.08.08 0 01.01.021.06.06 0 01-.004.047.057.057 0 01-.04.03.077.077 0 01-.028 0c-.057 0-.203-.163-.497-.415a23.474 23.474 0 00-2.759-1.827c-.504-.28-.956-.542-1.264-.613a2.322 2.322 0 00-.36-.025 2.706 2.706 0 00-.788.133c.494.414.91.716 1.28.949-.57-.182-1.182-.21-1.902.133.526.329.967.567 1.354.745 1.103.156 2.258.696 3.224 1.309.483.307.904.615 1.219.867.157.125.29.237.39.328.098.091.174.154.197.21.03.073-.019.104-.084.058-.032-.022-.088-.102-.184-.191a7.35 7.35 0 00-.384-.327c-.312-.25-.729-.552-1.209-.857-.893-.562-2.232-1.013-3.173-1.397-.602-.11-1.225-.06-1.906.39.449.2.837.349 1.182.463.812 0 1.892.365 2.935.922 1.042.556 2.04 1.214 2.523 1.774.066.077-.016.126-.074.07-.52-.495-1.463-1.204-2.498-1.756-.639-.337-2.153-1.01-2.886-1.01l.004.002c-.567.02-1.13.195-1.679.716.477.118.885.196 1.244.249-.44.088-.87.3-1.289.722.324.07.616.122.882.162-.328.159-.639.404-.923.78.373.03.703.042 1 .044-.36.166-.696.43-.996.85.533.027.98.025 1.364.003-.422.172-.812.464-1.145.968.662.01 1.188-.022 1.628-.076l-.006.002c.99-.073 2.297.127 2.962.847.052.057-.024.118-.072.074-.648-.58-1.493-.827-2.89-.921h-.002c-.543.149-1.046.446-1.46 1.074.536.008.982-.013 1.366-.05-.469.257-.873.644-1.139 1.306.483-.092.888-.19 1.237-.292-.363.265-.668.636-.873 1.194.324-.072.612-.146.871-.221a2.519 2.519 0 00-.513 1.095c.352-.13.655-.254.926-.377-.257.3-.453.681-.55 1.19.495-.199.899-.388 1.238-.568-.31.333-.543.76-.635 1.356a11.816 11.816 0 001.442-.744c-.433.362-.764.843-.879 1.587.788-.348 1.339-.663 1.767-.955-.184.372-.282.806-.235 1.348.762-.584 1.243-1.056 1.602-1.473-.024.269-.003.56.077.884.546-.939 1.089-1.212 1.65-1.526-.895.451-.762.79-.762 1.184.683-.72 1.635-1.482 1.927-1.96-.39.585-.547 1.14-.65 1.63-1.993 1.054-3.207 1.329-4.568 1.75.528.194 1.093.383.859.652l-.624.622c.399-.124.805-.3 1.158-.059-.035.327-.447.492-.8.683.621-.224.756-.172.92-.12.081.393-.203.603-.388.862 1.565-1.19 3.606-2.13 5.044-2.522 2.022-.681 4.63-1.389 5.339-3.115l.712-2.847-.004.004c-.111-.034-.246-.063-.35-.133a.651.651 0 01-.235-.297c-.252.065-.44.03-.56-.088-.117-.117-.167-.296-.203-.491-.203.041-.362.016-.467-.077-.116-.101-.17-.26-.198-.444l-.008-.039.037-.015a.842.842 0 00.302-.194.257.257 0 00.07-.225l-.006-.037.03-.016c.163-.093.345-.169.428-.28a.274.274 0 00.053-.21.88.88 0 00-.155-.357l-.027-.04.04-.027c.118-.09.244-.179.308-.26.032-.04.048-.076.047-.11 0-.033-.015-.07-.064-.117l-.098-.094.135.006c.213.01.395-.007.538-.053a.504.504 0 00.274-.197c-.007-.033-.02-.063-.02-.098a.484.484 0 01.967 0c0 .044-.015.084-.026.125.177.014.347.01.507-.06l.002.001.035-.013c.236-.085.334.045.72-.456-1.69-2.19-4.157-.635-4.977 1.622-.21.576-1.405.578-1.751 0-1.37-2.95-5.53-6.068-9.07-7.218zm.86 2.145c.906.293 1.913.782 2.77 1.328.43.273.813.543 1.114.779.301.236.566.473.62.575.054.102 0 .14-.082.06-.081-.078-.303-.32-.6-.553-.298-.234-.68-.505-1.106-.777-.775-.49-1.982-.958-2.716-1.412zm-1.7 2.7c1.116.014 2.35.447 3.434.997.541.275 1.023.567 1.395.83.372.263.672.524.734.657.061.134-.02.13-.087.055a4.401 4.401 0 00-.704-.626 11.47 11.47 0 00-1.385-.826C3.76 8.264 2.439 7.82 1.336 7.66zm14.916.772a.381.381 0 100 .762.381.381 0 000-.762zM1.7 8.478c.822.072 1.72.368 2.534.75 1.086.509 2.035 1.158 2.434 1.667.035.045-.014.131-.08.062-.428-.44-1.322-1.131-2.397-1.635-.913-.421-2.282-.87-3.262-.78.251-.03.497-.088.771-.064zm16.339.01c-.366.475-.53.423-.703.464.094.43.35.586.585.77l-.06.012c2.315-.447 4.186-.286 6.139-.236l-5.961-1.01zm-.178 1.246h-.002l-.004.016.006-.016zm-.625-.757c-.183.074-.373.076-.563.059a.477.477 0 01-.42.26.483.483 0 01-.435-.278.609.609 0 01-.274.188c-.139.045-.308.057-.493.055.02.035.054.068.055.104a.273.273 0 01-.069.174c-.073.092-.189.17-.295.248.087.141.137.26.149.362a.39.39 0 01-.07.284c-.106.14-.288.21-.439.293a.374.374 0 01-.09.268.89.89 0 01-.297.198c.027.156.074.283.154.354.086.076.211.103.425.047l.055-.014.01.055c.033.207.088.385.187.483.1.099.244.135.503.055l.049-.015.016.048c.05.142.12.223.209.282.087.06.247.112.358.147.798-.869 1.525-1.772 1.884-2.86-.225-.177-.506-.338-.609-.797zm-16.23.386c1.165-.08 2.283.196 3.202.626.92.43 1.658.939 1.974 1.307.075.087-.019.12-.072.072a8.187 8.187 0 00-1.947-1.29c-.904-.414-2.193-.644-3.157-.715zm.864.802c.61.02 1.24.155 1.806.352.756.262 1.421.614 1.747.98.045.05-.007.127-.074.069-.349-.304-.961-.693-1.706-.951-.574-.195-1.613-.369-2.268-.397.197-.022.292-.06.495-.053zm1.05 1.788c.423.034.886.133 1.341.407.043.026.049.136-.049.09-.856-.402-1.326-.49-2.457-.31.386-.128.74-.221 1.164-.187zm-.04.788c.4-.035.784-.002 1.297.204.044.018.08.126-.033.094-.857-.243-1.167-.328-2.287.104.28-.229.622-.366 1.023-.402zm1.285.687c.317-.023.635-.026.934.006.052.006.055.105-.006.102a7.87 7.87 0 00-1.837.115c-.243.046-.423.043-1.405.458.287-.233.794-.452 1.385-.56a8.91 8.91 0 01.93-.12zm1.28.49c.099.003.062.104.006.103-.728-.01-1.304.132-1.875.295a9.78 9.78 0 00-1.318.525c.283-.23.713-.457 1.291-.622.579-.166 1.248-.326 1.896-.302zm.528.398c.036-.005.105.084.018.1-.73.137-1.244.267-1.794.454-.216.074-.58.207-1.243.587.26-.269.656-.492 1.213-.68.558-.19 1.196-.37 1.806-.46zm.311.507c.075-.012.097.087.02.102-1.217.241-1.76.556-2.54 1.144.504-.523 1.297-1.051 2.52-1.246zm.595.448c.087-.013.11.087.021.1-.872.13-1.477.553-2.255 1.33.295-.493 1.004-1.24 2.234-1.43zm.372.39c.046-.006.114.073.023.1a2.634 2.634 0 00-.669.3c-.182.118-.3.2-.597.507.111-.245.296-.434.542-.59.247-.157.509-.293.7-.317z\"/></g>", "width": 24, "height": 24}, "redis": {"body": "<g fill=\"__INK__\"><path fill=\"#FF4438\" d=\"M22.71 13.145c-1.66 2.092-3.452 4.483-7.038 4.483-3.203 0-4.397-2.825-4.48-5.12.701 1.484 2.073 2.685 4.214 2.63 4.117-.133 6.94-3.852 6.94-7.239 0-4.05-3.022-6.972-8.268-6.972-3.752 0-8.4 1.428-11.455 3.685C2.59 6.937 3.885 9.958 4.35 9.626c2.648-1.904 4.748-3.13 6.784-3.744C8.12 9.244.886 17.05 0 18.425c.1 1.261 1.66 4.648 2.424 4.648.232 0 .431-.133.664-.365a100.49 100.49 0 0 0 5.54-6.765c.222 3.104 1.748 6.898 6.014 6.898 3.819 0 7.604-2.756 9.33-8.965.2-.764-.73-1.361-1.261-.73zm-4.349-5.013c0 1.959-1.926 2.922-3.685 2.922-.941 0-1.664-.247-2.235-.568 1.051-1.592 2.092-3.225 3.21-4.973 1.972.334 2.71 1.43 2.71 2.619z\"/></g>", "width": 24, "height": 24}, "celery": {"body": "<g fill=\"__INK__\"><path fill=\"#37814A\" d=\"M2.303 0A2.298 2.298 0 0 0 0 2.303v19.394A2.298 2.298 0 0 0 2.303 24h19.394A2.298 2.298 0 0 0 24 21.697V2.303A2.298 2.298 0 0 0 21.697 0zm8.177 3.072c4.098 0 7.028 1.438 7.68 1.764l-1.194 2.55c-2.442-1.057-4.993-1.41-5.672-1.41-1.574 0-2.17.922-2.17 1.763v8.494c0 .869.596 1.791 2.17 1.791.679 0 3.23-.38 5.672-1.41l1.194 2.496c-.435.271-3.637 1.818-7.68 1.818-1.112 0-4.64-.244-4.64-4.64V7.713c0-4.397 3.528-4.64 4.64-4.64z\"/></g>", "width": 24, "height": 24}, "langgraph": {"body": "<g fill=\"__INK__\"><path fill=\"#7FC8FF\" d=\"M5 19H10A5 5 0 115 14ZM19 14A5 5 0 1114 19H19ZM10 5A5 5 0 105 10V5ZM19 5V10A5 5 0 1014 5Z\"/></g>", "width": 24, "height": 24}, "mcp": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245\"/></g>", "width": 24, "height": 24}, "web": {"body": "<g fill=\"none\" stroke=\"__INK__\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18\"/></g>", "width": 24, "height": 24}}};
+const ICONS = {"prefix": "cx", "icons": {"nextjs": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z\"/></g>", "width": 24, "height": 24}, "react": {"body": "<g fill=\"__INK__\"><path fill=\"#61DAFB\" d=\"M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z\"/></g>", "width": 24, "height": 24}, "redux": {"body": "<g fill=\"__INK__\"><path fill=\"#764ABC\" d=\"M16.634 16.504c.87-.075 1.543-.84 1.5-1.754-.047-.914-.796-1.648-1.709-1.648h-.061a1.71 1.71 0 00-1.648 1.769c.03.479.226.869.494 1.153-1.048 2.038-2.621 3.536-5.005 4.795-1.603.838-3.296 1.154-4.944.93-1.378-.195-2.456-.81-3.116-1.799-.988-1.499-1.078-3.116-.255-4.734.6-1.17 1.499-2.023 2.099-2.443a9.96 9.96 0 01-.42-1.543C-.868 14.408-.416 18.752.932 20.805c1.004 1.498 3.057 2.456 5.304 2.456.6 0 1.23-.044 1.843-.194 3.897-.749 6.848-3.086 8.541-6.532zm5.348-3.746c-2.32-2.728-5.738-4.226-9.634-4.226h-.51c-.253-.554-.837-.899-1.498-.899h-.045c-.943 0-1.678.81-1.647 1.753.03.898.794 1.648 1.708 1.648h.074a1.69 1.69 0 001.499-1.049h.555c2.309 0 4.495.674 6.488 1.992 1.527 1.005 2.622 2.323 3.237 3.897.538 1.288.509 2.547-.045 3.597-.855 1.647-2.294 2.517-4.196 2.517-1.199 0-2.367-.375-2.967-.644-.36.298-.96.793-1.394 1.093 1.318.598 2.652.943 3.94.943 2.922 0 5.094-1.647 5.919-3.236.898-1.798.824-4.824-1.47-7.416zM6.49 17.042c.03.899.793 1.648 1.708 1.648h.06a1.688 1.688 0 001.648-1.768c0-.9-.779-1.647-1.693-1.647h-.06c-.06 0-.15 0-.226.029-1.243-2.098-1.768-4.347-1.572-6.772.12-1.828.72-3.417 1.797-4.735.9-1.124 2.593-1.68 3.747-1.708 3.236-.061 4.585 3.971 4.689 5.574l1.498.45C17.741 3.197 14.686.62 11.764.62 9.02.62 6.49 2.613 5.47 5.535 4.077 9.43 4.991 13.177 6.7 16.174c-.15.195-.24.539-.21.868z\"/></g>", "width": 24, "height": 24}, "typescript": {"body": "<g fill=\"__INK__\"><path fill=\"#3178C6\" d=\"M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0zm17.363 9.75c.612 0 1.154.037 1.627.111a6.38 6.38 0 0 1 1.306.34v2.458a3.95 3.95 0 0 0-.643-.361 5.093 5.093 0 0 0-.717-.26 5.453 5.453 0 0 0-1.426-.2c-.3 0-.573.028-.819.086a2.1 2.1 0 0 0-.623.242c-.17.104-.3.229-.393.374a.888.888 0 0 0-.14.49c0 .196.053.373.156.529.104.156.252.304.443.444s.423.276.696.41c.273.135.582.274.926.416.47.197.892.407 1.266.628.374.222.695.473.963.753.268.279.472.598.614.957.142.359.214.776.214 1.253 0 .657-.125 1.21-.373 1.656a3.033 3.033 0 0 1-1.012 1.085 4.38 4.38 0 0 1-1.487.596c-.566.12-1.163.18-1.79.18a9.916 9.916 0 0 1-1.84-.164 5.544 5.544 0 0 1-1.512-.493v-2.63a5.033 5.033 0 0 0 3.237 1.2c.333 0 .624-.03.872-.09.249-.06.456-.144.623-.25.166-.108.29-.234.373-.38a1.023 1.023 0 0 0-.074-1.089 2.12 2.12 0 0 0-.537-.5 5.597 5.597 0 0 0-.807-.444 27.72 27.72 0 0 0-1.007-.436c-.918-.383-1.602-.852-2.053-1.405-.45-.553-.676-1.222-.676-2.005 0-.614.123-1.141.369-1.582.246-.441.58-.804 1.004-1.089a4.494 4.494 0 0 1 1.47-.629 7.536 7.536 0 0 1 1.77-.201zm-15.113.188h9.563v2.166H9.506v9.646H6.789v-9.646H3.375z\"/></g>", "width": 24, "height": 24}, "chrome": {"body": "<g fill=\"__INK__\"><path fill=\"#4285F4\" d=\"M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z\"/></g>", "width": 24, "height": 24}, "fastapi": {"body": "<g fill=\"__INK__\"><path fill=\"#009688\" d=\"M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896\"/></g>", "width": 24, "height": 24}, "python": {"body": "<g fill=\"__INK__\"><path fill=\"#3776AB\" d=\"M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088\"/></g>", "width": 24, "height": 24}, "pydantic": {"body": "<g fill=\"__INK__\"><path fill=\"#E92063\" d=\"m23.826 17.316-4.23-5.866-6.847-9.496c-.348-.48-1.151-.48-1.497 0l-6.845 9.494-4.233 5.868a.925.925 0 0 0 .46 1.417l11.078 3.626h.002a.92.92 0 0 0 .572 0h.002l11.077-3.626c.28-.092.5-.31.59-.592a.916.916 0 0 0-.13-.825h.002ZM12.001 4.07l4.44 6.158-4.152-1.36c-.032-.01-.066-.008-.098-.016a.8.8 0 0 0-.096-.016c-.032-.004-.062-.016-.094-.016s-.062.012-.094.016a.74.74 0 0 0-.096.016c-.032.006-.066.006-.096.016L7.59 10.221l-.026.008 4.44-6.158h-.002Zm-6.273 8.7 4.834-1.583.516-.168v9.19L2.41 17.372l3.317-4.6Zm7.197 7.437V11.02l5.35 1.752 3.316 4.598-8.666 2.838Z\"/></g>", "width": 24, "height": 24}, "jwt": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M10.2 0v6.456L12 8.928l1.8-2.472V0zm3.6 6.456v3.072l2.904-.96L20.52 3.36l-2.928-2.136zm2.904 2.112l-1.8 2.496 2.928.936 6.144-1.992-1.128-3.432zM17.832 12l-2.928.936 1.8 2.496 6.144 1.992 1.128-3.432zm-1.128 3.432l-2.904-.96v3.072l3.792 5.232 2.928-2.136zM13.8 17.544L12 15.072l-1.8 2.472V24h3.6zm-3.6 0v-3.072l-2.904.96L3.48 20.64l2.928 2.136zm-2.904-2.112l1.8-2.496L6.168 12 .024 13.992l1.128 3.432zM6.168 12l2.928-.936-1.8-2.496-6.144-1.992-1.128 3.432zm1.128-3.432l2.904.96V6.456L6.408 1.224 3.48 3.36Z\"/></g>", "width": 24, "height": 24}, "mongodb": {"body": "<g fill=\"__INK__\"><path fill=\"#47A248\" d=\"M17.193 9.555c-1.264-5.58-4.252-7.414-4.573-8.115-.28-.394-.53-.954-.735-1.44-.036.495-.055.685-.523 1.184-.723.566-4.438 3.682-4.74 10.02-.282 5.912 4.27 9.435 4.888 9.884l.07.05A73.49 73.49 0 0111.91 24h.481c.114-1.032.284-2.056.51-3.07.417-.296.604-.463.85-.693a11.342 11.342 0 003.639-8.464c.01-.814-.103-1.662-.197-2.218zm-5.336 8.195s0-8.291.275-8.29c.213 0 .49 10.695.49 10.695-.381-.045-.765-1.76-.765-2.405z\"/></g>", "width": 24, "height": 24}, "ollama": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M16.361 10.26a.894.894 0 0 0-.558.47l-.072.148.001.207c0 .193.004.217.059.353.076.193.152.312.291.448.24.238.51.3.872.205a.86.86 0 0 0 .517-.436.752.752 0 0 0 .08-.498c-.064-.453-.33-.782-.724-.897a1.06 1.06 0 0 0-.466 0zm-9.203.005c-.305.096-.533.32-.65.639a1.187 1.187 0 0 0-.06.52c.057.309.31.59.598.667.362.095.632.033.872-.205.14-.136.215-.255.291-.448.055-.136.059-.16.059-.353l.001-.207-.072-.148a.894.894 0 0 0-.565-.472 1.02 1.02 0 0 0-.474.007Zm4.184 2c-.131.071-.223.25-.195.383.031.143.157.288.353.407.105.063.112.072.117.136.004.038-.01.146-.029.243-.02.094-.036.194-.036.222.002.074.07.195.143.253.064.052.076.054.255.059.164.005.198.001.264-.03.169-.082.212-.234.15-.525-.052-.243-.042-.28.087-.355.137-.08.281-.219.324-.314a.365.365 0 0 0-.175-.48.394.394 0 0 0-.181-.033c-.126 0-.207.03-.355.124l-.085.053-.053-.032c-.219-.13-.259-.145-.391-.143a.396.396 0 0 0-.193.032zm.39-2.195c-.373.036-.475.05-.654.086-.291.06-.68.195-.951.328-.94.46-1.589 1.226-1.787 2.114-.04.176-.045.234-.045.53 0 .294.005.357.043.524.264 1.16 1.332 2.017 2.714 2.173.3.033 1.596.033 1.896 0 1.11-.125 2.064-.727 2.493-1.571.114-.226.169-.372.22-.602.039-.167.044-.23.044-.523 0-.297-.005-.355-.045-.531-.288-1.29-1.539-2.304-3.072-2.497a6.873 6.873 0 0 0-.855-.031zm.645.937a3.283 3.283 0 0 1 1.44.514c.223.148.537.458.671.662.166.251.26.508.303.82.02.143.01.251-.043.482-.08.345-.332.705-.672.957a3.115 3.115 0 0 1-.689.348c-.382.122-.632.144-1.525.138-.582-.006-.686-.01-.853-.042-.57-.107-1.022-.334-1.35-.68-.264-.28-.385-.535-.45-.946-.03-.192.025-.509.137-.776.136-.326.488-.73.836-.963.403-.269.934-.46 1.422-.512.187-.02.586-.02.773-.002zm-5.503-11a1.653 1.653 0 0 0-.683.298C5.617.74 5.173 1.666 4.985 2.819c-.07.436-.119 1.04-.119 1.503 0 .544.064 1.24.155 1.721.02.107.031.202.023.208a8.12 8.12 0 0 1-.187.152 5.324 5.324 0 0 0-.949 1.02 5.49 5.49 0 0 0-.94 2.339 6.625 6.625 0 0 0-.023 1.357c.091.78.325 1.438.727 2.04l.13.195-.037.064c-.269.452-.498 1.105-.605 1.732-.084.496-.095.629-.095 1.294 0 .67.009.803.088 1.266.095.555.288 1.143.503 1.534.071.128.243.393.264.407.007.003-.014.067-.046.141a7.405 7.405 0 0 0-.548 1.873c-.062.417-.071.552-.071.991 0 .56.031.832.148 1.279L3.42 24h1.478l-.05-.091c-.297-.552-.325-1.575-.068-2.597.117-.472.25-.819.498-1.296l.148-.29v-.177c0-.165-.003-.184-.057-.293a.915.915 0 0 0-.194-.25 1.74 1.74 0 0 1-.385-.543c-.424-.92-.506-2.286-.208-3.451.124-.486.329-.918.544-1.154a.787.787 0 0 0 .223-.531c0-.195-.07-.355-.224-.522a3.136 3.136 0 0 1-.817-1.729c-.14-.96.114-2.005.69-2.834.563-.814 1.353-1.336 2.237-1.475.199-.033.57-.028.776.01.226.04.367.028.512-.041.179-.085.268-.19.374-.431.093-.215.165-.333.36-.576.234-.29.46-.489.822-.729.413-.27.884-.467 1.352-.561.17-.035.25-.04.569-.04.319 0 .398.005.569.04a4.07 4.07 0 0 1 1.914.997c.117.109.398.457.488.602.034.057.095.177.132.267.105.241.195.346.374.43.14.068.286.082.503.045.343-.058.607-.053.943.016 1.144.23 2.14 1.173 2.581 2.437.385 1.108.276 2.267-.296 3.153-.097.15-.193.27-.333.419-.301.322-.301.722-.001 1.053.493.539.801 1.866.708 3.036-.062.772-.26 1.463-.533 1.854a2.096 2.096 0 0 1-.224.258.916.916 0 0 0-.194.25c-.054.109-.057.128-.057.293v.178l.148.29c.248.476.38.823.498 1.295.253 1.008.231 2.01-.059 2.581a.845.845 0 0 0-.044.098c0 .006.329.009.732.009h.73l.02-.074.036-.134c.019-.076.057-.3.088-.516.029-.217.029-1.016 0-1.258-.11-.875-.295-1.57-.597-2.226-.032-.074-.053-.138-.046-.141.008-.005.057-.074.108-.152.376-.569.607-1.284.724-2.228.031-.26.031-1.378 0-1.628-.083-.645-.182-1.082-.348-1.525a6.083 6.083 0 0 0-.329-.7l-.038-.064.131-.194c.402-.604.636-1.262.727-2.04a6.625 6.625 0 0 0-.024-1.358 5.512 5.512 0 0 0-.939-2.339 5.325 5.325 0 0 0-.95-1.02 8.097 8.097 0 0 1-.186-.152.692.692 0 0 1 .023-.208c.208-1.087.201-2.443-.017-3.503-.19-.924-.535-1.658-.98-2.082-.354-.338-.716-.482-1.15-.455-.996.059-1.8 1.205-2.116 3.01a6.805 6.805 0 0 0-.097.726c0 .036-.007.066-.015.066a.96.96 0 0 1-.149-.078A4.857 4.857 0 0 0 12 3.03c-.832 0-1.687.243-2.456.698a.958.958 0 0 1-.148.078c-.008 0-.015-.03-.015-.066a6.71 6.71 0 0 0-.097-.725C8.997 1.392 8.337.319 7.46.048a2.096 2.096 0 0 0-.585-.041Zm.293 1.402c.248.197.523.759.682 1.388.03.113.06.244.069.292.007.047.026.152.041.233.067.365.098.76.102 1.24l.002.475-.12.175-.118.178h-.278c-.324 0-.646.041-.954.124l-.238.06c-.033.007-.038-.003-.057-.144a8.438 8.438 0 0 1 .016-2.323c.124-.788.413-1.501.696-1.711.067-.05.079-.049.157.013zm9.825-.012c.17.126.358.46.498.888.28.854.36 2.028.212 3.145-.019.14-.024.151-.057.144l-.238-.06a3.693 3.693 0 0 0-.954-.124h-.278l-.119-.178-.119-.175.002-.474c.004-.669.066-1.19.214-1.772.157-.623.434-1.185.68-1.382.078-.062.09-.063.159-.012z\"/></g>", "width": 24, "height": 24}, "latex": {"body": "<g fill=\"__INK__\"><path fill=\"#008080\" d=\"M2.176 2.814c.233.42.476.78.73 1.09.247-.013 1.132.456 1.312.523.508.282 1.063.63 1.567.966.505.337.96.662 1.272.9.156.12.278.218.352.286a.483.483 0 01.078.082.08.08 0 01.01.021.06.06 0 01-.004.047.057.057 0 01-.04.03.077.077 0 01-.028 0c-.057 0-.203-.163-.497-.415a23.474 23.474 0 00-2.759-1.827c-.504-.28-.956-.542-1.264-.613a2.322 2.322 0 00-.36-.025 2.706 2.706 0 00-.788.133c.494.414.91.716 1.28.949-.57-.182-1.182-.21-1.902.133.526.329.967.567 1.354.745 1.103.156 2.258.696 3.224 1.309.483.307.904.615 1.219.867.157.125.29.237.39.328.098.091.174.154.197.21.03.073-.019.104-.084.058-.032-.022-.088-.102-.184-.191a7.35 7.35 0 00-.384-.327c-.312-.25-.729-.552-1.209-.857-.893-.562-2.232-1.013-3.173-1.397-.602-.11-1.225-.06-1.906.39.449.2.837.349 1.182.463.812 0 1.892.365 2.935.922 1.042.556 2.04 1.214 2.523 1.774.066.077-.016.126-.074.07-.52-.495-1.463-1.204-2.498-1.756-.639-.337-2.153-1.01-2.886-1.01l.004.002c-.567.02-1.13.195-1.679.716.477.118.885.196 1.244.249-.44.088-.87.3-1.289.722.324.07.616.122.882.162-.328.159-.639.404-.923.78.373.03.703.042 1 .044-.36.166-.696.43-.996.85.533.027.98.025 1.364.003-.422.172-.812.464-1.145.968.662.01 1.188-.022 1.628-.076l-.006.002c.99-.073 2.297.127 2.962.847.052.057-.024.118-.072.074-.648-.58-1.493-.827-2.89-.921h-.002c-.543.149-1.046.446-1.46 1.074.536.008.982-.013 1.366-.05-.469.257-.873.644-1.139 1.306.483-.092.888-.19 1.237-.292-.363.265-.668.636-.873 1.194.324-.072.612-.146.871-.221a2.519 2.519 0 00-.513 1.095c.352-.13.655-.254.926-.377-.257.3-.453.681-.55 1.19.495-.199.899-.388 1.238-.568-.31.333-.543.76-.635 1.356a11.816 11.816 0 001.442-.744c-.433.362-.764.843-.879 1.587.788-.348 1.339-.663 1.767-.955-.184.372-.282.806-.235 1.348.762-.584 1.243-1.056 1.602-1.473-.024.269-.003.56.077.884.546-.939 1.089-1.212 1.65-1.526-.895.451-.762.79-.762 1.184.683-.72 1.635-1.482 1.927-1.96-.39.585-.547 1.14-.65 1.63-1.993 1.054-3.207 1.329-4.568 1.75.528.194 1.093.383.859.652l-.624.622c.399-.124.805-.3 1.158-.059-.035.327-.447.492-.8.683.621-.224.756-.172.92-.12.081.393-.203.603-.388.862 1.565-1.19 3.606-2.13 5.044-2.522 2.022-.681 4.63-1.389 5.339-3.115l.712-2.847-.004.004c-.111-.034-.246-.063-.35-.133a.651.651 0 01-.235-.297c-.252.065-.44.03-.56-.088-.117-.117-.167-.296-.203-.491-.203.041-.362.016-.467-.077-.116-.101-.17-.26-.198-.444l-.008-.039.037-.015a.842.842 0 00.302-.194.257.257 0 00.07-.225l-.006-.037.03-.016c.163-.093.345-.169.428-.28a.274.274 0 00.053-.21.88.88 0 00-.155-.357l-.027-.04.04-.027c.118-.09.244-.179.308-.26.032-.04.048-.076.047-.11 0-.033-.015-.07-.064-.117l-.098-.094.135.006c.213.01.395-.007.538-.053a.504.504 0 00.274-.197c-.007-.033-.02-.063-.02-.098a.484.484 0 01.967 0c0 .044-.015.084-.026.125.177.014.347.01.507-.06l.002.001.035-.013c.236-.085.334.045.72-.456-1.69-2.19-4.157-.635-4.977 1.622-.21.576-1.405.578-1.751 0-1.37-2.95-5.53-6.068-9.07-7.218zm.86 2.145c.906.293 1.913.782 2.77 1.328.43.273.813.543 1.114.779.301.236.566.473.62.575.054.102 0 .14-.082.06-.081-.078-.303-.32-.6-.553-.298-.234-.68-.505-1.106-.777-.775-.49-1.982-.958-2.716-1.412zm-1.7 2.7c1.116.014 2.35.447 3.434.997.541.275 1.023.567 1.395.83.372.263.672.524.734.657.061.134-.02.13-.087.055a4.401 4.401 0 00-.704-.626 11.47 11.47 0 00-1.385-.826C3.76 8.264 2.439 7.82 1.336 7.66zm14.916.772a.381.381 0 100 .762.381.381 0 000-.762zM1.7 8.478c.822.072 1.72.368 2.534.75 1.086.509 2.035 1.158 2.434 1.667.035.045-.014.131-.08.062-.428-.44-1.322-1.131-2.397-1.635-.913-.421-2.282-.87-3.262-.78.251-.03.497-.088.771-.064zm16.339.01c-.366.475-.53.423-.703.464.094.43.35.586.585.77l-.06.012c2.315-.447 4.186-.286 6.139-.236l-5.961-1.01zm-.178 1.246h-.002l-.004.016.006-.016zm-.625-.757c-.183.074-.373.076-.563.059a.477.477 0 01-.42.26.483.483 0 01-.435-.278.609.609 0 01-.274.188c-.139.045-.308.057-.493.055.02.035.054.068.055.104a.273.273 0 01-.069.174c-.073.092-.189.17-.295.248.087.141.137.26.149.362a.39.39 0 01-.07.284c-.106.14-.288.21-.439.293a.374.374 0 01-.09.268.89.89 0 01-.297.198c.027.156.074.283.154.354.086.076.211.103.425.047l.055-.014.01.055c.033.207.088.385.187.483.1.099.244.135.503.055l.049-.015.016.048c.05.142.12.223.209.282.087.06.247.112.358.147.798-.869 1.525-1.772 1.884-2.86-.225-.177-.506-.338-.609-.797zm-16.23.386c1.165-.08 2.283.196 3.202.626.92.43 1.658.939 1.974 1.307.075.087-.019.12-.072.072a8.187 8.187 0 00-1.947-1.29c-.904-.414-2.193-.644-3.157-.715zm.864.802c.61.02 1.24.155 1.806.352.756.262 1.421.614 1.747.98.045.05-.007.127-.074.069-.349-.304-.961-.693-1.706-.951-.574-.195-1.613-.369-2.268-.397.197-.022.292-.06.495-.053zm1.05 1.788c.423.034.886.133 1.341.407.043.026.049.136-.049.09-.856-.402-1.326-.49-2.457-.31.386-.128.74-.221 1.164-.187zm-.04.788c.4-.035.784-.002 1.297.204.044.018.08.126-.033.094-.857-.243-1.167-.328-2.287.104.28-.229.622-.366 1.023-.402zm1.285.687c.317-.023.635-.026.934.006.052.006.055.105-.006.102a7.87 7.87 0 00-1.837.115c-.243.046-.423.043-1.405.458.287-.233.794-.452 1.385-.56a8.91 8.91 0 01.93-.12zm1.28.49c.099.003.062.104.006.103-.728-.01-1.304.132-1.875.295a9.78 9.78 0 00-1.318.525c.283-.23.713-.457 1.291-.622.579-.166 1.248-.326 1.896-.302zm.528.398c.036-.005.105.084.018.1-.73.137-1.244.267-1.794.454-.216.074-.58.207-1.243.587.26-.269.656-.492 1.213-.68.558-.19 1.196-.37 1.806-.46zm.311.507c.075-.012.097.087.02.102-1.217.241-1.76.556-2.54 1.144.504-.523 1.297-1.051 2.52-1.246zm.595.448c.087-.013.11.087.021.1-.872.13-1.477.553-2.255 1.33.295-.493 1.004-1.24 2.234-1.43zm.372.39c.046-.006.114.073.023.1a2.634 2.634 0 00-.669.3c-.182.118-.3.2-.597.507.111-.245.296-.434.542-.59.247-.157.509-.293.7-.317z\"/></g>", "width": 24, "height": 24}, "redis": {"body": "<g fill=\"__INK__\"><path fill=\"#FF4438\" d=\"M22.71 13.145c-1.66 2.092-3.452 4.483-7.038 4.483-3.203 0-4.397-2.825-4.48-5.12.701 1.484 2.073 2.685 4.214 2.63 4.117-.133 6.94-3.852 6.94-7.239 0-4.05-3.022-6.972-8.268-6.972-3.752 0-8.4 1.428-11.455 3.685C2.59 6.937 3.885 9.958 4.35 9.626c2.648-1.904 4.748-3.13 6.784-3.744C8.12 9.244.886 17.05 0 18.425c.1 1.261 1.66 4.648 2.424 4.648.232 0 .431-.133.664-.365a100.49 100.49 0 0 0 5.54-6.765c.222 3.104 1.748 6.898 6.014 6.898 3.819 0 7.604-2.756 9.33-8.965.2-.764-.73-1.361-1.261-.73zm-4.349-5.013c0 1.959-1.926 2.922-3.685 2.922-.941 0-1.664-.247-2.235-.568 1.051-1.592 2.092-3.225 3.21-4.973 1.972.334 2.71 1.43 2.71 2.619z\"/></g>", "width": 24, "height": 24}, "taskiq": {"body": "<g fill=\"#c8323f\" transform=\"translate(-279.41 0)\"><rect x=\"279.41\" width=\"21.06\" height=\"20.19\" /><path d=\"M384.24,74.64c2.36,4.67,1.6,11.34-2.45,13.42s-9.86-1.2-12.22-5.87-1-10.14,3.05-12.22S381.87,70,384.24,74.64Z\" /><path d=\"M401.17,107.89c3.76-6.23-10.62-14.09-10.62-14.09C398,85.14,405,86.39,410.3,92.21a25.24,25.24,0,0,0,.81-6.77c0-19.32-16.63-35.57-35.79-35.57-9.79,0-19.6,4.22-27,10.7L326.07,80.84l19.3,25.38L375,141.72l-26.47,0L310.26,94.85l-9.79,8.65v38.12H279.41V29.25h21.06V75.32l34-30.69h0c10.47-9.45,25.76-15.94,40.86-15.94,30.74,0,56.79,25.75,56.79,56.74a56.15,56.15,0,0,1-9.74,31.69h0c6.38,13.28,12.28,24.48,12.28,24.48-13-1-23.35-2.07-32-4.07-16.61-3.79-25.12-9-30.44-14.37-10.83-10.85-6.4-24.72-6.4-24.72h18.56s5.47,18,14.84,11.48l0,0a7,7,0,0,0,2-2Z\" /></g>", "width": 155.24, "height": 141.72}, "langgraph": {"body": "<g fill=\"__INK__\"><path fill=\"#7FC8FF\" d=\"M5 19H10A5 5 0 115 14ZM19 14A5 5 0 1114 19H19ZM10 5A5 5 0 105 10V5ZM19 5V10A5 5 0 1014 5Z\"/></g>", "width": 24, "height": 24}, "mcp": {"body": "<g fill=\"__INK__\"><path fill=\"__INK__\" d=\"M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245\"/></g>", "width": 24, "height": 24}, "web": {"body": "<g fill=\"none\" stroke=\"__INK__\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18\"/></g>", "width": 24, "height": 24}}};
 
 const dark = () => document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 const ink = () => dark() ? '#ecebe6' : '#1c1c1a';
@@ -473,13 +493,14 @@ const FMAP = {
     { head: ['① What you use', [['nextjs', 'Dashboard'], ['chrome', 'Chrome extension']]], groups: [
       { title: 'Dashboard · :3000', icon: 'nextjs', kind: 'mob', cards: [
         ['d1', 'Sign in', 'Login · signup · token refresh', '/login · /signup'],
-        ['d3', 'Settings', 'Search targets, places by country and city · career sources · API tokens · Run discovery', '/settings'],
-        ['d2', 'My details · Resume', 'Profile sections · pick a template → base resume', '/profile · /resume'],
+        ['d3', 'Settings', 'Search targets, places by country and city · career sources · API tokens · Run discovery · Agent search', '/settings'],
+        ['d2', 'My details · Resume', 'Profile sections · template → base resume', '/profile · /resume'],
         ['d4', 'Unprocessed · Process jobs · Search', 'Process briefs · filter by tech stack, place and work mode', '/unprocessed · /process · /search'],
         ['d5', 'Pipeline · Job page', 'Analyze · score · board columns', '/ · /jobs/[id]'],
         ['d6', 'Keyword Selection ⚠', 'Starts with nothing ticked; risk flags never selectable', '/jobs/[id]/keywords'],
         ['d7', 'Resume Preview', 'Tailor · diff · cuts · download .tex or PDF', '/jobs/[id]/preview'],
-        ['d8', 'Shortlist · Applications · Insights', 'Status · outcomes · interview prep · skill gaps', '/shortlist · /applications · /insights'],
+        ['d8', 'Shortlist · Applications · Insights', 'Status · outcomes · follow-up drafts · skill gaps', '/shortlist · /applications · /insights'],
+        ['d9', 'Interview Prep', 'A tab per round, prepared when you ask; deleted when you mark it complete', '/jobs/[id]/interview'],
       ] },
       { title: 'Chrome extension', icon: 'chrome', kind: 'web', cards: [
         ['e1', 'Sign in', 'The worker holds the token', 'popup'],
@@ -495,10 +516,10 @@ const FMAP = {
         ['job', 'job · job_description · career_source', 'Shared postings, briefs, sources'],
         ['match', 'match', 'Score · review gate · selection'],
         ['res', 'resume', 'storeResume gate · PDF · layout'],
-        ['app', 'application', 'Board · fill · status · insights'],
+        ['app', 'application', 'Board · fill · status · insights · follow-ups · prep'],
         ['aist', 'resume_chunk · skill_inventory · llm_usage', 'Stores the ai tier writes over HTTP'],
-        ['airun', 'ai runs', 'Discovery · process · analysis · scoring', 'queued by ai, done by the Taskiq worker'],
-        ['aireq', 'ai requests', 'Tailoring · interview · capture · answer suggestions'],
+        ['airun', 'ai runs', 'Discovery · process · analysis · scoring · follow-ups', 'queued by ai, done by the Taskiq worker'],
+        ['aireq', 'ai requests', 'Tailoring · interview prep · capture · answer suggestions'],
       ] },
     ] },
     { head: ['③ Data and services', [['mongodb', ''], ['ollama', ''], ['latex', ''], ['web', '']]], spread: true, groups: [
@@ -512,10 +533,11 @@ const FMAP = {
         ['c_app', 'applications · answer_bank · applicant_profile', 'Your pipeline and form answers', '', 'mongodb', 'db'],
         ['c_ai', 'resume_chunks · skill_inventories · llm_usage', 'Built for the ai tier', '', 'mongodb', 'db'],
         ['pdf', 'pdflatex', 'PDF on demand, never stored', '30 s · -no-shell-escape', 'latex', 'svc'],
-        ['redis', 'Redis', 'Queue, state and progress of every run', 'finished runs kept 24 h', 'redis', 'svc'],
+        ['redis', 'Redis', 'Queue, state and progress of every run', 'finished runs deleted after 1 min', 'redis', 'svc'],
         ['ollama', 'Ollama', 'Every generation call', 'qwen3.5:9b · on this machine', 'ollama', 'svc'],
         ['voy', 'Voyage', 'Embeddings only; the text sent leaves this machine', 'voyage-4-lite · 1024 dims', 'web', 'svc'],
-        ['wd', 'Workday career sites', 'Public CXS API', 'robots.txt · ≤2 per host', 'web', 'svc'],
+        ['wd', 'Career sites', 'Workday · Oracle · Greenhouse · Lever', 'robots.txt · ≤2 per host', 'web', 'svc'],
+        ['wiki', 'Wikipedia · GitHub · Tavily', 'Company facts, question lists, web search with a key', 'only a company or skill name is sent', 'web', 'svc'],
       ] },
     ] },
   ],
@@ -523,11 +545,11 @@ const FMAP = {
     ['d1', 'acc', 'mob'], ['d3', 'prof', 'mob'], ['d3', 'acc', 'mob'], ['d3', 'job', 'mob'], ['d3', 'airun', 'mob'],
     ['d2', 'prof', 'mob'], ['d2', 'res', 'mob'], ['d4', 'job', 'mob'], ['d4', 'airun', 'mob'],
     ['d5', 'airun', 'mob'], ['d5', 'match', 'mob'], ['d5', 'app', 'mob'], ['d6', 'match', 'mob'],
-    ['d7', 'aireq', 'mob'], ['d7', 'res', 'mob'], ['d8', 'app', 'mob'], ['d8', 'aireq', 'mob'],
+    ['d7', 'aireq', 'mob'], ['d7', 'res', 'mob'], ['d8', 'app', 'mob'], ['d8', 'airun', 'mob'], ['d9', 'app', 'mob'], ['d9', 'aireq', 'mob'],
     ['e1', 'acc', 'web'], ['e2', 'aireq', 'web'], ['e2', 'job', 'web'], ['e3', 'app', 'web'], ['e3', 'prof', 'web'], ['e4', 'app', 'web'],
     ['acc', 'c_acc', 'data'], ['prof', 'c_prof', 'data'], ['prof', 'c_tpl', 'data'], ['job', 'c_jobs', 'data'], ['match', 'c_match', 'data'],
     ['res', 'c_res', 'data'], ['res', 'c_tpl', 'data'], ['res', 'pdf', 'data'], ['app', 'c_app', 'data'], ['aist', 'c_ai', 'data'],
-    ['airun', 'redis', 'data'], ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'], ['airun', 'voy', 'data'], ['aireq', 'voy', 'data'], ['e3', 'aireq', 'web'],
+    ['airun', 'redis', 'data'], ['airun', 'ollama', 'data'], ['airun', 'wd', 'data'], ['aireq', 'ollama', 'data'], ['airun', 'voy', 'data'], ['aireq', 'voy', 'data'], ['aireq', 'wiki', 'data'], ['e3', 'aireq', 'web'],
   ],
 };
 const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -552,7 +574,7 @@ const DMAP = {
       { title: 'Pipeline', icon: 'mongodb', kind: 'db', cards: [
         ['matches', 'matches', 'Score, present / missing / risks, the review gate', '{userId, jobId} unique'],
         ['resumes', 'resumes', 'Every tailored version and the selection behind it', '{userId, jobId, version} unique'],
-        ['applications', 'applications', 'Shortlisted to offer, fills, history, interview prep', '{userId, jobId} unique'],
+        ['applications', 'applications', 'Shortlisted to offer, fills, history, follow-up draft, interview prep', '{userId, jobId} unique'],
         ['base_resumes', 'base_resumes', 'Your default resume, rendered from a template', 'one per account'],
       ] },
       { title: 'Built for the AI tier', icon: 'mongodb', kind: 'db', cards: [
@@ -565,10 +587,10 @@ const DMAP = {
       { kind: 'out', cards: [
         ['jobs', 'jobs', 'One posting, shared across accounts', 'dedupHash unique', 'mongodb', 'db'],
         ['job_descriptions', 'job_descriptions', "The posting's page and the brief every step reuses", 'contentHash unique', 'mongodb', 'db'],
-        ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday only today', 'mongodb', 'db'],
-        ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', 'previews on disk', 'mongodb', 'db'],
-        ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl · templates/previews', 'not in MongoDB', 'latex', 'svc'],
-        ['runs', 'Run state', 'Redis: each run’s fields, results, progress events and heartbeat', 'jobpilot:{kind}:{run id}:* · kept 24 h', 'redis', 'svc'],
+        ['career_sources', 'career_sources', 'Companies discovery scrapes', 'Workday, Oracle, Greenhouse, Lever', 'mongodb', 'db'],
+        ['templates', 'templates', 'LaTeX designs with {{TOKEN}} placeholders', '', 'mongodb', 'db'],
+        ['files', 'Local files', 'ai/output/tailored/*.tex · logs/errors.jsonl', 'not in MongoDB', 'latex', 'svc'],
+        ['runs', 'Run state', 'Redis: each run’s fields, results, progress events and heartbeat', 'jobpilot:{kind}:{run id}:* · deleted 1 min after a run ends', 'redis', 'svc'],
       ] },
     ] },
   ],
@@ -584,13 +606,14 @@ const AIMAP = {
   cols: [
     { head: ['① ai/api: routes', [['python', 'one run per kind · Redis · SSE']]], groups: [
       { title: 'Runs · progress over SSE', icon: 'python', kind: 'web', cards: [
-        ['i-disc', 'discovery', 'Your enabled Workday sources; 202, your own run 200, another account’s 409', 'POST /runs/discovery/start · GET …/events'],
+        ['i-disc', 'discovery', 'Your enabled sources, once or as an Agent search; 202, your own run 200, another account’s 409', 'POST /runs/discovery/start · GET …/events'],
         ['i-anl', 'analysis · enrichment', 'Analyze: ≤50 jobs, two at a time. Process: brief and details, two at a time, no match', '/runs/analysis/start · /runs/enrichment/start · /stop'],
         ['i-score', 'scoring', '≤50 jobs inside your Search targets; a failure is recorded, the run goes on', 'POST /runs/scoring/start'],
+        ['i-fu', 'followup', 'Applications past their follow-up date with no draft waiting, ≤8 a run', 'POST /runs/followup/start'],
       ] },
       { title: 'Requests · plain HTTP', icon: 'python', kind: 'web', cards: [
         ['i-tail', 'tailoring', 'Tailor, then rank cuts and apply the ones you tick', 'POST /tailoring/{jobId} · /cuts/{jobId} · /cut/{jobId}'],
-        ['i-int', 'interview', 'Prep pack for a scored job', 'POST /interview/{jobId}'],
+        ['i-int', 'interview', 'One interview round for a scored job', 'POST /interview/{jobId}?round='],
         ['i-cap', 'capture', 'Called by the extension', 'POST /capture/{descId}'],
         ['i-ans', 'answers', 'Called by the extension: stored answers for questions the word match missed', 'POST /answers/suggest'],
       ] },
@@ -603,12 +626,16 @@ const AIMAP = {
     ] },
     { head: ['② agents/ + sources/', [['python', 'the work · model replies checked in code']]], spread: true, groups: [
       { kind: 'mob', cards: [
-        ['i-src', 'sources/', 'run_all · Semaphore(4) · shared Budget · expiry sweep after every run', 'workday · robots.txt · ≤2 per host'],
+        ['i-src', 'sources/', 'run_all · Semaphore(4) · shared Budget · expiry sweep after every run', 'workday · oracle · greenhouse · lever · robots.txt · ≤2 per host'],
         ['i-aan', 'agents/analysis', 'techStack → details → match; enrich() runs only the first two', 'uses matching · details'],
         ['i-rect', 'agents/matching · rectify', 'brief → gates → compare → near misses → score', 'uses cleaning · gates · inventory · evidence'],
         ['i-inv', 'agents/inventory', 'Profile → ≤100 verified skills, cached by profileHash', 'uses cleaning · evidence'],
         ['i-tl', 'agents/tailoring · cuts', 'PlacementPlan → review → apply; cuts rank bullets by embedding', 'writes ai/output/tailored/*.tex'],
-        ['i-iv', 'agents/interview', 'Questions · STAR outlines · gaps; stories must quote the profile', 'uses inventory · evidence'],
+        ['i-iv', 'agents/interview', 'Questions with answers per round · gaps · stories, which are your own bullets word for word', 'uses research · question_bank · inventory · evidence'],
+        ['i-rs', 'agents/research', 'A loop of ≤4 steps: pick a page, copy out facts. A fact not on the page word for word is dropped', 'called by agents/interview for the screening round'],
+        ['i-qb', 'agents/question_bank', 'Published questions, copied with a link: GitHub lists first, then web search for skills they miss, and Glassdoor by company. No model call', 'called by agents/interview for the technical and design rounds'],
+        ['i-ds', 'agents/discovery', 'Agent search: scrape, look at the titles that came back, pick the next ones; stops at the goal or 4 searches', 'uses sources/ · only your own skills'],
+        ['i-ft', 'agents/followup', 'Per overdue application: read, draft or wait. Never sees your profile, never sends', 'a figure must be in the application’s record'],
         ['i-prs', 'agents/parsing', 'Captured page → job + brief, one call', 'uses cleaning · matching'],
         ['i-aag', 'agents/answers', 'Closest stored answers by embedding, then the model picks one or none; never writes an answer', 'work-rights and equal-opportunity questions excluded'],
         ['i-pure', 'agents/evidence · cleaning · gates', 'Pure checks, no model: verified_span, occurrences, fence the JD, 6 gates', 'used by every agent above'],
@@ -630,17 +657,19 @@ const AIMAP = {
         ['i-oll', 'Ollama', 'qwen3.5:9b · every generation call', '127.0.0.1:11434', 'ollama'],
         ['i-voy', 'Voyage', 'voyage-4-lite embeddings; the text sent leaves this machine', 'api.voyageai.com', 'web'],
         ['i-srv', 'server :8000', '/api/* with your JWT, or a read-only PAT', 'the only database', 'fastapi'],
-        ['i-wd', 'Workday sites', 'Public CXS API · robots-checked fetch', 'discovery and expiry only', 'web'],
+        ['i-wd', 'Career sites', 'Workday · Oracle · Greenhouse · Lever · robots-checked', 'discovery; expiry is Workday only', 'web'],
+        ['i-wk', 'Wikipedia · GitHub · Tavily', 'Company pages · question lists · web search, only with TAVILY_API_KEY', 'gets a company or skill name at most', 'web'],
       ] },
     ] },
   ],
   links: [
-    ['i-disc', 'i-src', 'web'], ['i-anl', 'i-aan', 'web'], ['i-score', 'i-rect', 'web'], ['i-tail', 'i-tl', 'web'], ['i-int', 'i-iv', 'web'],
+    ['i-disc', 'i-src', 'web'], ['i-anl', 'i-aan', 'web'], ['i-score', 'i-rect', 'web'], ['i-tail', 'i-tl', 'web'], ['i-int', 'i-iv', 'web'], ['i-disc', 'i-ds', 'web'], ['i-fu', 'i-ft', 'web'],
     ['i-cap', 'i-prs', 'web'], ['i-ans', 'i-aag', 'web'], ['i-aag', 'i-llm', 'mob'], ['i-aag', 'i-emb', 'mob'], ['i-aag', 'i-cli', 'mob'], ['i-runs', 'i-red', 'web'], ['i-usage', 'i-cli', 'web'], ['i-deps', 'i-cli', 'web'],
     ['i-src', 'i-cli', 'mob'], ['i-src', 'i-wd', 'mob'], ['i-aan', 'i-cli', 'mob'],
     ['i-rect', 'i-llm', 'mob'], ['i-rect', 'i-idx', 'mob'], ['i-rect', 'i-ret', 'mob'], ['i-rect', 'i-cli', 'mob'],
     ['i-inv', 'i-llm', 'mob'], ['i-inv', 'i-cli', 'mob'], ['i-tl', 'i-llm', 'mob'], ['i-tl', 'i-emb', 'mob'], ['i-tl', 'i-cli', 'mob'],
-    ['i-iv', 'i-llm', 'mob'], ['i-iv', 'i-cli', 'mob'], ['i-prs', 'i-llm', 'mob'], ['i-prs', 'i-cli', 'mob'],
+    ['i-iv', 'i-llm', 'mob'], ['i-iv', 'i-cli', 'mob'], ['i-rs', 'i-llm', 'mob'], ['i-rs', 'i-cli', 'mob'], ['i-rs', 'i-wk', 'mob'], ['i-qb', 'i-wk', 'mob'],
+    ['i-ds', 'i-llm', 'mob'], ['i-ds', 'i-cli', 'mob'], ['i-ft', 'i-llm', 'mob'], ['i-ft', 'i-cli', 'mob'], ['i-prs', 'i-llm', 'mob'], ['i-prs', 'i-cli', 'mob'],
     ['i-llm', 'i-oll', 'db'], ['i-emb', 'i-voy', 'db'], ['i-idx', 'i-voy', 'db'], ['i-idx', 'i-srv', 'db'], ['i-ret', 'i-voy', 'db'], ['i-ret', 'i-srv', 'db'],
     ['i-cli', 'i-srv', 'db'], ['i-mcp', 'i-srv', 'db'],
   ],
@@ -708,12 +737,13 @@ const APPFLOW = {
     ['ext', 'Chrome extension', 'Manifest V3', 'chrome'],
   ],
   steps: [
-    ['y1', 'you', 1, 'Set up your account', 'My Details: experience, skills · Settings: Search targets, sources · Resume: pick a template', 'API only · once'],
+    ['y1', 'you', 1, 'Set up your account', 'My Details: experience, skills · Settings: Search targets, sources · Resume: create it', 'API only · once'],
     ['x1', 'server', 1, 'Store the profile', 'signup / login → JWT · 5 profile endpoints → reindex · render template · PDF. No model call: chunks are embedded later, at Analyze', 'accounts · profile ×5 · preferences · career_sources · base_resumes · resume_chunks'],
-    ['y2', 'you', 2, 'Run discovery', 'Settings: fetch jobs for your targets', 'POST :8001 /runs/discovery/start'],
-    ['a1', 'ai', 2, 'Scrape Workday', 'robots.txt · rate limited · keeps Search-target matches · expiry sweep: removed posting → expired', 'sources/ · no model call'],
+    ['y2', 'you', 2, 'Run discovery', 'Settings: fetch jobs for your targets, or Agent search to try other titles too', 'POST :8001 /runs/discovery/start'],
+    ['a1', 'ai', 2, 'Scrape career sites', 'robots.txt · rate limited · keeps Search-target matches · expiry sweep: removed posting → expired', 'sources/ · no model call'],
     ['x2', 'server', 2, 'createJob', 'content-hash dedup, repeats skipped · POST /job-description stores the page', 'jobs · job_descriptions'],
     ['e1', 'ext', 2, 'Capture a page', 'save the posting you are on', 'POST :8001 /capture'],
+    ['l9', 'llm', 2, 'Agent search, if asked', 'picks the next titles from what came back, at most 4 searches', 'LLM · 1 call per extra search'],
     ['l1', 'llm', 2, 'Parse the capture', 'title, company, details, brief', 'LLM · 1 call · qwen3.5:9b'],
     ['y3', 'you', 3, 'Process', 'Unprocessed: one row, several (queued) or all · Stop ends after the jobs in hand', 'POST :8001 /runs/enrichment/start'],
     ['a2', 'ai', 3, 'Read the JD once', 'chosen jobs first, then the rest · two at a time, no match · verified against the JD', 'details only where empty'],
@@ -736,14 +766,18 @@ const APPFLOW = {
     ['l8', 'llm', 7, 'Suggest answers', 'for questions the rules missed: a stored answer or none; you accept it', 'EMBED, then LLM'],
     ['x7', 'server', 7, 'Fill recorded', 'what was filled and what is still open · status does not move', 'applications · answer_bank'],
     ['y7', 'you', 7, 'Press Submit yourself', 'then "I submitted this" · confirmedByUser', '', 'gate'],
-    ['y8', 'you', 8, 'Applications · Insights', 'applied → interview → offer · skill gaps across your jobs · open the interview prep', 'POST :8001 /interview/{job}'],
-    ['x8', 'server', 8, 'Track', 'status history · follow-up +5 days · insights: arithmetic over your outcomes', 'PATCH /application/status · PUT /application/prep'],
-    ['a5', 'ai', 8, 'Interview prep', 'questions · STAR outlines · gaps'],
-    ['l5', 'llm', 8, 'Prep pack', 'stories must quote your profile', 'LLM · 1 call per job'],
+    ['y8', 'you', 8, 'Applications · Insights', 'applied → interview → offer · skill gaps across your jobs', '/applications · /insights'],
+    ['y9', 'you', 8, 'Send the follow-up yourself', 'copy the draft, send it from your own mail, then "I sent it" or Discard', 'POST /application/resolveFollowUp', 'gate'],
+    ['y10', 'you', 8, 'Interview Prep', 'a tab per round: Prepare it when you need it, Mark as complete to delete it', 'POST :8001 /interview/{job}?round='],
+    ['x8', 'server', 8, 'Track', 'status history · follow-up due +5 days, +7 after a draft is settled · stores drafts and prep · insights: arithmetic over your outcomes', 'PATCH /application/status · PUT /storeFollowUp · PUT, DELETE /prep'],
+    ['a7', 'ai', 8, 'Draft follow-ups', 'applications past their follow-up date · nothing is sent', 'POST :8001 /runs/followup/start'],
+    ['a5', 'ai', 8, 'Prepare one round', 'screening · technical · design · behavioural · Wikipedia facts, GitHub question lists, web search with a Tavily key'],
+    ['l10', 'llm', 8, 'Draft or wait', 'the message may use only that application’s own record', 'LLM · 1 to 3 calls each'],
+    ['l5', 'llm', 8, 'Questions and answers', 'plus gaps or stories; a story is your own bullet, word for word', 'LLM · 1 call per 4 topics'],
   ],
   links: [['y1', 'x1'], ['y1', 'y2'], ['a1', 'x2'], ['e1', 'l1'], ['y2', 'y3'], ['x2', 'x3'], ['a2', 'l2'], ['a2', 'x3'], ['a2', 'a3'],
     ['a3', 'l3'], ['l3', 'l6'], ['a3', 'a6'], ['a6', 'x4'], ['l4', 'l7'], ['e2', 'l8'], ['x4', 'y5'], ['y5', 'x5'], ['y5', 'y6'], ['a4', 'l4'], ['a4', 'x6'], ['x6', 'x7'], ['e2', 'x7'], ['y7', 'x7'],
-    ['y7', 'y8'], ['y8', 'x8'], ['a5', 'l5'], ['a5', 'x8']],
+    ['y7', 'y8'], ['y8', 'x8'], ['a1', 'l9'], ['a7', 'l10'], ['a7', 'x8'], ['y9', 'x8', 'gate'], ['a5', 'l5'], ['a5', 'x8']],
 };
 const FLOWS = {
   request: {
@@ -762,10 +796,10 @@ const FLOWS = {
     note: 'The ai tier never issues or stores a token. A personal access token (jp_pat_…) is created in Settings, at most five per account, and stored only as SHA-256. Background runs swap your access token for an 8-hour run token at the start, so a long run outlives the login token. It is read-only: every GET plus the job and chunk searches; any other call gets 403, and it cannot create or revoke tokens. The jobpilot MCP server acts with one.',
   },
   discovery: {
-    desc: 'Settings → Run discovery → Workday tenants → jobs and descriptions. No model call anywhere in discovery.',
+    desc: 'Settings → Run discovery → career sites → jobs and descriptions. No model call, unless you press Agent search.',
     lanes: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai', 'api/discovery · worker: sources.run_all', 'python'], ['queue', 'Redis', 'Taskiq broker · run state', 'redis'],
       ['server', 'server', 'job · job-description · career-source', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
-    steps: [['d1', 'you', 1, 'Run discovery', 'POST /runs/discovery/start {limit?}'],
+    steps: [['d1', 'you', 1, 'Run discovery', 'POST /runs/discovery/start {limit?, agent?}'],
       ['d2', 'ai', 2, 'Start the run', '202 · yours already running → 200 · another account\'s → 409 · progress over SSE'],
       ['d3', 'server', 2, 'Read your targets', 'enabled career sources · preferences → filters'],
       ['dq', 'queue', 3, 'Queue the run', 'the worker takes it; results and progress come back here', 'discovery.process'],
@@ -774,9 +808,10 @@ const FLOWS = {
       ['d6', 'server', 6, 'createJob + description', 'dedupHash · link description to job'],
       ['d9', 'ai', 6, 'Stop', 'a 401 from the server aborts the whole run', '', 'gate'],
       ['d7', 'ai', 7, 'Expiry sweep', "each stored posting's own URL checked; gone → expiredAt"],
-      ['d8', 'you', 8, 'Run done', 'SSE: company_done · run_done {new}']],
-    links: [['d1', 'd2'], ['d2', 'd3'], ['d3', 'dq'], ['dq', 'd4'], ['d4', 'd5'], ['d5', 'd6'], ['d5', 'd9', 'gate'], ['d6', 'd7'], ['d7', 'd8']],
-    note: 'Workday is the only adapter so far (ADAPTERS = {workday}). robots.txt is fetched once per site per run and checked before every request; 404/410 means allow, any other error means disallow. dedupHash = sha256(lowercased career_page | company | refId). Skill keywords are searched too: ≤2 pages, kept only if the JD names a skill. After the last company an expiry sweep asks each stored posting’s own URL whether it is still up: GET /job/expiryCheck, then PATCH /job/updateJob with checkedAt, and expiredAt when it is gone.',
+      ['d10', 'ai', 7, 'Agent search only: search again?', 'the local model picks the next titles from the ones that came back · stops at your limit (10 if none) or 4 searches', 'LLM · agents/discovery'],
+      ['d8', 'you', 8, 'Run done', 'SSE: search_started · company_done · run_done {new}']],
+    links: [['d1', 'd2'], ['d2', 'd3'], ['d3', 'dq'], ['dq', 'd4'], ['d4', 'd5'], ['d5', 'd6'], ['d5', 'd9', 'gate'], ['d6', 'd7'], ['d6', 'd10'], ['d7', 'd8'], ['d10', 'd8']],
+    note: 'Drawn for Workday. Oracle works the same way, reading the list once instead of once per title. Greenhouse and Lever send the whole board in one request, so they need no paging or detail calls; the expiry sweep covers Workday only. robots.txt is fetched once per site per run and checked before every request; 404/410 means allow, any other error means disallow. dedupHash = sha256(lowercased career_page | company | refId). Skill keywords are searched too: ≤2 pages, kept only if the JD names a skill. After the last company an expiry sweep asks each stored posting’s own URL whether it is still up: GET /job/expiryCheck, then PATCH /job/updateJob with checkedAt, and expiredAt when it is gone. An Agent search never repeats a title, may use only skills already in your profile or Search targets, and sweeps for expired postings once, on its first search.',
   },
   analysis: {
     desc: 'The two buttons that turn a stored job into a match: Analyze (one job, or up to 10 new ones) and Topbar Refresh (a scoring run).',
@@ -865,14 +900,14 @@ const FLOWS = {
       ['f2', 'worker', 2, 'Gather answers', 'profile · applicant profile · answer bank · base PDF'],
       ['f3', 'content', 3, 'Scan each frame', 'skips submit, button, reset, image and password controls'],
       ['f4', 'content', 4, 'Pick an answer', 'bank exact → applicant → profile → fuzzy > 0.75 → none'],
-      ['f5', 'ats', 5, 'Fill + highlight', 'green: filled · amber dashed: pending · base PDF via DataTransfer'],
+      ['f5', 'ats', 5, 'Fill + highlight', 'green: filled · amber dashed: pending · resume PDF via DataTransfer'],
       ['f6', 'content', 5, 'No confident answer', 'marked pending, never guessed', '', 'gate'],
       ['f7', 'server', 6, 'Record the fill', 'POST /application/fill/{id}: what was filled and what is pending · status does not move'],
       ['f10', 'you', 6, 'Suggested answers', 'the panel offers a stored answer for a pending question; you accept or type your own', 'POST :8001 /answers/suggest'],
       ['f8', 'you', 7, 'Submit yourself', 'no submit(), requestSubmit or Enter anywhere', '', 'gate'],
-      ['f9', 'server', 8, 'I submitted this', 'applied needs confirmedByUser, else 409 · follow-up +5 days']],
+      ['f9', 'server', 8, 'I submitted this', 'applied needs confirmedByUser, else 409 · follow-up due +5 days']],
     links: [['f1', 'f2'], ['f2', 'f3'], ['f3', 'f4'], ['f4', 'f5'], ['f4', 'f6', 'gate'], ['f5', 'f7'], ['f6', 'f10', 'gate'], ['f7', 'f8'], ['f8', 'f9']],
-    note: 'The base resume PDF, not the tailored one, is attached with DataTransfer, which reverses the FR-5.5 rule (see Drift); if the page refuses it, the field is marked pending. What you type in the panel is saved to the answer bank for the next form. Work-rights, sponsorship and equal-opportunity questions never reach a model or a suggestion.',
+    note: 'The tailored resume PDF, or the base one when the page matches no staged application, is attached with DataTransfer (FR-5.5); if the page refuses it, the field is marked pending. What you type in the panel is saved to the answer bank for the next form. Work-rights, sponsorship and equal-opportunity questions never reach a model or a suggestion.',
   },
   lifecycle: {
     desc: 'Statuses on the applications collection, and the board columns they map to.',
@@ -883,9 +918,43 @@ const FLOWS = {
       ['v7', 'you', 3, 'Re-shortlist', 'a withdrawn row goes back to shortlisted'],
       ['v4', 'ext', 3, 'I submitted this', 'applied · needs confirmedByUser · board: Applied'],
       ['v5', 'you', 4, 'Outcome menu', 'viewed · screening · interview · offer · rejected · withdrawn · no_response'],
-      ['v6', 'server', 5, 'History appended', 'offer, rejected, withdrawn and no_response clear the follow-up']],
+      ['v6', 'server', 5, 'History appended', 'offer, rejected, withdrawn and no_response clear the follow-up date · any move drops a waiting draft']],
     links: [['v1', 'v2', 'gate'], ['v2', 'v7'], ['v1', 'v3'], ['v3', 'v4'], ['v4', 'v5'], ['v5', 'v6']],
     note: 'Board columns: New · Set aside (a gate stopped it) · Shortlisted · Staged · Applied (applied, viewed, screening) · Interview; offer, rejected, withdrawn and no_response appear in no column. A job with no application row sits in New. Outcomes after applied are set from the Applications screen’s outcome menu. PATCH /application/status accepts any status → any status; the only rule is that applied needs confirmedByUser = true. Board columns are computed per user, so the shared jobs collection carries no status. Expired postings leave New and Search but keep their application rows.',
+  },
+  followup: {
+    desc: 'Applications that have gone quiet: the agent drafts a message or decides to wait. It cannot send; you do.',
+    lanes: [['you', 'Applications screen', 'Draft follow-ups', 'nextjs'], ['ai', 'ai', 'api/followup · worker: agents/followup', 'python'], ['queue', 'Redis', 'Taskiq broker · run state', 'redis'],
+      ['llm', 'Ollama', 'DEFAULT', 'ollama'], ['server', 'server', 'application', 'fastapi']],
+    steps: [['u1', 'server', 1, 'Follow-up date', 'set 5 days after you submit · cleared when the application closes'],
+      ['u2', 'you', 2, 'Draft follow-ups', 'POST /runs/followup/start'],
+      ['u3', 'ai', 3, 'Find what is due', 'past its date, still open, no draft waiting · longest overdue first · ≤8 a run'],
+      ['u4', 'queue', 4, 'Queue the run', 'the worker takes it; progress comes back over SSE', 'followup.process'],
+      ['u5', 'llm', 5, 'Read, draft or wait', 'one action on one application at a time · sees the application and its posting, never your profile', 'LLM · ≤3 calls per application on average'],
+      ['u6', 'ai', 6, 'Check the draft', 'must name the company or the role · a figure must be in the application’s record · your name is added by code'],
+      ['u7', 'ai', 6, 'Refused', 'the reason goes back to the model, which writes it again', '', 'gate'],
+      ['u8', 'server', 7, 'Store the draft', 'on the application, until you settle it', 'PUT /application/storeFollowUp/{id}'],
+      ['u9', 'you', 8, 'Send it yourself', 'copy it into your own mail, then "I sent it", or Discard', 'POST /application/resolveFollowUp/{id}', 'gate'],
+      ['u10', 'server', 9, 'Next date', '7 days on, sent or discarded · the draft is removed']],
+    links: [['u1', 'u2'], ['u2', 'u3'], ['u3', 'u4'], ['u4', 'u5'], ['u5', 'u6'], ['u6', 'u7', 'gate'], ['u6', 'u8'], ['u8', 'u9'], ['u9', 'u10']],
+    note: 'There is no mail tool anywhere in the app. A changed status drops a waiting draft, because it was written for where the application stood before.',
+  },
+  interview: {
+    desc: 'Questions and answers for one interview round, built when you ask and deleted when you mark the prep complete.',
+    lanes: [['you', 'Interview Prep page', '/jobs/[id]/interview', 'nextjs'], ['ai', 'ai · interview', 'agents/interview · research', 'python'],
+      ['llm', 'Ollama', 'DEFAULT', 'ollama'], ['wiki', 'Wikipedia · GitHub · Tavily', 'facts · question lists · search', 'web'], ['server', 'server', 'application · match', 'fastapi']],
+    steps: [['w1', 'you', 1, 'Pick a round', 'Screening · Technical · Design · Behavioural, a tab each · from staged to offer', 'POST :8001 /interview/{job}?round='],
+      ['w2', 'ai', 2, 'Load', 'job, posting, match, profile'],
+      ['w3', 'ai', 2, 'Refused', 'not analyzed yet, or set aside by a gate', '', 'gate'],
+      ['w4', 'wiki', 3, 'Screening: company facts', 'a page titled like the company · only that name is sent · robots.txt checked', '≤4 steps'],
+      ['w5', 'llm', 3, 'What else the round needs', 'technical: an honest answer for each gap · behavioural: which of your bullets fits a requirement · design: nothing', 'LLM · 1 call'],
+      ['w6', 'llm', 4, 'Questions and answers', 'technical and design: published GitHub questions first, then web search with a Tavily key · the rest from the model, 4 topics per call; a poorly answered topic is asked once more', 'LLM'],
+      ['w7', 'ai', 5, 'Check', 'a fact or story not in its source word for word is dropped · an answer that speaks as you, or adds a figure about you, is blanked'],
+      ['w8', 'server', 6, 'Store the round', 'merged into the stored prep; other rounds are kept', 'PUT /application/prep/{job}'],
+      ['w9', 'you', 7, 'Practise', 'the answer sits under each question'],
+      ['w10', 'server', 8, 'Mark as complete', 'the whole pack is deleted', 'DELETE /application/prep/{job}']],
+    links: [['w1', 'w2'], ['w2', 'w3', 'gate'], ['w2', 'w4'], ['w2', 'w5'], ['w4', 'w6'], ['w5', 'w6'], ['w6', 'w7'], ['w7', 'w8'], ['w8', 'w9'], ['w9', 'w10']],
+    note: 'This is a plain request, not a queued run, so keep the page open: on qwen3.5:9b one sample job took about 40 seconds for screening questions plus 30 for research, 35 for behavioural, 55 for design and 225 for technical with 12 skills. Those times are from before published question lists, which leave the model fewer topics. An answer with a source link was copied from its list; the others come from the local model’s own knowledge, so verify one before you rely on it.',
   },
   rag: {
     desc: 'Resume chunking and embedding. Chunks, vectors and the search stay on this machine; the text is sent to Voyage to be embedded.',
@@ -901,26 +970,26 @@ const FLOWS = {
       ['g8', 'server', 8, 'search-many', 'exact cosine in Python · userId + same model · limit 1 → best span + cosine', 'POST /resume-chunk/search-many'],
       ['g9', 'ai', 9, 'Near-miss hint', 'cosine ≥ 0.45; never moves it to Present']],
     links: [['g1', 'g2'], ['g2', 'g3'], ['g3', 'g4'], ['g4', 'g5'], ['g5', 'g6'], ['g6', 'g7'], ['g7', 'g8'], ['g8', 'g9']],
-    note: 'There is no search index: any MongoDB works, because the cosine is plain Python over one user’s chunks. Changing VOYAGE_EMBED_MODEL leaves old vectors out of search and re-queues them rather than mixing two models. Job descriptions are not embedded: PUT /job-description/embedding survives but has no caller. agents/cuts embeds tailored bullets the same way, computes the cosine in ai and stores nothing.',
+    note: 'There is no search index: any MongoDB works, because the cosine is plain Python over one user’s chunks. Changing VOYAGE_EMBED_MODEL leaves old vectors out of search and re-queues them rather than mixing two models. Job descriptions are not embedded. agents/cuts embeds tailored bullets the same way, computes the cosine in ai and stores nothing.',
   },
   base: {
     desc: 'How the .tex that every tailoring run edits comes to exist.',
     lanes: [['you', 'Resume screen', 'dashboard', 'nextjs'], ['server', 'server', 'template · resume', 'fastapi'],
       ['disk', 'pdflatex', 'on demand', 'latex'], ['ai', 'ai · tailoring', 'every run', 'python']],
-    steps: [['b1', 'you', 1, 'Upload a template', 'POST /template/upload · multipart tex + optional preview PNG'],
-      ['b2', 'server', 2, 'Validate and store', '{{TOKEN}} and {{#WORK}}…{{/WORK}} loop syntax checked · templates (global)'],
-      ['b3', 'you', 3, 'Pick a template', 'GET /template · preview PNG'],
-      ['b4', 'server', 4, 'Render', 'profile → loops → tokens · escaped · fails if one is left', 'GET /template/render/{id}'],
+    steps: [['b1', 'you', 1, 'Edit the template', 'templates/resume.tex · run import_templates.py'],
+      ['b2', 'server', 2, 'Validate and store', '{{TOKEN}} names checked · templates (global)'],
+      ['b3', 'you', 3, 'Create or regenerate', '/resume', 'GET /template'],
+      ['b4', 'server', 4, 'Render', 'profile → tokens · escaped · fails if one is left', 'GET /template/render/{id}'],
       ['b5', 'you', 5, 'Accept', 'PUT /resume/base'],
       ['b6', 'server', 6, 'base_resumes', 'one per user · stored verbatim'],
-      ['b7', 'disk', 7, 'Preview PDF', '/resume/preview · compiled on request · 503 if pdflatex is missing', 'GET /resume/base/pdf'],
+      ['b7', 'disk', 7, 'Preview PDF', '/resume · compiled on request · 503 if pdflatex is missing', 'GET /resume/base/pdf'],
       ['b8', 'ai', 7, 'Every tailoring run', 'GET /resume/base · edits a copy per job; this is the base every tailored resume starts from']],
     links: [['b1', 'b2'], ['b2', 'b3'], ['b3', 'b4'], ['b4', 'b5'], ['b5', 'b6'], ['b6', 'b7'], ['b6', 'b8']],
     note: 'Templates are global; base resumes are one per user. PDFs are always compiled on request and never stored.',
   },
 };
 // Each lane has its own hue from the ER palette; cards and the links leaving them take the lane's hue.
-const LANEHUE = { queue: 'yellow', you: 'blue', app: 'blue', popup: 'blue', ext: 'indigo', worker: 'indigo', src: 'lime', content: 'magenta', server: 'green', ai: 'purple', llm: 'orange', mongo: 'teal', wd: 'pink', voy: 'pink', ats: 'pink', disk: 'yellow' };
+const LANEHUE = { queue: 'yellow', you: 'blue', app: 'blue', popup: 'blue', ext: 'indigo', worker: 'indigo', src: 'lime', content: 'magenta', server: 'green', ai: 'purple', llm: 'orange', mongo: 'teal', wd: 'pink', voy: 'pink', wiki: 'pink', ats: 'pink', disk: 'yellow' };
 const laneHue = id => LANEHUE[id] || 'gray';
 function renderFlow(el, F) {
   const n = Math.max(...F.steps.map(x => x[2])), base = F.stages ? 2 : 1;
@@ -1043,10 +1112,11 @@ function kit(pid) {
 const ARCH = { w: 1640, h: 900 };
 // Line icons for tiles with no product logo; drawn in the tile's colour.
 const GLYPHS = {"chart": "<path d=\"M3 3v18h18\"/><path d=\"M8 17v-5\"/><path d=\"M13 17V8\"/><path d=\"M18 17v-8\"/>", "pulse": "<path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/>", "puzzle": "<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />", "form": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" /> <path d=\"M10 4v4\" /> <path d=\"M2 8h20\" /> <path d=\"M6 4v4\" />", "bot": "<path d=\"M12 8V4H8\" /> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" /> <path d=\"M2 14h2\" /> <path d=\"M20 14h2\" /> <path d=\"M15 13v2\" /> <path d=\"M9 13v2\" />", "folder": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\" />", "case": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" /> <rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" />", "term": "<polyline points=\"4 17 10 11 4 5\"/><line x1=\"12\" x2=\"20\" y1=\"19\" y2=\"19\"/>", "vector": "<circle cx=\"5\" cy=\"19\" r=\"2.5\"/><circle cx=\"19\" cy=\"17\" r=\"2.5\"/><circle cx=\"12\" cy=\"5\" r=\"2.5\"/><path d=\"M6.2 16.8 10.9 7.3\"/><path d=\"m13 7.3 5 7.4\"/><path d=\"m7.5 18.7 9-1.3\"/>"};
-// Swimlanes, icon tiles, connectors and label pills.
-function canvasKit(pid) {
+// Swimlanes, icon tiles, connectors and label pills. live: with motion; without it the drawing is a plain still image.
+function canvasKit(pid, live) {
   const { C, HC, HB, T, icon, mk, wrap } = kit(pid);
-  const edge = C.muted, guard = HC('pink');
+  const guard = HC('pink');
+  let tiles = 0, packets = 0;
   const pic = (name, x, y, size, col) => GLYPHS[name]
     ? `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name]}</svg>`
     : icon(name, x, y, size);
@@ -1055,17 +1125,25 @@ function canvasKit(pid) {
       + `<path d="M${x},${y + 30} v-20 a10,10 0 0 1 10,-10 h${w - 20} a10,10 0 0 1 10,10 v20 z" fill="${HB(hue)}" stroke="${col}" stroke-width="1.3"${dash}/>`
       + (ic ? pic(ic, x + 10, y + 6, 18, col) : '') + T(x + (ic ? 36 : 12), y + 20, title, { size: 12.5, weight: 600, fill: planned ? C.muted : C.ink }); };
   // (cx, cy) is the centre of the 64 px tile; the name and one line of detail sit under it.
-  const tile = (cx, cy, hue, ic, name, sub, planned) => `<g${planned ? ' opacity=".55"' : ''}><rect x="${cx - 32}" y="${cy - 32}" width="64" height="64" rx="14" fill="${C.box}" stroke="${HC(hue)}" stroke-width="1.3"${planned ? ' stroke-dasharray="4 3"' : ''}/>`
-    + pic(ic, cx - 20, cy - 20, 40, HC(hue)) + T(cx, cy + 50, name, { size: 13, weight: 600, anchor: 'middle' }) + T(cx, cy + 66, sub, { size: 11.5, fill: C.muted, anchor: 'middle' }) + '</g>';
-  const line = (pts, o = {}) => { const col = o.guard ? guard : edge, m = mk(col);
-    return `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.4" marker-end="url(#${m})"${o.both ? ` marker-start="url(#${m})"` : ''}/>`; };
-  const pill = (cx, cy, txt, g) => { const w = Math.round(txt.length * 6.2 + 16);
-    return `<rect x="${cx - w / 2}" y="${cy - 10}" width="${w}" height="20" rx="10" fill="${C.box}" stroke="${g ? guard : C.line}"/>` + T(cx, cy + 4, txt, { size: 11.5, fill: g ? guard : C.ink, anchor: 'middle' }); };
+  // The name is also the tile's id, which connectors and pills refer to.
+  const tile = (cx, cy, hue, ic, name, sub, { planned, pulse } = {}) => `<g${planned ? ' opacity=".55"' : ` class="mn" data-n="${name}" tabindex="0"`}><g${live ? ` class="in" style="animation-delay:${tiles++ * 45}ms"` : ''}>`
+    + `<rect x="${cx - 60}" y="${cy - 36}" width="120" height="106" fill="transparent"/><g class="lift">`
+    + (live && pulse ? `<rect class="pulse" x="${cx - 32}" y="${cy - 32}" width="64" height="64" rx="14" fill="none" stroke="${HC(hue)}" stroke-width="2"/>` : '')
+    + `<rect x="${cx - 32}" y="${cy - 32}" width="64" height="64" rx="14" fill="${C.box}" stroke="${HC(hue)}" stroke-width="1.3"${planned ? ' stroke-dasharray="4 3"' : ''}/>`
+    + pic(ic, cx - 20, cy - 20, 40, HC(hue)) + T(cx, cy + 50, name, { size: 13, weight: 600, anchor: 'middle' }) + T(cx, cy + 66, sub, { size: 11.5, fill: C.muted, anchor: 'middle' }) + '</g></g></g>';
+  // ends: 'caller > called', by tile name. The dots run in that direction, in the caller's colour.
+  const tag = ends => { const [a, b] = ends.split(' > '); return `class="me" data-a="${a}" data-b="${b}"`; };
+  const line = (ends, hue, pts, o = {}) => { const col = o.guard ? guard : HC(hue), m = mk(col), d = 'M' + pts.map(p => p.join(',')).join(' L');
+    return `<g ${tag(ends)}><path${live ? ' class="draw" pathLength="1"' : ''} d="${d}" fill="none" stroke="${col}" stroke-width="1.4" marker-end="url(#${m})"${o.both ? ` marker-start="url(#${m})"` : ''}/>`
+      + (live ? `<path class="flow${o.live ? ' live' : ''}" d="${d}" fill="none" stroke="${col}" stroke-width="${o.live ? 4 : 3}" stroke-opacity="${o.live ? 1 : 0.55}" stroke-linecap="round" stroke-dasharray="0.1 ${o.live ? 16 : 26}"/>` : '')
+      + (live && o.packet ? `<circle class="packet" r="4.5" fill="${col}" stroke="${col}" stroke-opacity=".3" stroke-width="7"><animateMotion dur="${o.packet}s" begin="${-(packets++ * 0.7)}s" repeatCount="indefinite" path="${d}"/></circle>` : '') + '</g>'; };
+  const pill = (cx, cy, txt, ends, g) => { const w = Math.round(txt.length * 6.2 + 16);
+    return `<g ${tag(ends)}><rect x="${cx - w / 2}" y="${cy - 10}" width="${w}" height="20" rx="10" fill="${C.box}" stroke="${g ? guard : C.line}"/>` + T(cx, cy + 4, txt, { size: 11.5, fill: g ? guard : C.ink, anchor: 'middle' }) + '</g>'; };
   const grid = (w, h) => `<defs><pattern id="${pid}-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="${C.line}" stroke-width=".7"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#${pid}-grid)"/>`;
   return { lane, tile, line, pill, grid, wrap };
 }
-function archSVG(pid = 'arch') {
-  const { lane, tile, line, pill, grid, wrap } = canvasKit(pid);
+function archSVG(pid = 'arch', live = true) {
+  const { lane, tile, line, pill, grid, wrap } = canvasKit(pid, live);
   const body = [
     grid(ARCH.w, ARCH.h),
     lane(40, 60, 400, 820, 'blue', 'chrome', 'User’s browser'),
@@ -1074,25 +1152,26 @@ function archSVG(pid = 'arch') {
     lane(850, 718, 414, 156, 'gray', null, 'Planned: in the docs, not in the code', true),
     lane(1340, 60, 260, 820, 'pink', 'globe', 'Internet'),
 
-    line([[272, 160], [645, 160]]),
-    line([[272, 182], [470, 182], [470, 500], [645, 500]]),
-    line([[362, 540], [580, 540], [580, 190], [645, 190]]),
-    line([[362, 520], [645, 520]]),
-    line([[175, 440], [330, 440], [330, 485]], { both: true }),
-    line([[295, 532], [220, 532], [220, 620], [175, 620]], { both: true }),
-    line([[172, 634], [260, 634], [260, 765]], { guard: true }),
-    line([[680, 138], [680, 115], [1180, 115], [1180, 135]]),
-    line([[712, 158], [895, 158]]),
-    line([[680, 488], [680, 290], [760, 290], [760, 176], [715, 176]]),
-    line([[1148, 330], [965, 330]]),
-    line([[898, 330], [790, 330], [790, 194], [715, 194]]),
-    line([[712, 530], [895, 530]]),
-    line([[712, 506], [740, 506], [740, 455], [1196, 455], [1196, 485]]),
-    line([[962, 350], [1010, 350], [1010, 425], [1164, 425], [1164, 485]]),
-    line([[712, 545], [770, 545], [770, 625], [1310, 625], [1310, 520], [1435, 520]]),
-    line([[590, 768], [590, 690], [1435, 690]]),
-    line([[648, 545], [600, 545], [600, 655], [760, 655], [760, 765]], { both: true }),
-    line([[625, 800], [725, 800]], { both: true }),
+    line('Dashboard > server', 'blue', [[272, 160], [645, 160]], { packet: 2.6 }),
+    line('Dashboard > ai', 'blue', [[272, 182], [470, 182], [470, 500], [645, 500]], { live: true, packet: 3.4 }),
+    line('Service worker > server', 'blue', [[362, 540], [580, 540], [580, 190], [645, 190]]),
+    line('Service worker > ai', 'blue', [[362, 520], [645, 520]]),
+    line('Popup > Service worker', 'blue', [[175, 440], [330, 440], [330, 485]], { both: true }),
+    line('Service worker > Content script', 'blue', [[295, 532], [220, 532], [220, 620], [175, 620]], { both: true }),
+    line('Content script > Job application page', 'pink', [[172, 634], [260, 634], [260, 765]], { guard: true }),
+    line('server > MongoDB', 'green', [[680, 138], [680, 115], [1180, 115], [1180, 135]], { packet: 3 }),
+    line('server > pdflatex', 'green', [[712, 158], [895, 158]]),
+    line('ai > server', 'purple', [[680, 488], [680, 290], [760, 290], [760, 176], [715, 176]], { packet: 3.2 }),
+    line('Claude Code > MCP server · jobpilot', 'gray', [[1148, 330], [965, 330]]),
+    line('MCP server · jobpilot > server', 'purple', [[898, 330], [790, 330], [790, 194], [715, 194]]),
+    line('ai > Ollama', 'purple', [[712, 530], [895, 530]], { packet: 2 }),
+    line('ai > Local files', 'purple', [[712, 506], [740, 506], [740, 455], [1196, 455], [1196, 485]]),
+    line('MCP server · jobpilot > Local files', 'purple', [[962, 350], [1010, 350], [1010, 425], [1164, 425], [1164, 485]]),
+    line('ai > Voyage', 'purple', [[712, 545], [770, 545], [770, 625], [1310, 625], [1310, 520], [1435, 520]]),
+    line('ai > Wikipedia', 'purple', [[705, 552], [758, 552], [758, 640], [1325, 640], [1325, 360], [1435, 360]]),
+    line('Taskiq worker > Career sites', 'purple', [[590, 768], [590, 690], [1435, 690]], { packet: 4 }),
+    line('ai > Redis', 'purple', [[648, 545], [600, 545], [600, 655], [760, 655], [760, 765]], { both: true, live: true, packet: 2.4 }),
+    line('Taskiq worker > Redis', 'purple', [[625, 800], [725, 800]], { both: true, live: true }),
 
     tile(240, 170, 'blue', 'nextjs', 'Dashboard', 'Next.js · Redux · :3000'),
     tile(140, 440, 'blue', 'react', 'Popup', 'sign in · fill · capture'),
@@ -1107,23 +1186,24 @@ function archSVG(pid = 'arch') {
     tile(680, 520, 'purple', 'bot', 'ai', ':8001 · agents + runs'),
     tile(930, 520, 'gray', 'ollama', 'Ollama', 'qwen3.5:9b · all generation'),
     tile(1180, 520, 'gray', 'folder', 'Local files', 'tailored .tex · PDFs · errors.jsonl'),
-    tile(590, 800, 'purple', 'bot', 'Taskiq worker', 'does the four kinds of run'),
-    tile(760, 800, 'orange', 'redis', 'Redis', 'queue · run state · events'),
-    tile(918, 800, 'gray', 'langgraph', 'LangGraph', 'pipeline + interrupts', true),
-    tile(1056, 800, 'gray', 'chart', 'Ragas', 'RAG evaluation', true),
-    tile(1194, 800, 'gray', 'pulse', 'Langfuse / Phoenix', 'tracing', true),
+    tile(590, 800, 'purple', 'taskiq', 'Taskiq worker', 'does the five kinds of run'),
+    tile(760, 800, 'orange', 'redis', 'Redis', 'queue · run state · events', { pulse: true }),
+    tile(918, 800, 'gray', 'langgraph', 'LangGraph', 'pipeline + interrupts', { planned: true }),
+    tile(1056, 800, 'gray', 'chart', 'Ragas', 'RAG evaluation', { planned: true }),
+    tile(1194, 800, 'gray', 'pulse', 'Langfuse / Phoenix', 'tracing', { planned: true }),
     tile(1470, 520, 'pink', 'vector', 'Voyage', 'embeddings only · voyage-4-lite'),
-    tile(1470, 690, 'pink', 'case', 'Workday sites', 'public career APIs'),
+    tile(1470, 690, 'pink', 'case', 'Career sites', 'public job APIs'),
+    tile(1470, 360, 'pink', 'globe', 'Wikipedia · GitHub · Tavily', 'interview facts · questions'),
 
-    pill(460, 160, 'REST + JWT'), pill(470, 250, 'runs · SSE · tailoring'), pill(580, 320, 'profile · fill · status'), pill(515, 520, 'capture · answers'),
-    pill(250, 440, 'messages'), pill(220, 580, 'sendMessage'), pill(260, 735, 'fill · highlight · never submits', true),
-    pill(1060, 115, 'Beanie · PyMongo async'), pill(805, 158, 'spawn'), pill(680, 400, 'HTTP · your JWT'),
-    pill(1055, 330, 'stdio'), pill(840, 330, 'PAT · read-only'), pill(805, 530, 'generate'),
-    pill(1080, 455, 'writes .tex'), pill(1087, 425, 'resume_pdf'), pill(1180, 604, 'PDFs → ~/Downloads/jobpilot'),
-    pill(682, 655, 'enqueue · progress'), pill(675, 800, 'tasks'),
-    pill(1040, 625, 'embed · this text leaves the machine'), pill(1190, 690, 'scrape · discovery only'),
+    pill(460, 160, 'REST + JWT', 'Dashboard > server'), pill(470, 250, 'runs · SSE · tailoring', 'Dashboard > ai'), pill(580, 320, 'profile · fill · status', 'Service worker > server'), pill(515, 520, 'capture · answers', 'Service worker > ai'),
+    pill(250, 440, 'messages', 'Popup > Service worker'), pill(220, 580, 'sendMessage', 'Service worker > Content script'), pill(260, 735, 'fill · highlight · never submits', 'Content script > Job application page', true),
+    pill(1060, 115, 'Beanie · PyMongo async', 'server > MongoDB'), pill(805, 158, 'spawn', 'server > pdflatex'), pill(680, 400, 'HTTP · your JWT', 'ai > server'),
+    pill(1055, 330, 'stdio', 'Claude Code > MCP server · jobpilot'), pill(840, 330, 'PAT · read-only', 'MCP server · jobpilot > server'), pill(805, 530, 'generate', 'ai > Ollama'),
+    pill(1080, 455, 'writes .tex', 'ai > Local files'), pill(1087, 425, 'resume_pdf', 'MCP server · jobpilot > Local files'), pill(1180, 604, 'PDFs → ~/Downloads/jobpilot', 'MCP server · jobpilot > Local files'),
+    pill(682, 655, 'enqueue · progress', 'ai > Redis'), pill(675, 800, 'tasks', 'Taskiq worker > Redis'),
+    pill(1040, 625, 'embed · this text leaves the machine', 'ai > Voyage'), pill(1235, 640, 'company or skill name only', 'ai > Wikipedia'), pill(1190, 690, 'scrape · discovery only', 'Taskiq worker > Career sites'),
   ].join('');
-  return wrap(ARCH.w, ARCH.h, body);
+  return wrap(ARCH.w, ARCH.h, body, ' class="mgraph"');
 }
 
 // ---------- System at a glance (Overview): layered bands, top to bottom ----------
@@ -1137,34 +1217,38 @@ function drawGlance() {
   // Under each icon: name, what it does, tech stack.
   const node = (cx, cy, hue, ic, name, does, tech) => `<rect x="${cx - 34}" y="${cy - 34}" width="68" height="68" rx="6" fill="${C.box}"/>` + icon(ic, cx - 26, cy - 26, 52)
     + label(cx, cy + 54, [[name, { size: 14, weight: 600 }], [does, { size: 13 }], [tech, { size: 12, weight: 600, fill: HC(hue) }]]);
-  const link = (d, dash) => `<path d="${d}" fill="none" stroke="${C.muted}" stroke-width="1.2"${dash ? ' stroke-dasharray="3 3"' : ''} marker-end="url(#${mk(C.muted)})"/>`;
+  // The dots run from the caller to what it calls, in the caller's colour.
+  const link = (hue, d, dash) => `<path d="${d}" fill="none" stroke="${C.muted}" stroke-width="1.2"${dash ? ' stroke-dasharray="3 3"' : ''} marker-end="url(#${mk(C.muted)})"/>`
+    + `<path class="flow" d="${d}" fill="none" stroke="${HC(hue)}" stroke-width="4" stroke-opacity=".8" stroke-linecap="round" stroke-dasharray="0.1 26"/>`;
   const on = (x, y, t) => label(x, y + 4, [[t, { size: 13 }]]);
   // Capped to the window height, so the whole diagram is visible at once.
   box.innerHTML = wrap(1400, 810, [
     band(420, 12, 780, 172, 'blue', 'Your browser'),
     band(340, 319, 1044, 172, 'green', 'This machine · 127.0.0.1'),
-    band(16, 245, 240, 322, 'pink', 'Internet'),
+    band(16, 95, 240, 472, 'pink', 'Internet'),
     band(340, 626, 1044, 172, 'teal', 'Data, models and queue'),
 
-    link('M560,180 C560,282 530,263 530,345'),
-    link('M920,180 C920,292 560,244 558,363'),
-    link('M640,180 C640,292 865,244 865,345'),
-    link('M1000,180 C1000,282 900,273 900,345'),
-    link('M556,383 L843,383'),
-    link('M1194,383 L918,383', true),
-    link('M484,375 C380,375 300,309 174,309', true),
-    link('M412,445 C340,445 300,459 174,459', true),
-    link('M505,487 C505,576 560,557 560,652'),
-    link('M545,487 C545,595 740,537 740,652'),
-    link('M860,487 C860,586 930,566 930,652'),
-    link('M910,487 C910,595 1190,537 1190,652'),
+    link('blue', 'M560,180 C560,282 530,263 530,345'),
+    link('blue', 'M920,180 C920,292 560,244 558,363'),
+    link('blue', 'M640,180 C640,292 865,244 865,345'),
+    link('blue', 'M1000,180 C1000,282 900,273 900,345'),
+    link('purple', 'M556,383 L843,383'),
+    link('indigo', 'M1194,383 L918,383', true),
+    link('purple', 'M484,364 C200,364 400,159 174,159', true),
+    link('purple', 'M484,375 C380,375 300,309 174,309', true),
+    link('purple', 'M412,445 C340,445 300,459 174,459', true),
+    link('purple', 'M505,487 C505,576 560,557 560,652'),
+    link('purple', 'M545,487 C545,595 740,537 740,652'),
+    link('green', 'M860,487 C860,586 930,566 930,652'),
+    link('green', 'M910,487 C910,595 1190,537 1190,652'),
 
     node(600, 76, 'blue', 'chrome', 'Chrome extension', 'fills, never submits', 'Manifest V3 · TypeScript · React'),
     node(960, 76, 'blue', 'nextjs', 'Dashboard :3000', 'every screen you work in', 'Next.js · React · Redux · Tailwind'),
     node(520, 383, 'purple', 'python', 'ai :8001 + worker', 'agents and runs · no database', 'Python · FastAPI · Taskiq'),
     node(880, 383, 'green', 'fastapi', 'server :8000', '16 modules · checks every rule', 'Python · FastAPI · Beanie · JWT'),
     node(1230, 383, 'indigo', 'mcp', 'jobpilot MCP server', 'for Claude Code · read-only', 'FastMCP · stdio'),
-    node(136, 309, 'pink', 'web', 'Workday career sites', 'discovery only', 'public JSON API'),
+    node(136, 159, 'pink', 'web', 'Wikipedia · GitHub', 'facts · question lists', 'interview prep'),
+    node(136, 309, 'pink', 'web', 'Career sites', 'discovery only', 'public JSON API'),
     node(136, 459, 'pink', 'web', 'Voyage', 'embeddings only', 'voyage-4-lite · 1024 dims'),
     node(560, 690, 'orange', 'redis', 'Redis', 'run queue · progress', 'Taskiq broker'),
     node(740, 690, 'orange', 'ollama', 'Ollama', 'all generation, local', 'qwen3.5:9b'),
@@ -1172,7 +1256,7 @@ function drawGlance() {
     node(1190, 690, 'teal', 'latex', 'pdflatex', 'PDF on demand', 'LaTeX · BasicTeX'),
 
     on(530, 269, 'capture · answers'), on(690, 238, 'profile · fill · status'), on(850, 238, 'runs · SSE · tailoring'), on(975, 269, 'REST + JWT'),
-    on(700, 383, 'HTTP · your JWT'), on(1056, 383, 'PAT · read-only'), on(318, 335, 'scrape'), on(300, 454, 'embed'),
+    on(700, 383, 'HTTP · your JWT'), on(1056, 383, 'PAT · read-only'), on(285, 326, 'scrape'), on(307, 262, 'company name'), on(300, 454, 'embed'),
     on(522, 557, 'runs'), on(642, 568, 'generate'), on(895, 576, 'Beanie'), on(1050, 568, 'spawn'),
   ].join(''), ' style="display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 40px)"');
 }
@@ -1267,9 +1351,9 @@ const SEQ = {
       ['e'],
     ] },
   discovery: { parts: [['you', 'Settings screen', 'Run discovery', 'nextjs'], ['ai', 'ai · api/discovery', 'start + SSE', 'python'],
-      ['src', 'Taskiq worker', 'sources.run_all', 'python'], ['server', 'server', 'job · job-description', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
+      ['src', 'Taskiq worker', 'sources.run_all', 'taskiq'], ['server', 'server', 'job · job-description', 'fastapi'], ['wd', 'Workday tenant', 'myworkdayjobs.com', 'web']],
     rows: [
-      ['m', 'you', 'ai', 'POST /runs/discovery/start {limit?}'],
+      ['m', 'you', 'ai', 'POST /runs/discovery/start {limit?, agent?}'],
       ['m', 'ai', 'server', 'GET /career-source?enabled=true'],
       ['m', 'ai', 'server', 'GET /preference → Filters'],
       ['m', 'ai', 'src', 'discovery.process, queued in Redis'],
@@ -1300,9 +1384,13 @@ const SEQ = {
       ['m', 'src', 'wd', "each stored posting's own URL: still up?"],
       ['m', 'src', 'server', 'PATCH /job/updateJob {checkedAt, expiredAt when gone}'],
       ['e'],
+      ['f', 'Agent search only · until the limit (10 if none) or 4 searches'],
+      ['s', 'src', 'local LLM: the next titles, from the ones that came back'],
+      ['s', 'src', 'run_all() again with them, no second sweep'],
+      ['e'],
       ['m', 'ai', 'you', 'SSE run_done {new}', 'r'],
       ['m', 'you', 'server', 'GET /status · GET /career-source'],
-      ['n', 'ai', 'wd', ['No LLM call anywhere in discovery · dedupHash = sha256(lowercased career_page | company | refId)'], 'g'],
+      ['n', 'ai', 'wd', ['No LLM call without Agent search · dedupHash = sha256(lowercased career_page | company | refId)'], 'g'],
     ] },
   tailoring: { parts: [['you', 'Keywords + Preview', 'dashboard', 'nextjs'], ['server', 'server', 'match · resume · application', 'fastapi'],
       ['ai', 'ai · tailoring', 'agents/tailoring', 'python'], ['llm', 'Ollama', 'DEFAULT endpoint', 'ollama'], ['disk', 'disk · pdflatex', 'this machine', 'latex']],
@@ -1357,7 +1445,7 @@ const SEQ = {
       ['s', 'content', 'answer: bank exact → applicant → profile → fuzzy > 0.75 → none'],
       ['m', 'content', 'ats', 'set value (native setter + events)'],
       ['m', 'content', 'ats', 'outline: green filled · amber dashed pending'],
-      ['m', 'content', 'ats', 'attach the base resume PDF via DataTransfer', 'g'],
+      ['m', 'content', 'ats', 'attach the resume PDF via DataTransfer (tailored when staged)', 'g'],
       ['e'],
       ['m', 'content', 'worker', 'per-frame results', 'r'],
       ['s', 'worker', 'merge · badge count · storage.session'],
@@ -1383,13 +1471,13 @@ function drawSeq() {
 // ---------- Server module graph (Internals tab) ----------
 // [module, column, row, hue, collections, what it does]. Left imports right; row 0 holds the six modules status imports.
 const MODS = [
-  ['career_source', 0, 0, 'green', 'career_sources', 'Workday tenants to scrape'],
+  ['career_source', 0, 0, 'green', 'career_sources', 'Companies to scrape'],
   ['resume', 1, 0, 'green', 'resumes · base_resumes', 'gate · PDF · layout'],
   ['application', 2, 0, 'green', 'applications · answer_bank', '+ applicant_profile'],
   ['match', 3, 0, 'green', 'matches · review gate', 'selection · skillGaps'],
   ['resume_chunk', 4, 0, 'purple', 'resume_chunks', 'exact cosine search'],
   ['job', 5, 0, 'green', 'jobs (shared)', 'search · expiry · places'],
-  ['template', 2, 1, 'blue', 'templates (global)', '{{TOKEN}} + loop blocks'],
+  ['template', 2, 1, 'blue', 'templates (global)', '{{TOKEN}} placeholders'],
   ['profile', 3, 1, 'blue', '5 profile collections', 'every edit → re-chunk'],
   ['preference', 4, 1, 'blue', 'preferences', 'targets·gates·eligibility'],
   ['account', 5, 1, 'blue', 'accounts · api_tokens', 'JWT + PAT · CurrentUser'],
@@ -1434,8 +1522,10 @@ function modSVG(pid = 'mod') {
 function drawMod() {
   const box = document.getElementById('modbox'); if (!box || !box.offsetParent) return;
   box.innerHTML = modSVG();
-  const svg = box.querySelector('svg');
-  // Point at (or tab to) a module: light up what it imports and what imports it.
+  traceGraph(box.querySelector('svg'));
+}
+// Point at (or tab to) a node: light up its connectors and the nodes at their other end.
+function traceGraph(svg) {
   const on = id => {
     const near = new Set([id]);
     svg.querySelectorAll('.me').forEach(e => { if (e.dataset.a === id) near.add(e.dataset.b); if (e.dataset.b === id) near.add(e.dataset.a); });
@@ -1461,7 +1551,7 @@ function zoomArch(z) {
 }
 function drawArch() {
   const box = document.getElementById('archbox'); if (!box || !box.offsetParent) return;
-  box.innerHTML = archSVG('arch'); zoomArch(archZoom ?? archOpen(box));
+  box.innerHTML = archSVG('arch'); traceGraph(box.querySelector('svg')); zoomArch(archZoom ?? archOpen(box));
 }
 document.querySelectorAll('#archtools button[data-z]').forEach(b => b.addEventListener('click', () => {
   const z = b.dataset.z, box = document.getElementById('archbox');
@@ -1488,7 +1578,7 @@ function dragPan(box) {
 dragPan(document.getElementById('archbox'));
 document.getElementById('archdl').addEventListener('click', () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([archSVG()], { type: 'image/svg+xml' }));
+  a.href = URL.createObjectURL(new Blob([archSVG('arch', false)], { type: 'image/svg+xml' }));
   a.download = 'jobpilot-architecture' + (dark() ? '-dark' : '') + '.svg'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });

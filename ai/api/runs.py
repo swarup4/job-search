@@ -4,7 +4,7 @@ the worker's heartbeat. So restarting the API leaves a run going, and the API ca
 answer for it.
 
 One run per kind at a time. Keys: `jobpilot:<kind>:current` names the latest run, and
-`jobpilot:<kind>:<run id>:<name>` holds its parts. A finished run is kept for a day.
+`jobpilot:<kind>:<run id>:<name>` holds its parts. All of them are deleted a minute after the run ends.
 Every event, and every new run, is also published on `jobpilot:<kind>:changed`, which
 wakes the open streams.
 
@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 HEARTBEAT_SECONDS = CONFIG["queue"]["heartbeat_seconds"]
 DEAD_AFTER_SECONDS = CONFIG["queue"]["dead_after_seconds"]
-KEEP_FINISHED_SECONDS = CONFIG["queue"]["keep_finished_hours"] * 3600
+KEEP_FINISHED_SECONDS = CONFIG["queue"]["keep_finished_seconds"]
 
 WORKER = "cd ai && .venv/bin/taskiq worker worker:broker --workers 1"
 NO_WORKER = (
@@ -103,9 +103,9 @@ class RunStore[Run: BaseModel]:
         alive = await queue.redis.exists(self.key(run_id, "alive"))
         if run.status == "running" and not alive and age > DEAD_AFTER_SECONDS:
             run.status, run.error, run.finishedAt = "failed", NO_WORKER, datetime.now(UTC)
+            await self._expire(run_id)
             await self.save(run, "status", "error", "finishedAt")
             await self.emit(run_id, self.done_event(run, None))
-            await self._expire(run_id)
             logger.error("%s run %s: no worker heartbeat, marked failed", self.kind, run_id)
         return run, owner
 
@@ -151,6 +151,10 @@ class RunStore[Run: BaseModel]:
         return RunWriter(self, run)
 
     async def _expire(self, run_id: str) -> None:
+        """Call before saving the end state: until then no new run can start, so
+        `current` cannot change hands and have the new run's pointer expired."""
+        if await queue.redis.get(self.current_key) == run_id:
+            await queue.redis.expire(self.current_key, KEEP_FINISHED_SECONDS)
         async for key in queue.redis.scan_iter(match=self.key(run_id, "*")):
             await queue.redis.expire(key, KEEP_FINISHED_SECONDS)
 
@@ -189,6 +193,7 @@ class RunWriter[Run: BaseModel]:
     async def finish(self, done_event: dict[str, Any], *names: str) -> None:
         """Save the end state (`status`, `error`, `finishedAt` and `names`), send
         `run_done`, and wait until everything is written."""
+        self._ops.put_nowait(lambda: self.store._expire(self.run_id))
         self.save("status", "error", "finishedAt", *names)
         self.emit(done_event)
         self._heartbeat.cancel()
@@ -197,7 +202,6 @@ class RunWriter[Run: BaseModel]:
         self._ops.put_nowait(None)
         await self._writer
         await queue.redis.delete(self.store.key(self.run_id, "alive"))
-        await self.store._expire(self.run_id)
 
     async def _write(self) -> None:
         while (op := await self._ops.get()) is not None:

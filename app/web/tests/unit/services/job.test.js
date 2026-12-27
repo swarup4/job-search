@@ -7,7 +7,6 @@ import {
     listTechnologies,
     listUnenriched,
     searchJobs,
-    updateJob,
 } from "@/services/job";
 import { onlyRequest, useMockApi } from "./harness";
 
@@ -54,15 +53,6 @@ describe("job service", () => {
         mocks.api.onGet("/job/getJob/broken").reply(500, { detail: "boom" });
         await expect(getJob("gone")).resolves.toBeNull();
         await expect(getJob("broken")).rejects.toMatchObject({ status: 500, message: "boom" });
-    });
-
-    it("updateJob patches the listing", async () => {
-        await updateJob("j1", { title: "New title" });
-        expect(onlyRequest(mocks.api)).toMatchObject({
-            method: "PATCH",
-            url: "/job/updateJob/j1",
-            body: { title: "New title" },
-        });
     });
 
     it("listCountries and listTechnologies are plain reads", async () => {

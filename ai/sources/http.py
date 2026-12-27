@@ -75,6 +75,9 @@ class Fetcher:
     async def post_json(self, url: str, body: dict[str, Any]) -> Any:
         return (await self._send("POST", url, json=body)).json()
 
+    async def get_text(self, url: str) -> str:
+        return (await self._send("GET", url, headers={"Accept": "text/html"})).text
+
     async def _read_robots(self, origin: str, host: str) -> RobotFileParser:
         parser = RobotFileParser()
         try:

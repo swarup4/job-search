@@ -39,7 +39,6 @@ async def create_description(payload: JobDescriptionCreate) -> JobDescriptionCre
     description = JobDescription(
         **payload.model_dump(exclude={"contentHash"}),
         contentHash=contentHash,
-        markdownLength=len(payload.jdText),
     )
     await description.insert()
     return JobDescriptionCreated(id=description.id, duplicate=False)
@@ -83,15 +82,6 @@ async def link_to_job(description_id: PydanticObjectId, job_id: PydanticObjectId
     description = await get_description(description_id)
     description.jobId = job_id
     description.status = DescriptionStatus.PARSED
-    await description.save()
-    return description
-
-
-async def store_embedding(
-    description_id: PydanticObjectId, embedding: list[float]
-) -> JobDescription:
-    description = await get_description(description_id)
-    description.embedding = embedding
     await description.save()
     return description
 

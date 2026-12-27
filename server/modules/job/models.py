@@ -49,7 +49,6 @@ class JobCreate(BaseModel):
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
-    applicantCount: int | None = None
     dedupHash: str | None = None
 
 
@@ -90,7 +89,6 @@ class Job(Document):
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
-    applicantCount: int | None = None
     # Set when the board stops listing the posting (an expiry sweep found it gone).
     # An expired job leaves the board and Search; an application keeps its row.
     expiredAt: datetime | None = None
@@ -156,7 +154,6 @@ class JobRead(BaseModel):
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
-    applicantCount: int | None = None
     expiredAt: datetime | None = None
     discoveredAt: datetime
 
@@ -250,7 +247,8 @@ class JobCreated(BaseModel):
 
 class JobSearch(BaseModel):
     """The Search screen's fields. Text fields match case-insensitively anywhere in the
-    value; every one of `keywords` must appear in the job description text."""
+    value; every one of `keywords` must appear, as a whole word or its plural in "s", in
+    the job description text or the job's `techStack`."""
 
     # A field of only spaces then arrives empty, and is skipped like one left blank.
     model_config = ConfigDict(str_strip_whitespace=True)

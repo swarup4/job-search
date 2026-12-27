@@ -1,5 +1,5 @@
-"""The Prepare button: one interview prep pack, built and stored in the request. One
-model call, so the page waits for it, as Tailor resume does."""
+"""The Prepare button of one interview round, built and stored in the request. The page waits
+for it, as Tailor resume does."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 
 from agents import interview, steps
-from agents.interview import NotScored
+from agents.interview import NotScored, Round
 from api.usage import store_usage
 from config.errors import BadGateway, Conflict, Unauthorized, Upstream
 from config.llm import GenerationError, track_usage
@@ -20,13 +20,13 @@ logger = logging.getLogger(__name__)
 EXPIRED = "Your session expired. Sign in again and retry."
 
 
-async def build(job_id: str) -> dict[str, Any]:
+async def build(job_id: str, stage: Round) -> dict[str, Any]:
     record = steps.application(job_id, "interviewPrep")
     try:
         recording = await steps.start(record)
         with track_usage() as usage:
             try:
-                pack = await interview.build_prep(job_id)
+                pack = await interview.build_prep(job_id, stage)
             except Exception as error:
                 if recording:
                     await steps.finish(record, error=str(error) or type(error).__name__)
@@ -36,7 +36,7 @@ async def build(job_id: str) -> dict[str, Any]:
                 await store_usage("interview", None, usage)
         if recording:
             await steps.finish(record)
-        logger.info("interview prep %s: tokens %s", job_id, usage.summary())
+        logger.info("interview prep %s, %s: tokens %s", job_id, stage, usage.summary())
         return pack
     except NotScored as error:
         raise Conflict(str(error)) from error

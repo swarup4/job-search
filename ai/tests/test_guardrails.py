@@ -42,6 +42,7 @@ from agents.matching import (
 from agents.parsing import MAX_PAGE_CHARS, PARSE_SYSTEM
 from agents.tailoring import TAILOR_SYSTEM
 from config import llm
+from mcp_servers import jobpilot_api
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -123,6 +124,12 @@ def test_voyage_is_named_only_where_embeddings_are_made() -> None:
     assert hits(r"api\.jina\.ai|api\.cohere", "ai", "server", "app", flags=re.IGNORECASE) == []
     voyage = hits(r"voyage", "ai", "server", "app", flags=re.IGNORECASE)
     assert [line for line in voyage if not line.startswith(VOYAGE_ONLY_IN)] == []
+
+
+def test_only_the_question_bank_reaches_the_web_search() -> None:
+    search = hits(r"tavily", "ai", "server", "app", flags=re.IGNORECASE)
+    allowed = ("ai/agents/question_bank.py:", "ai/tests/test_question_bank.py:", "ai/.env.example:")
+    assert [line for line in search if not line.startswith(allowed)] == []
 
 
 def test_no_secret_is_shipped_to_the_browser() -> None:
@@ -397,3 +404,16 @@ async def test_a_brief_built_only_from_invented_quotes_offers_nothing(
         None, None, None, None,
     )  # fmt: skip
     assert (brief.experience, brief.salary, brief.jobType) == (None, None, None)
+
+
+def test_every_api_call_an_agent_makes_is_exported() -> None:
+    """Agents call `jobpilot_api.<name>`, and their tests fake that module, so a name the
+    package never exported fails only on a real run."""
+    used = {
+        name
+        for folder in ("agents", "rag")
+        for path in (REPO / "ai" / folder).glob("*.py")
+        for name in re.findall(r"\bjobpilot_api\.([a-z_]+)\(", path.read_text())
+    }
+    assert "store_prep" in used
+    assert sorted(name for name in used if not hasattr(jobpilot_api, name)) == []

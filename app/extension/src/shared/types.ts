@@ -10,7 +10,6 @@ export interface AccountRead {
     name: string;
     email: string;
     role: string;
-    profilePicture: string | null;
 }
 
 export interface LoginResult {
@@ -67,7 +66,6 @@ export interface UserProfile {
     name: string;
     email: string;
     role: string;
-    profilePicture: string | null;
     profile: ProfileRead | null;
     work: ExperienceRead[];
     education: EducationRead[];
@@ -128,19 +126,14 @@ export interface ApplicationRead {
     needs_answer: number;
 }
 
-export interface Company {
-    name: string;
-    industry: string | null;
-    site: string | null;
-}
-
 export interface JobRead {
     id: string;
     title: string;
-    company: Company;
+    company: string;
     location: string;
     workMode: string | null;
     salaryText: string | null;
+    listingUrl: string | null;
     status: string;
 }
 

@@ -12,16 +12,16 @@ describe("services public interface", () => {
     it("exposes every service a screen calls, as functions", () => {
         const calls = [
             "getJob", "getJobDetails", "listCountries", "listTechnologies", "listUnenriched",
-            "searchJobs", "updateJob", "getMatch", "recordSelection", "skipSelection", "getBaseResume",
+            "searchJobs", "getMatch", "recordSelection", "skipSelection", "getBaseResume",
             "getBaseResumePdf", "getResume", "getResumeLayout", "getResumePdf", "saveBaseResume",
-            "getTemplatePreview", "listTemplates", "renderTemplate", "getBoard", "getBoardColumn", "getShortlist",
-            "getSubmittedRecord", "getTracker", "setApplicationStatus", "setShortlisted", "shortlistJob",
+            "listTemplates", "renderTemplate", "getBoard", "getBoardColumn", "getShortlist",
+            "getSubmittedRecord", "getTracker", "resolveFollowUp", "setApplicationStatus", "setShortlisted", "shortlistJob",
             "unshortlistJob", "getIndexStats", "reindexProfile", "addCertification", "addEducation", "addExperience",
             "addSkill", "createProfile",
             "getProfile", "updateCertification", "updateEducation", "updateExperience", "updateProfile", "updateSkill",
             "getStatus", "getTierSettings", "listCareerSources", "updateCareerSource", "getPreferences",
             "savePreferences", "createApiToken", "listApiTokens", "revokeApiToken", "getInsights", "getSkillGaps",
-            "buildInterviewPrep", "getInterviewPrep", "followRun", "followActiveSteps", "startRun", "stopRun", "applyCuts", "suggestCuts",
+            "buildInterviewPrep", "completeInterviewPrep", "getInterviewPrep", "followRun", "followActiveSteps", "startRun", "stopRun", "applyCuts", "suggestCuts",
             "tailorResume", "clearErrorLog", "getErrorLog", "login", "signup", "updateAccount",
         ];
         for (const name of calls) expect(typeof services[name], name).toBe("function");

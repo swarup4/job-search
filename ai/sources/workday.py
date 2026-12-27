@@ -10,22 +10,25 @@ matches have run out.
 from __future__ import annotations
 
 import asyncio
-import re
 from collections.abc import Awaitable, Callable, Iterator
 from datetime import UTC, datetime
-from html import unescape
 from typing import Any
 
 from config.config import CONFIG
-from sources.base import Filters, Harvest, Posting
+from sources.base import (
+    JOB_TYPES,
+    OTHER_TITLES_KEPT,
+    WORK_MODES,
+    Filters,
+    Harvest,
+    Posting,
+    plain_text,
+)
 from sources.http import Fetcher, RobotsDisallowed
 
 PAGE_SIZE = CONFIG["discovery"]["workday_page_size"]
 # Detail fetches are already capped per host by the Fetcher.
 STORED_CHECKS_AT_ONCE = CONFIG["discovery"]["stored_checks_at_once"]
-
-JOB_TYPES = {"full time": "full_time", "part time": "part_time"}
-WORK_MODES = {"remote": "remote", "hybrid": "hybrid", "on-site": "on_site", "onsite": "on_site"}
 
 
 async def fetch(
@@ -70,6 +73,15 @@ async def fetch(
                 if filters.title_wanted(row.get("title", ""))
             ]
             paths.update(hits)
+            for row in listings:
+                title = row.get("title", "")
+                if (
+                    title
+                    and len(harvest.otherTitles) < OTHER_TITLES_KEPT
+                    and title not in harvest.otherTitles
+                    and not filters.title_wanted(title)
+                ):
+                    harvest.otherTitles.append(title)
             if not hits or (page + 1) * PAGE_SIZE >= total:
                 break
 
@@ -123,16 +135,11 @@ async def fetch(
             continue
         if path in by_skill:
             # Found only by a skill search: kept when its description names a skill.
-            if not filters.skill_wanted(_text(posting.html)):
+            if not filters.skill_wanted(plain_text(posting.html)):
                 continue
             harvest.bySkill += 1
         harvest.postings.append(posting)
     return harvest
-
-
-def _text(html: str) -> str:
-    """The description without its markup, so a skill split by a tag still reads."""
-    return unescape(re.sub(r"<[^>]+>", " ", html))
 
 
 def _search(text: str, facets: dict[str, list[str]], offset: int) -> dict[str, Any]:

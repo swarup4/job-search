@@ -114,7 +114,7 @@ export function App() {
                             <>
                                 <strong>{job.title}</strong>
                                 <span className="muted">
-                                    {job.company.name} · {job.location}
+                                    {job.company} · {job.location}
                                 </span>
                             </>
                         ) : (
@@ -135,7 +135,7 @@ export function App() {
                             <option value="">Not tracking this one</option>
                             {context.staged.map(({ application, job: staged }) => (
                                 <option key={application.id} value={application.id}>
-                                    {staged ? `${staged.title} — ${staged.company.name}` : application.id}
+                                    {staged ? `${staged.title} — ${staged.company}` : application.id}
                                 </option>
                             ))}
                         </select>

@@ -6,6 +6,7 @@ import {
     getShortlist,
     getSubmittedRecord,
     getTracker,
+    resolveFollowUp,
     setApplicationStatus,
     setShortlisted,
     shortlistJob,
@@ -28,6 +29,11 @@ describe("application service", () => {
         ["shortlistJob", () => shortlistJob("j1"), { method: "POST", url: "/application/shortlist/j1" }],
         ["unshortlistJob", () => unshortlistJob("j1"), { method: "DELETE", url: "/application/shortlist/j1" }],
         ["getSubmittedRecord", () => getSubmittedRecord("a1"), { method: "GET", url: "/application/submitted/a1" }],
+        [
+            "resolveFollowUp",
+            () => resolveFollowUp("a1", true),
+            { method: "POST", url: "/application/resolveFollowUp/a1" },
+        ],
     ])("%s", async (_, call, expected) => {
         await call();
         expect(onlyRequest(mocks.api)).toMatchObject(expected);

@@ -67,8 +67,8 @@ All agents run as LangGraph nodes in a single Python process (no A2A needed at s
   - Background service worker (calls local FastAPI backend)
   - Popup UI (shows what will be filled, highlights filled fields)
   - Local FastAPI backend (serves job context, Q&A answer bank, resolves ambiguous fields via local LLM call)
-- **Flow:** user opens application page → popup shows current job context → extension fills matched fields → user reviews highlighted fields → user manually attaches `.tex`/resume file → user clicks Submit themselves
-- **Guardrail:** no programmatic submit; file inputs require manual attach (browser security restriction, applies to any automation approach)
+- **Flow:** user opens application page → popup shows current job context → extension fills matched fields → user reviews highlighted fields → extension attaches the resume, or asks the user to where the page rejects it → user clicks Submit themselves
+- **Guardrail:** no programmatic submit; the resume is the only file attached, with manual attach as the fallback (FR-5.5)
 
 ### 2.6 Tracking & Follow-up Agent
 - **Input:** application status changes (from extension confirmation, or manual dashboard update)

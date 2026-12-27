@@ -12,6 +12,7 @@ import hashlib
 import os
 import re
 from datetime import datetime
+from html import unescape
 from typing import Any
 
 from markdownify import markdownify
@@ -40,6 +41,12 @@ DEFAULT_WORKDAY_MAX_PAGES = int(os.environ.get("SCRAPE_WORKDAY_MAX_PAGES", "5"))
 DEFAULT_SKILL_MAX_PAGES = int(os.environ.get("SCRAPE_SKILL_MAX_PAGES", "2"))
 
 SOURCE = "career_page"
+# Per company: enough to show what its board calls this work.
+OTHER_TITLES_KEPT = 20
+
+# A board's own labels, lowercased, as the values the server stores.
+JOB_TYPES = {"full time": "full_time", "part time": "part_time"}
+WORK_MODES = {"remote": "remote", "hybrid": "hybrid", "on-site": "on_site", "onsite": "on_site"}
 
 
 class Filters(BaseModel):
@@ -125,6 +132,9 @@ class Harvest(BaseModel):
     # Kept because the description names a skill, not because the title has a role.
     bySkill: int = 0
     postings: list[Posting] = []
+    # Titles the board returned that no wanted title matched: what the job search agent
+    # reads to learn what this work is called there.
+    otherTitles: list[str] = []
 
 
 def dedup_hash(posting: Posting) -> str:
@@ -182,6 +192,11 @@ async def ingest(posting: Posting) -> bool:
     if owner in (None, job_id):
         await client.link_description(description["id"], job_id)
     return not created["duplicate"]
+
+
+def plain_text(html: str) -> str:
+    """The description without its markup, so a skill split by a tag still reads."""
+    return unescape(re.sub(r"<[^>]+>", " ", html))
 
 
 def _visible_text(html: str) -> str:

@@ -19,7 +19,7 @@ const TABS = [
 /**
  * One `.tex` shown two ways: as the page it becomes, and as the source that is stored.
  *
- * Both the Resume screen and the review screen show the same document, so the tabs,
+ * The Resume screen and a job's tailored resume both show one, so the tabs,
  * the download and the parse live here rather than in each of them.
  */
 export function ResumeView({
@@ -76,7 +76,7 @@ export function ResumeView({
                         {/* Only on Preview: from the Source tab a full-size *page*
                             is not what the button appears to promise. */}
                         {tab === "preview" ? (
-                            <Tooltip content="View full size" align="end" className="shrink-0">
+                            <Tooltip content="View full size" align="end" side="bottom" className="shrink-0">
                                 <Button variant="outline" size="sm" onClick={() => setFull(true)}>
                                     <Expand />
                                     Fullscreen
@@ -86,7 +86,7 @@ export function ResumeView({
                         {/* Each tab offers the thing it is showing: the page as a PDF,
                             the source as the .tex it is. */}
                         {tab === "preview" ? (
-                            <Tooltip content="Compile and download as PDF" align="end" className="shrink-0">
+                            <Tooltip content="Compile and download as PDF" align="end" side="bottom" className="shrink-0">
                                 <Button variant="outline" size="sm" onClick={savePdf} disabled={compiling}>
                                     {compiling ? <Loader2 className="animate-spin" /> : <Download />}
                                     .pdf
@@ -136,13 +136,13 @@ export function ResumeView({
             </div>
 
             {/* The dialog is the width of the page itself, so the document runs edge
-                to edge with no surround — `max-w` at 840 is PAGE_WIDTH, not a guess. */}
+                to edge with no surround — `max-w` at 816 is PAGE_WIDTH, not a guess. */}
             <Dialog
                 bare
                 open={full}
                 onClose={() => setFull(false)}
                 title={filename ?? "Resume"}
-                className="max-w-[840px]"
+                className="max-w-[816px]"
             >
                 <ResumeDocument blocks={blocks} className="p-0" />
             </Dialog>

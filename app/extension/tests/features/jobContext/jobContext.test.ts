@@ -27,6 +27,12 @@ describe("matchApplication", () => {
     const unlinked = makeApplication({ id: "c", applyUrl: null });
     const staged = [unlinked, other, posting];
 
+    it("tells postings apart when only the query names them", () => {
+        const embedded = makeApplication({ id: "e", applyUrl: "https://example.com/careers?gh_jid=4001" });
+        expect(matchApplication("https://example.com/careers?gh_jid=4002", [embedded])).toBeNull();
+        expect(matchApplication("https://example.com/careers?gh_jid=4001&utm_source=x", [embedded])?.id).toBe("e");
+    });
+
     it("matches the exact URL", () => {
         expect(matchApplication("https://boards.greenhouse.io/examplecorp/jobs/4001", staged)?.id).toBe("a");
     });
