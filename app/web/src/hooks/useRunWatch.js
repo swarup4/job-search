@@ -50,6 +50,8 @@ export function useRunWatch(kind) {
                             return;
                         } else if (event.type === "progress" || event.type === "queued") {
                             state.total = event.total;
+                        } else if (event.type === "search_started") {
+                            state.total = event.companies;
                         } else if (event.type === "job_started") {
                             inHand = { title: event.title, at };
                             state.now = event.title;

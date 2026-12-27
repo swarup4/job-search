@@ -79,6 +79,8 @@ async def run_source(
         failed=harvest.failed,
         bySkill=harvest.bySkill,
     )
+    if harvest.otherTitles:
+        result["otherTitles"] = harvest.otherTitles
     for posting in harvest.postings:
         # Another company may have taken the last of the limit while this one fetched.
         if budget.spent:
@@ -104,11 +106,13 @@ async def run_all(
     filters: Filters | None = None,
     on_result: Callable[[str, dict[str, Any]], None] | None = None,
     limit: int | None = None,
+    expire: bool = True,
 ) -> list[tuple[str, dict[str, Any]]]:
     """`sources` defaults to every enabled one, `filters` to the account's saved
     Search targets. `on_result` hears each company as it finishes, which is how a
     caller shows progress on a run that takes minutes. `limit` stops the run once that
-    many new jobs are stored; companies not reached by then are reported skipped."""
+    many new jobs are stored; companies not reached by then are reported skipped.
+    `expire` runs the expiry sweep after it; one run of several searches needs it once."""
     if sources is None:
         sources = await client.list_career_sources(enabled=True)
     if filters is None:
@@ -123,12 +127,15 @@ async def run_all(
                 result = await run_source(source, http, filters, budget)
             # A skipped company was not scraped; it keeps the result of its last real run.
             if not result.get("skipped"):
-                await client.record_source_result(source["id"], result)
+                stored = {key: value for key, value in result.items() if key != "otherTitles"}
+                await client.record_source_result(source["id"], stored)
             if on_result is not None:
                 on_result(source["name"], result)
             return source["name"], result
 
         results = await asyncio.gather(*(one(source) for source in sources))
+        if not expire:
+            return results
         # After the run, on the same fetcher, so its per-host limits and robots cache hold.
         try:
             swept = await sweep(http)

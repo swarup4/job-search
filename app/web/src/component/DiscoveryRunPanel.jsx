@@ -47,8 +47,9 @@ export function DiscoveryRunPanel() {
 
                 <p className="border-t border-border pt-3 text-[12.5px] leading-relaxed text-muted-foreground">
                     <span className="font-medium text-foreground">When does it run?</span> Only when you
-                    press <span className="font-medium text-foreground">Run discovery</span> — there is no
-                    schedule yet. Each run searches every enabled company with your saved Search targets,
+                    press <span className="font-medium text-foreground">Run discovery</span> or{" "}
+                    <span className="font-medium text-foreground">Agent search</span> — there is no schedule yet.
+                    Each run searches every enabled company with your saved Search targets,
                     respects robots.txt with at most two requests per site, and skips postings it has
                     already stored.
                 </p>
@@ -87,6 +88,7 @@ function LiveRun({ run, running }) {
                     <KV label="In" value={run.filters.locations.join(", ")} />
                 </>
             ) : null}
+            {run.searches?.length ? <Searches searches={run.searches} stopReason={run.stopReason} /> : null}
             {run.error ? <p className="text-[12px] text-risk-ink">{run.error}</p> : null}
             {found.length ? (
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -98,6 +100,24 @@ function LiveRun({ run, running }) {
                 </div>
             ) : null}
         </>
+    );
+}
+
+/** An agent run: each search it chose, and why. */
+function Searches({ searches, stopReason }) {
+    return (
+        <div className="border-t border-border pt-3">
+            <h3 className="mb-2 text-13 font-medium">What the agent searched</h3>
+            <ol className="list-decimal space-y-2 pl-5 text-[12.5px] leading-relaxed">
+                {searches.map((search, i) => (
+                    <li key={i}>
+                        <span className="font-medium">{[...search.titles, ...search.skills].join(", ")}</span>
+                        {search.reason ? <span className="text-muted-foreground"> · {search.reason}</span> : null}
+                    </li>
+                ))}
+            </ol>
+            {stopReason ? <p className="mt-2 text-[12.5px] text-muted-foreground">{stopReason}</p> : null}
+        </div>
     );
 }
 

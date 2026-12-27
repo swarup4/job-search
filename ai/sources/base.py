@@ -125,6 +125,9 @@ class Harvest(BaseModel):
     # Kept because the description names a skill, not because the title has a role.
     bySkill: int = 0
     postings: list[Posting] = []
+    # Titles the board returned that no wanted title matched: what the job search agent
+    # reads to learn what this work is called there.
+    otherTitles: list[str] = []
 
 
 def dedup_hash(posting: Posting) -> str:

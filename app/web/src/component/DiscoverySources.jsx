@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Play, RefreshCw } from "lucide-react";
+import { AlertTriangle, Play, RefreshCw, Sparkles } from "lucide-react";
 
 import { useDiscovery } from "@/component/DiscoveryContext";
 import { Panel, PanelHeader, PanelTitle } from "@/component/ui/panel";
@@ -64,6 +64,23 @@ export function DiscoverySources() {
                     <span className="ml-auto text-right text-[12px] text-risk-ink">a whole number, 1–500</span>
                 )}
             </label>
+
+            <div className="flex items-center gap-3 border-b border-border px-5 py-3">
+                <p className="grow text-[12.5px] leading-relaxed text-muted-foreground">
+                    Too few results? The agent tries other titles these companies use, up to 4 searches,
+                    until it finds {limitOk && limitValue ? limitValue : 10} new jobs.
+                </p>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => start(limitValue, { agent: true })}
+                    disabled={running || starting || !enabled || !limitOk}
+                >
+                    <Sparkles />
+                    Agent search
+                </Button>
+            </div>
 
             <p className="border-b border-border px-5 py-3 text-[12.5px] text-muted-foreground">
                 {summary(sources, enabled, run)}

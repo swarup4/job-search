@@ -21,6 +21,8 @@ from sources.base import Filters, Harvest, Posting
 from sources.http import Fetcher, RobotsDisallowed
 
 PAGE_SIZE = CONFIG["discovery"]["workday_page_size"]
+# Per company: enough to show what its board calls this work.
+OTHER_TITLES_KEPT = 20
 # Detail fetches are already capped per host by the Fetcher.
 STORED_CHECKS_AT_ONCE = CONFIG["discovery"]["stored_checks_at_once"]
 
@@ -70,6 +72,15 @@ async def fetch(
                 if filters.title_wanted(row.get("title", ""))
             ]
             paths.update(hits)
+            for row in listings:
+                title = row.get("title", "")
+                if (
+                    title
+                    and len(harvest.otherTitles) < OTHER_TITLES_KEPT
+                    and title not in harvest.otherTitles
+                    and not filters.title_wanted(title)
+                ):
+                    harvest.otherTitles.append(title)
             if not hits or (page + 1) * PAGE_SIZE >= total:
                 break
 
