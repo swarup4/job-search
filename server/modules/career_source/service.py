@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from beanie import PydanticObjectId
 
@@ -12,6 +12,10 @@ from modules.career_source.models import (
     Platform,
     RunResult,
 )
+
+# One agent search scrapes a company up to four times. Results closer together than this
+# are one try, so a short outage does not look like several failed runs.
+SAME_TRY = timedelta(hours=1)
 
 
 class CareerSourceNotFound(NotFound):
@@ -66,7 +70,12 @@ async def update_source(source_id: PydanticObjectId, payload: CareerSourceUpdate
 
 async def record_result(source_id: PydanticObjectId, result: RunResult) -> CareerSource:
     source = await get_source(source_id)
-    source.lastRunAt = datetime.now(UTC)
+    now = datetime.now(UTC)
+    if not result.broken:
+        source.failedRuns = 0
+    elif not source.failedRuns or source.lastRunAt is None or now - source.lastRunAt >= SAME_TRY:
+        source.failedRuns += 1
+    source.lastRunAt = now
     source.lastResult = result
     await source.save()
     return source

@@ -35,7 +35,7 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
    of them, then `P10-10` and `P13-05` set the near-miss threshold and `P14-14` judges Phase 14.
    `P14-10` only if the numbers ask for it.
 3. **More job sources** (Phase 12). Greenhouse, Lever (`P12-17`) and Oracle (`P12-13`…`P12-16`)
-   are built; next is JSON-LD (`P12-21`). `P12-37` marks a source that stops working.
+   are built; next is JSON-LD (`P12-21`). `P12-37` marks a source that keeps failing (built).
 4. **The daily run** (`P3-07`): discovery and follow-up drafts on a schedule.
 
 ### Decisions that shape the AI work
@@ -1514,8 +1514,10 @@ other source.
   *Superseded 2026-11-29 by `P17-04`: the expiry sweep asks each stored Workday posting at its
   own URL and marks it `expired`. Comparing against the last run would expire jobs that only
   fell outside today's search targets*
-- ⬜ `P12-37` 🟠 *(was `P3-66`, 08·P10-03)* Mark a source `failing` after two bad runs in a row, so a changed
+- ✅ `P12-37` 🟠 *(was `P3-66`, 08·P10-03)* Mark a source `failing` after two bad runs in a row, so a changed
   endpoint is visible rather than silent
+  *2026-12-27: `career_sources.failedRuns` counts them and Settings → Sources names the company. Results
+  under an hour apart are one try. Not covered: a board that answers with no listings and no error*
 - ⬜ `P12-38` 🟡 *(was `P3-20`)* ATS detection from a pasted careers URL — host first, then the page's embed script;
   stored on the `career_source` so it runs once per company
 

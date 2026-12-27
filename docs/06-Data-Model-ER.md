@@ -338,11 +338,12 @@ erDiagram
         string   name UK
         string   careersUrl
         enum     platform "workday | greenhouse | lever | oracle"
-        object   config "tenant, wd, site"
+        object   config "workday: tenant, wd, site; oracle: host, site; others: board"
         bool     enabled
         string   notes
         datetime lastRunAt
         object   lastResult "embedded RunResult: fetched, matched, new, duplicate, failed, blocked, error"
+        int      failedRuns "bad runs in a row; 0 after a good one"
         datetime createdAt
         datetime updatedAt
     }

@@ -16,6 +16,10 @@ class Platform(StrEnum):
     ORACLE = "oracle"
 
 
+# Fewer unreadable postings than this say something about those postings, not the board.
+UNREADABLE = 3
+
+
 class RunResult(BaseModel):
     """What one scrape of one company did. `blocked` means robots.txt refused the
     host, which is a standing answer rather than a failure to retry."""
@@ -27,6 +31,14 @@ class RunResult(BaseModel):
     failed: int = 0
     blocked: bool = False
     error: str | None = None
+
+    @property
+    def broken(self) -> bool:
+        """The board gave nothing usable: it errored before any listing, or several
+        postings failed and none could be read. A robots.txt refusal is an answer, not a fault."""
+        if self.blocked:
+            return False
+        return bool(self.error and not self.fetched) or (self.failed >= UNREADABLE and not self.matched)
 
 
 class CareerSourceCreate(BaseModel):
@@ -51,6 +63,8 @@ class CareerSource(Document):
     notes: str | None = None
     lastRunAt: datetime | None = None
     lastResult: RunResult | None = None
+    # Broken runs in a row; a good one sets it back to 0.
+    failedRuns: int = 0
     createdAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updatedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
@@ -99,6 +113,7 @@ class CareerSourceRead(BaseModel):
     notes: str | None = None
     lastRunAt: datetime | None = None
     lastResult: RunResult | None = None
+    failedRuns: int
 
 
 class CareerSourceCreated(BaseModel):

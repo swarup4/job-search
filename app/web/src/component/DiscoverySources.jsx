@@ -4,12 +4,16 @@ import { useState } from "react";
 import { AlertTriangle, Play, RefreshCw, Sparkles } from "lucide-react";
 
 import { useDiscovery } from "@/component/DiscoveryContext";
+import { Badge } from "@/component/ui/badge";
 import { Panel, PanelHeader, PanelTitle } from "@/component/ui/panel";
 import { Button } from "@/component/ui/button";
 import { Input } from "@/component/ui/field";
 import { Toggle } from "@/component/ui/toggle";
 import { Tooltip } from "@/component/ui/tooltip";
 import { cn } from "@/util/helper";
+
+// One bad run is often a passing outage; two in a row is worth a look.
+const FAILING_AFTER = 2;
 
 /**
  * The Sources rail on Settings: every registered career source with its last result
@@ -22,6 +26,7 @@ export function DiscoverySources() {
 
     const live = new Map((running ? run.results : []).map((result) => [result.name, result]));
     const enabled = sources?.filter((source) => source.enabled).length ?? 0;
+    const failing = (sources ?? []).filter(isFailing);
     // Empty is "every new job"; anything else must be a whole number from 1 to 500.
     const [limit, setLimit] = useState("");
     const limitValue = limit.trim() ? Number(limit) : null;
@@ -86,6 +91,13 @@ export function DiscoverySources() {
                 {summary(sources, enabled, run)}
             </p>
 
+            {failing.length ? (
+                <p className="flex items-start gap-1.5 border-b border-border px-5 py-3 text-[12.5px] text-attention-ink">
+                    <AlertTriangle className="mt-0.5 size-[13px] shrink-0" />
+                    <span>Failing: {failing.map((source) => source.name).join(", ")}</span>
+                </p>
+            ) : null}
+
             {error ? (
                 <div className="flex items-start gap-1.5 border-b border-border px-5 py-3 text-[12px] text-risk-ink">
                     <AlertTriangle className="mt-0.5 size-[12px] shrink-0" />
@@ -108,9 +120,14 @@ export function DiscoverySources() {
                         )}
                     >
                         <div className="min-w-0 grow">
-                            <p className={cn("truncate text-[14px]", !source.enabled && "text-muted-foreground")}>
-                                {source.name}
-                            </p>
+                            <div className="flex items-center gap-2">
+                                <p className={cn("truncate text-[14px]", !source.enabled && "text-muted-foreground")}>
+                                    {source.name}
+                                </p>
+                                {isFailing(source) ? (
+                                    <Badge variant="attention">failed {source.failedRuns} runs</Badge>
+                                ) : null}
+                            </div>
                             {/* The notes, or the last error, say why — shown only when there are some. */}
                             <Detail note={source.notes ?? source.lastResult?.error}>
                                 <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
@@ -136,6 +153,11 @@ export function DiscoverySources() {
             </div>
         </Panel>
     );
+}
+
+/** A company switched off is not scraped, so its old failures are no longer news. */
+function isFailing(source) {
+    return source.enabled && source.failedRuns >= FAILING_AFTER;
 }
 
 function summary(sources, enabled, run) {

@@ -70,6 +70,14 @@ column but keeps its application.
 The sweep covers Workday postings only. A Greenhouse, Lever or Oracle posting that is taken
 down is not marked as expired yet.
 
+### Failing companies
+
+A run counts as bad when the board errors before any listing, or when three or more postings fail and
+none can be read. After two bad runs in a row, Settings → Sources names the company as failing; one good
+run clears it. Results less than an hour apart count as one run, because Agent search can scrape a
+company four times. A robots.txt refusal is not a failure. A board that simply returns no listings is
+not flagged either.
+
 ### Rules every adapter follows
 
 - **robots.txt is checked on the host the jobs come from.** `ai/sources/http.py`
