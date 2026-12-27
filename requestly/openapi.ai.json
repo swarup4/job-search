@@ -93,6 +93,44 @@
         ]
       }
     },
+    "/api/companies/detect": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "Detect",
+        "description": "The platform and settings behind a careers address. Saves nothing: the caller\nshows it, and stores the company through the API server.",
+        "operationId": "detect_api_companies_detect_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareersAddress"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/enrichment/start": {
       "post": {
         "tags": [
@@ -748,6 +786,21 @@
         "type": "object",
         "title": "AnalysisRequest",
         "description": "Exactly one of the two: specific jobs, or the newest `newest` unscored ones."
+      },
+      "CareersAddress": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "CareersAddress"
       },
       "Cuts": {
         "properties": {

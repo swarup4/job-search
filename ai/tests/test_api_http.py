@@ -59,6 +59,7 @@ RUNS: dict[str, tuple[dict[str, Any] | None, list[str]]] = {
 
 AUTHED_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/api/interview/j1?round=technical", None),
+    ("POST", "/api/companies/detect", {"url": "https://jobs.lever.co/acme"}),
     ("POST", "/api/runs/analysis/start", {"jobIds": ["j1"]}),
     ("GET", "/api/runs/analysis/events", None),
     ("POST", "/api/runs/discovery/start", None),

@@ -69,6 +69,8 @@ async def run_source(
             source, http, client.description_stored, filters, budget.left
         )
     except RobotsDisallowed as refused:
+        if http.robots_unread(refused.url):
+            return {**result, "error": f"robots.txt could not be read for {refused.url}"}
         return {**result, "blocked": True, "error": str(refused)}
     except JobPilotApiError:
         # The stored-check is a call to the server, so a dead token surfaces here

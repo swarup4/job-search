@@ -405,7 +405,7 @@ job-search/
 ├── ai/                     the AI tier — no database, no credentials
 │   ├── main.py             mounts each api module at /api/{PREFIX}
 │   ├── api/                discovery · enrichment · analysis · scoring · followup · tailoring
-│   │                       interview · capture · answers · settings
+│   │                       interview · capture · answers · companies · settings
 │   ├── worker.py           the Taskiq worker's entrypoint
 │   ├── agents/             discovery · followup · research (the model picks the next step)
 │   │                       parsing · analysis · matching · inventory · tailoring · cuts · interview

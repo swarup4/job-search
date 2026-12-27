@@ -1315,9 +1315,9 @@ unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 test → 7 SuccessFactors → 6 Zwayam → RippleHire, Avature and Phenom (`P12-31`…`P12-33`) →
 single-company sites (`P12-18`, Stage 5, `P12-34`, `P12-35`) → 8 Render + parse.
 
-**What "the whole list" means.** Of the 118 companies: 47 are covered, 49 can be added or need a look
-first, HubSpot is supported but has no India jobs, and 21 are Capture only (`P12-51`): 15 refused by
-robots.txt and 6 behind a bot check. So at most about 97 can be scraped. An investigation that ends in
+**What "the whole list" means.** Of the 118 companies: 49 are covered, 49 can be added or need a look
+first, HubSpot is supported but has no India jobs, and 19 are Capture only (`P12-51`): 13 refused by
+robots.txt and 6 behind a bot check. So at most about 99 can be scraped. An investigation that ends in
 "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1521,10 +1521,14 @@ The list stays shared between accounts. Each person runs their own copy.
   endpoint is visible rather than silent
   *2026-12-27: `career_sources.failedRuns` counts them and Settings → Sources names the company. Results
   under an hour apart are one try. Not covered: a board that answers with no listings and no error*
-- ⬜ `P12-38` 🟠 *(was `P3-20`)* ATS detection from a pasted careers URL — host first, then the page's embed script;
+- ✅ `P12-38` 🟠 *(was `P3-20`)* ATS detection from a pasted careers URL — host first, then the page's embed script;
   stored on the `career_source` so it runs once per company. *In `ai`, through the
   robots-checked fetcher. Oracle's site number is read from the page, since a wrong one is answered
-  with the default site. An address no adapter reads is reported as not supported, never guessed*
+  with the default site. An address no adapter reads is reported as not supported, never guessed.
+  2026-12-27: `POST /api/companies/detect` (`sources/detect.py`). Of the 67 seeded addresses 61 came back
+  exact, 5 are refused by robots.txt, and JPMorgan was down. It also reads a company's own careers page when
+  that names one board; 8 of 19 tried did. Pages built in the browser usually name none. A robots.txt
+  that could not be read is now retried, and reported as an error rather than a refusal*
 - ✅ `P12-48` 🟠 `career_source` accepts Capture-only companies: a mode of `scrape` or `capture_only`, where
   Capture only needs a careers URL and no platform, and discovery never picks it up. Settings are
   checked per platform (Workday needs `tenant`, `wd`, `site`; Oracle `host`, `site`; the others
@@ -1556,10 +1560,12 @@ The list stays shared between accounts. Each person runs their own copy.
   lands; the number stored is still exact*
 
 **Data**
-- ⬜ `P12-51` 🟠 Seed the 21 Capture-only companies with their careers links. Refused by robots.txt: Palo Alto
-  Networks, Lowe's, PwC, Citi, Zoom, Adobe, DXC Technology, NetApp, ServiceNow, Bosch, Sopra Steria,
+- ⬜ `P12-51` 🟠 Seed the 19 Capture-only companies with their careers links. Refused by robots.txt: Palo Alto
+  Networks, Lowe's, PwC, Citi, Zoom, NetApp, ServiceNow, Bosch, Sopra Steria,
   Western Digital, Nagarro, T-Systems and Freshworks. Behind a bot check: IBM India, TCS, Cognizant,
-  Fidelity, Wells Fargo and GlobalLogic. The first seven are already registered and change mode
+  Fidelity, Wells Fargo and GlobalLogic. The first five are already registered and change mode.
+  *Adobe and DXC were on this list by mistake: their robots.txt allows us, and one failed read of it had
+  been recorded as a refusal (fixed in `P12-38`)*
 
 #### Stage 11 — Free company discovery
 ⛔ **left out 2026-12-27.** Finds companies that aren't in the sheet but are hiring for your role on a
@@ -2308,7 +2314,7 @@ Recounted on 2026-12-27. `server/` mounts 16 modules with 100 endpoints under `/
 collections; every `/api` endpoint except signup, login and refresh needs a token. The AI tier
 (`ai/api/`, port 8001) adds discovery, enrichment, analysis, scoring, follow-ups, tailoring,
 interview prep, capture, answer suggestions and settings; the long ones run in a Taskiq worker.
-Tests: 792 pass in `ai/tests/` (7 live-model ones not run); `server/tests/` has 399 test functions,
+Tests: 821 pass in `ai/tests/` (7 live-model ones not run); `server/tests/` has 399 test functions,
 not run whole on this date. CI was last green on 2026-12-24 and runs on every pull request (`CC-05`).
 
 **Almost everything runs on this machine:** a local MongoDB, Redis, and Ollama for generation
