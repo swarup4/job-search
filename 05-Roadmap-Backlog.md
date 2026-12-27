@@ -34,9 +34,9 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline, `P10-02` label 20
    of them, then `P10-10` and `P13-05` set the near-miss threshold and `P14-14` judges Phase 14.
    `P14-10` only if the numbers ask for it.
-3. **Cover the whole company list** (Phase 12, decided 2026-12-27). First the Companies page
-   (`P12-48`, `P12-38`, `P12-49`, `P12-39`, `P12-50`, `P12-51`), then platforms in the order set in
-   [the eleven stages](#the-eleven-stages).
+3. **Cover the whole company list** (Phase 12, decided 2026-12-27). The Companies page
+   (`P12-48`, `P12-38`, `P12-49`, `P12-39`, `P12-50`, `P12-51`) is built. Next are the platforms left
+   in [the eleven stages](#the-eleven-stages), for the 8 companies still pending.
 4. **The daily run** (`P3-07`): discovery and follow-up drafts on a schedule.
 
 ### Decisions that shape the AI work
@@ -93,7 +93,7 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 | [9](#10-phase-9--application-agent--chrome-extension) | Application agent & Chrome extension | Form autofill in your own browser session | ✅ fills, attaches the tailored resume and captures; the application agent is on hold |
 | [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; CI green; nothing measured yet |
 | [11](#12-phase-11--daily-use--polish) | Daily use & polish | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
-| [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; Oracle, Greenhouse and Lever built; Companies page next, then the rest of the list |
+| [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; Oracle, Greenhouse, Lever, SuccessFactors, the sitemap adapter and the Companies page built; 8 listed companies pending |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; `P13-05` measurement waits on labels; embeddings moved to Voyage |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
@@ -1332,7 +1332,7 @@ An investigation that ends in "not possible" moves that company to Capture only.
 | 7 | SAP SuccessFactors | 7 | ✅ | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | 15 | ⬜ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | 🟡 | `P12-31`…`P12-35` |
-| 10 | Companies page and running it | — | 🟡 **next** | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
+| 10 | Companies page and running it | — | 🟡 only `P3-07` open | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
 | 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
 
 #### Stage 1 — Foundation
@@ -1510,7 +1510,7 @@ only".
   board. Infosys, UBS, Schneider, CGI, Sasken and Qualcomm are Capture only*
 
 #### Stage 10 — Companies page and running it
-🟡 **runs by hand; the Companies page is next.** Turning a set of adapters into something you use every
+🟡 **runs by hand; the Companies page is built (2026-12-27), the daily schedule is not.** Turning a set of adapters into something you use every
 day. The run itself is `P12-06`. The daily schedule is Phase 3's `P3-07` on `P3-27` (Redis + Taskiq),
 shared with every other source.
 
@@ -2337,9 +2337,9 @@ before it reaches `develop`. The live-model tests stay out of CI: they need a lo
 Recounted on 2026-12-27. `server/` mounts 16 modules with 100 endpoints under `/api` and 21
 collections; every `/api` endpoint except signup, login and refresh needs a token. The AI tier
 (`ai/api/`, port 8001) adds discovery, enrichment, analysis, scoring, follow-ups, tailoring,
-interview prep, capture, answer suggestions and settings; the long ones run in a Taskiq worker.
-Tests: 821 pass in `ai/tests/` (7 live-model ones not run); `server/tests/` has 399 test functions,
-not run whole on this date. CI was last green on 2026-12-24 and runs on every pull request (`CC-05`).
+interview prep, capture, answer suggestions, companies and settings; the long ones run in a Taskiq worker.
+Tests: 881 in `ai/tests/` (plus 7 live-model ones, not run), 488 in `server/tests/`, 596 in `app/web`
+and 285 in `app/extension`. CI last passed on 2026-12-27 and runs on every pull request (`CC-05`).
 
 **Almost everything runs on this machine:** a local MongoDB, Redis, and Ollama for generation
 (`qwen3.5:9b`). Embeddings go to Voyage (`voyage-4-lite`) and need an API key. The README lists
