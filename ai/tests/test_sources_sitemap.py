@@ -119,6 +119,18 @@ async def test_reads_only_pages_whose_address_could_match() -> None:
     assert [posting.title for posting in harvest.postings] == ["AI/ML Architect"]
 
 
+async def test_an_address_with_only_a_code_is_read_for_its_title() -> None:
+    harvest, _ = await pull(
+        {
+            "/sitemap.xml": listed(("/jobs/fk0zcnq/", "2026-12-22"), ("/jobs/fk0zgq4/", "")),
+            "/jobs/fk0zcnq/": job(),
+            "/jobs/fk0zgq4/": job("Nurse"),
+        }
+    )
+    assert [posting.title for posting in harvest.postings] == ["AI Engineer"]
+    assert harvest.otherTitles == ["Nurse"]
+
+
 async def test_a_job_listed_in_several_languages_is_read_once() -> None:
     first = "/apj-en/jobs/7/ai-engineer/"
     pages = {

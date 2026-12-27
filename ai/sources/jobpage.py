@@ -28,6 +28,13 @@ _JSON = re.compile(
 _DATES = ("%a %b %d %H:%M:%S UTC %Y", "%Y/%m/%d")
 # Wipro writes the country into the address only: `…-IND-560035/1380509955/`.
 _CODE = re.compile(r"-([A-Z]{3})(?=[-/])")
+# Fujitsu names cities and never a country.
+# shortcut: India only, add a country's cities when a board that needs them is read.
+_INDIAN_CITY = re.compile(
+    r"\b(?:Bengaluru|Bangalore|Hyderabad|Pune|Mumbai|Chennai|Noida|Gurugram|Gurgaon|New Delhi"
+    r"|Kolkata|Coimbatore|Ahmedabad|Kochi|Thiruvananthapuram|Trivandrum)\b",
+    re.IGNORECASE,
+)
 
 
 def read(page: str, url: str, company: str, ref: str) -> Posting:
@@ -115,7 +122,12 @@ def _address(soup: BeautifulSoup, marked: dict[str, Any], url: str) -> list[dict
         whole = " ".join(label.parent.get_text(" ").split()) if label.parent else ""
         labels[name.rstrip(":").lower()] = whole.removeprefix(name).strip()
     if labels.get("job location"):
-        return [_split(place) for place in labels["job location"].split("|")]
+        places = [_split(place) for place in labels["job location"].split("|")]
+        if not any(place["addressCountry"] for place in places):
+            for place in places:
+                if _INDIAN_CITY.search(place["addressLocality"]):
+                    place["addressCountry"] = "India"
+        return places
     if labels.get("city"):
         codes = [name for code in _CODE.findall(url) if (name := country_name(code))]
         return [

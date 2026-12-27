@@ -1000,5 +1000,186 @@
       "host": "careers.bankofamerica.com"
     },
     "enabled": true
+  },
+  {
+    "name": "KPMG",
+    "careersUrl": "https://ejgk.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3",
+    "platform": "oracle",
+    "config": {
+      "host": "ejgk.fa.em2.oraclecloud.com",
+      "site": "CX_3"
+    },
+    "enabled": true
+  },
+  {
+    "name": "EXL",
+    "careersUrl": "https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2",
+    "platform": "oracle",
+    "config": {
+      "host": "fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com",
+      "site": "CX_2"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Walmart",
+    "careersUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal",
+    "platform": "workday",
+    "config": {
+      "tenant": "walmart",
+      "wd": "wd504",
+      "site": "WalmartExternal"
+    },
+    "enabled": true
+  },
+  {
+    "name": "LTIMindtree",
+    "careersUrl": "https://careers.ltm.com/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "careers.ltm.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Clari",
+    "careersUrl": "https://boards.greenhouse.io/salesloft",
+    "platform": "greenhouse",
+    "config": {
+      "board": "salesloft"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Happiest Minds",
+    "careersUrl": "https://careers.happiestminds.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Qualcomm",
+    "careersUrl": "https://careers.qualcomm.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "UBS",
+    "careersUrl": "https://jobs.ubs.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "EPAM",
+    "careersUrl": "https://careers.epam.com/en/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "HSBC",
+    "careersUrl": "https://mycareer.hsbc.com/en_GB/external",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Schneider Electric",
+    "careersUrl": "https://careers.se.com/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Publicis Sapient",
+    "careersUrl": "https://careers.publicissapient.com/job-search",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sony India Software",
+    "careersUrl": "https://www.sonyindiasoftware.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Infosys",
+    "careersUrl": "https://career.infosys.com/joblist",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Tech Mahindra",
+    "careersUrl": "https://careers.techmahindra.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Mphasis",
+    "careersUrl": "https://careers.mphasis.com/home.html",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "UST",
+    "careersUrl": "https://www.ust.com/en/jobsearch",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Virtusa",
+    "careersUrl": "https://www.virtusa.com/careers/job-search",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "CGI",
+    "careersUrl": "https://cgi.njoyn.com/CORP/xweb/xweb.asp?page=JobListing&CLID=21001&lang=1",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Goldman Sachs",
+    "careersUrl": "https://higher.gs.com/results",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Thoughtworks",
+    "careersUrl": "https://www.thoughtworks.com/en-in/careers/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sasken",
+    "careersUrl": "https://www.sasken.com/careers/job",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Microland",
+    "careersUrl": "https://careers.microland.com",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sonata Software",
+    "careersUrl": "https://sonataone.darwinbox.in/ms/candidatev2/main/careers/home",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Fujitsu",
+    "careersUrl": "https://www.jobs.global.fujitsu.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "www.jobs.global.fujitsu.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Whatfix",
+    "careersUrl": "https://whatfix101.hire.trakstar.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "whatfix101.hire.trakstar.com"
+    },
+    "enabled": true
   }
 ]

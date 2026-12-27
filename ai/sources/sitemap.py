@@ -2,7 +2,8 @@
 schema.org `JobPosting` data, which both exist for search engines to read.
 
 A sitemap gives an address and nothing else, so a title is first judged on the words in
-that address. The place is known only once the page is fetched. A skill is named only in
+that address. One that holds only a code is read to learn its title. The place is known
+only once the page is fetched. A skill is named only in
 the description, and reading every page for one is too much to ask of a site, so skills
 are not searched here.
 """
@@ -51,7 +52,7 @@ async def fetch(
     as_words = filters.model_copy(update={"titles": _spellings(filters.titles)})
     wanted: list[str] = []
     for url, words in jobs:
-        if as_words.title_wanted(words):
+        if not words or as_words.title_wanted(words):
             wanted.append(url)
         elif len(harvest.otherTitles) < OTHER_TITLES_KEPT and words not in harvest.otherTitles:
             harvest.otherTitles.append(words)
@@ -86,7 +87,10 @@ async def fetch(
                 harvest.failed += 1
                 continue
             places = [posting.location, posting.country or ""]
-            if filters.title_wanted(posting.title) and filters.location_wanted(*places):
+            if not filters.title_wanted(posting.title):
+                if len(harvest.otherTitles) < OTHER_TITLES_KEPT:
+                    harvest.otherTitles.append(posting.title)
+            elif filters.location_wanted(*places):
                 harvest.postings.append(posting)
     harvest.postings = harvest.postings[:limit]
     return harvest
@@ -157,8 +161,11 @@ def _key(url: str) -> str | None:
 
 
 def _words(url: str) -> str:
+    """The title as the address spells it, or "" for one like `/jobs/fk0zcnq/`."""
     parts = unquote(urlsplit(url).path).strip("/").lower().split("/")
     slug = next(part for part in reversed(parts) if not part.isdigit())
+    if slug.isalnum() and re.search(r"\d", slug):
+        return ""
     # "AI/ML" loses its slash in an address.
     return re.sub(r"\baiml\b", "ai ml", re.sub(r"[\W_]+", " ", slug)).strip()
 

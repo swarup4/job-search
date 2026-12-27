@@ -43,6 +43,11 @@ def line(text: str) -> str:
             "Bangalore, India; Singapore, Singapore",
             None,
         ),
+        # Fujitsu names cities alone, and a city that is not known names no country.
+        (label("Job Location", "Bangalore, Pune"), "Bangalore, Pune, India", "India"),
+        (label("Job Location", "Berlin"), "Berlin", None),
+        # A country that is named is never overruled by a city.
+        (label("Job Location", "Hyderabad, PAK"), "Hyderabad, Pakistan", "Pakistan"),
         # Wipro names the country in the address alone.
         (
             label("City", "Bengaluru") + label("State/Province", "Karnataka"),

@@ -96,7 +96,8 @@ data, both meant for search engines. One adapter, `ai/sources/sitemap.py`, reads
 setting is the host. **Find platform** tries it when a page names no known board and has no SuccessFactors search page.
 
 - The sitemap gives only addresses, so titles are first judged on the words in the address. Only pages
-  that could match are fetched, newest first and at most 300 a run.
+  that could match are fetched, newest first and at most 300 a run. An address that holds only a code
+  (Whatfix's `/jobs/fk0zcnq/`) is fetched to learn its title.
 - The place is on the job's page, so a matching job in another country is fetched on every run.
 - Your skills are not searched, because that would mean reading every job on the site.
 - It never follows a sitemap to another host.
@@ -110,7 +111,8 @@ The newer SuccessFactors design (Wipro, HCLTech, Standard Chartered) fills its l
 robots.txt forbids. Those sites are read through their sitemap instead. HCLTech's pages give the country
 but no city in a form that can be relied on.
 
-Both adapters read job pages with `ai/sources/jobpage.py`. A date such as 06/05/2026 is left out, because
+Both adapters read job pages with `ai/sources/jobpage.py`. When a page names cities and no country, as
+Fujitsu's do, India is read from the names of its large cities. A date such as 06/05/2026 is left out, because
 nothing says which number is the month.
 
 ### Testing a board
@@ -295,6 +297,11 @@ added then, because their boards had India postings.
 through their own sitemaps, and so can NetApp, and Cognizant, Fidelity and Wells Fargo from the
 bot-challenge row above. Those six are read by the sitemap adapter. The rest of
 these two groups and the five ⚠ Workday rows are registered as Capture only, 13 in all.
+
+**All careers links checked, 2026-12-27.** Of the 34 companies still unregistered, 7 are now scraped: KPMG and
+EXL (Oracle), Walmart (Workday), LTIMindtree (SuccessFactors), Clari (Salesloft's Greenhouse board),
+and Fujitsu and Whatfix (their sitemaps). Eight wait for an adapter: ITC Infotech, Cyient,
+Persistent, Coforge, Siemens, Tesco, Mercedes-Benz and Atlassian. The other 19 are Capture only, 32 in all.
 
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open

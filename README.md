@@ -42,7 +42,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **Dashboard** (`app/web`) | **Built and wired.** 16 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, resume, my details, settings, login, signup. No screen reads a fixture. The resume chat panel is laid out but inert |
 | **REST API** (`server`) | **Built.** 16 modules, 100 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
 | **AI tier** (`ai`) | **Built.** A FastAPI server on `:8001` and a Taskiq worker. The worker does discovery, processing, analysis, scoring and follow-up drafts as background runs that stream progress over server-sent events; tailoring, capture, interview prep and answer suggestions are plain requests |
-| **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors and job sitemaps.** 96 companies in the seed list (79 enabled, 13 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
+| **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors and job sitemaps.** 122 companies in the seed list (86 enabled, 32 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
 | **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
 | **Resume** | **Built.** One LaTeX template rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
@@ -50,7 +50,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **Agents** | **Three built:** job search, follow-ups, company research for interview prep |
 | **MCP server** | **Built.** Eleven read-only tools over your own data, for Claude Code |
 | **LangGraph, scheduler, Ragas** | **Not built.** LangGraph is optional (roadmap Phase 8); the evaluation runner exists but nothing is measured yet (Phase 10) |
-| **Tests** | 768 in `ai/`, 471 in `server/`, 579 in `app/web`, 285 in `app/extension`, all passing |
+| **Tests** | 881 in `ai/`, 488 in `server/`, 596 in `app/web`, 285 in `app/extension`, all passing |
 
 ---
 
@@ -431,7 +431,7 @@ job-search/
 cd server && .venv/bin/python -m pytest      # 471 tests, against a throwaway jobpilot_test database
 cd ai && .venv/bin/python -m pytest          # 768 tests, model and API faked
 cd ai && .venv/bin/python -m pytest -m llm   # 7 tests against the real local model
-cd app/web && npm test                       # 579 tests
+cd app/web && npm test                       # 596 tests
 cd app/extension && npm test                 # 285 tests
 cd app/extension && npm run typecheck
 ```

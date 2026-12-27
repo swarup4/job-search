@@ -1315,10 +1315,11 @@ unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 test → 7 SuccessFactors → 6 Zwayam → RippleHire, Avature and Phenom (`P12-31`…`P12-33`) →
 single-company sites (`P12-18`, Stage 5, `P12-34`, `P12-35`) → 8 Render + parse.
 
-**What "the whole list" means.** Of the 118 companies: 70 are covered, 34 can be added or need a look
-first, HubSpot is supported but has no India jobs, and 13 are Capture only (`P12-51`). Six more
-were, until the sitemap adapter (`P12-52`) could read them. So at most about 105 can be scraped. An investigation that ends in
-"not possible" moves that company to Capture only.
+**What "the whole list" means.** Of the 118 companies, after all their careers links were checked on
+2026-12-27: 74 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
+board, and HubSpot has no India jobs) and 8 are pending. Persistent, Cyient, Coforge and ITC Infotech wait for Zwayam (Stage 6), Siemens and
+Tesco for Avature (`P12-32`), Mercedes-Benz for `P12-20`, and Atlassian for an adapter of its own.
+An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
 |---|---|---|---|---|
@@ -1327,10 +1328,10 @@ were, until the sitemap adapter (`P12-52`) could read them. So at most about 105
 | 3 | Oracle Recruiting Cloud | 8 | ✅ | `P12-13`…`P12-16` |
 | 4 | Greenhouse, Lever, Eightfold | 20 | 🟡 | `P12-17`, `P12-18` |
 | 5 | Company-specific adapters | 7 | 🟡 | `P12-19`…`P12-22` |
-| 6 | Zwayam | 5 | ⬜ | `P12-23`…`P12-25` |
-| 7 | SAP SuccessFactors | 7 | 🟡 | `P12-26`…`P12-28` |
+| 6 | Zwayam | 4 | ⬜ | `P12-23`…`P12-25` |
+| 7 | SAP SuccessFactors | 7 | ✅ | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | 15 | ⬜ | `P12-29`, `P12-30` |
-| 9 | The remaining platforms | 20 | ⬜ | `P12-31`…`P12-35` |
+| 9 | The remaining platforms | 20 | 🟡 | `P12-31`…`P12-35` |
 | 10 | Companies page and running it | — | 🟡 **next** | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
 | 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
 
@@ -1448,17 +1449,17 @@ outage there that day.
   SuccessFactors site (`P12-27`), and Intuit is read through its sitemap (`P12-52`)*
 
 #### Stage 6 — Zwayam
-⬜ **not started** (reopened 2026-12-27). **5 Indian IT services companies** on one identical Angular app.
+⬜ **not started** (reopened 2026-12-27). **4 Indian IT services companies** on one identical Angular app.
 
 - ⬜ `P12-23` 🟡 *(was `P3-54`, 08·P6-01)* Capture the real request once in a browser (DevTools → Network). The
   endpoints are known (`public.zwayam.com/jobs-service/v1/jobs/search`), but a hand-built payload
   returns 400
 - ⬜ `P12-24` 🟡 *(was `P3-55`, 08·P6-02)* `ai/sources/zwayam.py`, keyed by `companyId`: ITC Infotech `15154`,
-  Happiest Minds `15974`; find the others the same way
-- ⬜ `P12-25` 🟡 *(was `P3-56`, 08·P6-03)* Seed ITC Infotech, Happiest Minds, Cyient, Persistent and Coforge
+  find the others the same way. Happiest Minds (`15974`) is Capture only: its own site refuses crawlers
+- ⬜ `P12-25` 🟡 *(was `P3-56`, 08·P6-03)* Seed ITC Infotech, Cyient, Persistent and Coforge
 
 #### Stage 7 — SAP SuccessFactors
-🟡 **built and added 2026-12-27, except Fujitsu.** **7 companies**, most of them large Indian employers.
+✅ **built and added 2026-12-27.** **7 companies**, most of them large Indian employers.
 
 - ✅ `P12-26` 🟡 *(was `P3-57`, 08·P7-01)* Find the public job-search call the Career Site Builder front end
   makes. The OData API needs auth and is out of scope. *2026-12-27: `/search/` is built by the
@@ -1467,8 +1468,9 @@ outage there that day.
   rendered list (Birlasoft's pattern in `P12-22`). *2026-12-27: dry-run on Deloitte, EY, Capgemini,
   Atos and Birlasoft. Wipro, HCLTech and Standard Chartered use the newer design and are read through
   their sitemap*
-- 🟡 `P12-28` 🟡 *(was `P3-59`, 08·P7-03)* Seed Wipro, HCLTech, EY, Atos, Fujitsu and Standard Chartered. *2026-12-27: all but
-  Fujitsu, whose site could not be reached. Added with them: Deloitte, Capgemini, Birlasoft, Bank of
+- ✅ `P12-28` 🟡 *(was `P3-59`, 08·P7-03)* Seed Wipro, HCLTech, EY, Atos, Fujitsu and Standard Chartered. *2026-12-27: all
+  added. Fujitsu's board (`www.jobs.global.fujitsu.com`) names cities and never a country, so India is now
+  read from Indian city names. Added with them: Deloitte, Capgemini, Birlasoft, Bank of
   America and Société Générale. NetApp came with `P12-52`*
 
 #### Stage 8 — Render + parse fallback
@@ -1488,21 +1490,24 @@ bot challenge. The plan doesn't try to get past one. Those companies are covered
 extension's capture button instead, when you open a posting yourself.
 
 #### Stage 9 — The remaining platforms, one at a time
-⬜ **not started** (reopened 2026-12-27). **20 companies** on platforms each used by only one to three of them. Each task
+🟡 **links checked 2026-12-27; Avature is next here.** **20 companies** on platforms each used by only one to three of them. Each task
 is an investigation that ends in one of three outcomes: an adapter, Stage 8, or "extension capture
 only".
 
 - ⬜ `P12-31` 🟡 *(was `P3-61`, 08·P9-01)* RippleHire: LTIMindtree, Mphasis, UST. Needs a session token, so check
-  whether the career site issues one anonymously
+  whether the career site issues one anonymously. *2026-12-27: Mphasis and UST are Capture only until
+  then. LTIMindtree is read from its SuccessFactors site, which had only 2 or 3 India jobs*
 - ⬜ `P12-32` 🟡 *(was `P3-62`, 08·P9-02)* Avature: Deloitte, Tesco, Siemens. Check Deloitte's robots.txt first,
-  since it ends in a catch-all `Disallow`
+  since it ends in a catch-all `Disallow`. *2026-12-27: Deloitte is read through SuccessFactors.
+  Tesco (42 India jobs, with `JobPosting` data) and Siemens (934 results for "india", without) are left*
 - ⬜ `P12-33` 🟡 *(was `P3-63`, 08·P9-03)* Phenom: Virtusa (Akamai-blocked), Snowflake, NatWest (Cloudflare;
-  Workday underneath is unconfirmed)
-- ⬜ `P12-34` 🟡 *(was `P3-64`, 08·P9-04)* Own apps: Goldman Sachs (only `/roles/` allowed), Walmart (`/api`
-  disallowed), EPAM
-- ⬜ `P12-35` 🟡 *(was `P3-65`, 08·P9-05)* Single-company platforms: Infosys (SmartDreamers), KPMG
+  Workday underneath is unconfirmed). *2026-12-27: Virtusa is Capture only until then*
+- ✅ `P12-34` 🟡 *(was `P3-64`, 08·P9-04)* Own apps: Goldman Sachs (only `/roles/` allowed), Walmart (`/api`
+  disallowed), EPAM. *2026-12-27: Walmart is read from its Workday board; the other two are Capture only*
+- ✅ `P12-35` 🟡 *(was `P3-65`, 08·P9-05)* Single-company platforms: Infosys (SmartDreamers), KPMG
   (TalentRecruit), UBS (PeopleFluent), Teradata (GR8 People), Schneider (Taleo), CGI (Njoyn, bot
-  manager), Sasken (HireWand), Qualcomm (Eightfold, gated)
+  manager), Sasken (HireWand), Qualcomm (Eightfold, gated). *2026-12-27: KPMG is read from its Oracle
+  board. Infosys, UBS, Schneider, CGI, Sasken and Qualcomm are Capture only*
 
 #### Stage 10 — Companies page and running it
 🟡 **runs by hand; the Companies page is next.** Turning a set of adapters into something you use every
