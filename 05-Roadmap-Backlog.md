@@ -1257,8 +1257,8 @@ fails the build.
 ---
 
 ## 13. Phase 12 — Career-page scraping
-🚧 **Workday pulls end to end, Oracle, Greenhouse and Lever are built; the Companies page is next.** Stages 5–9
-were reopened on 2026-12-27 to cover the whole list; only Stage 11 stays left out. Postings come straight from
+🚧 **Workday pulls end to end, and so do five more platforms; Zwayam is next.** Stages 5–9
+were reopened on 2026-12-27 to cover the whole list. Stage 8 was left out again on 2026-12-28, like Stage 11. Postings come straight from
 company career pages into `jobs` and `job_descriptions`, through the cheapest tier that works —
 41 Workday companies registered, 33 enabled. The registry of all 119 target companies, by
 platform, is in [docs/08](docs/08-Career-Page-Scraping.md).
@@ -1285,7 +1285,7 @@ first, and the LLM only in the last:
 | 1. Known ATS | Hosted on, or embedding, Workday / Greenhouse / Lever / Ashby / SmartRecruiters | One adapter reused across every company on it | `P12-08`, `P12-17` |
 | 2. Company API | A branded site calling its own endpoint | Find it once in DevTools → Network, write a ~50-line adapter | `P12-19` |
 | 3. JSON-LD | Custom site with a `JobPosting` block | One plain fetch per detail page | `P12-21` |
-| 4. Render + parse | None of the above | Open the page in a browser; the local model reads it. Slowest, so last | `P12-29` |
+| 4. Render + parse | None of the above | Open the page in a browser; the local model reads it. Slowest, so last. Left out 2026-12-28 | `P12-29` |
 
 **Verified by hand on 2026-09-24; Workday built 2026-09-25.** Accenture's `accenture.com/careers` hands
 off to Workday; a Python search returned real postings with requisition ids (`R00334988`).
@@ -1312,13 +1312,13 @@ Stage 1 is the foundation the rest share. Stages 2–7 are ordered by how many c
 unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 
 **Order from here (2026-12-27):** Stage 10's Companies page, so each new platform is easy to add and
-test → 7 SuccessFactors → 6 Zwayam → RippleHire, Avature and Phenom (`P12-31`…`P12-33`) →
-single-company sites (`P12-18`, Stage 5, `P12-34`, `P12-35`) → 8 Render + parse.
+test → 7 SuccessFactors → 6 Zwayam → Avature (`P12-32`) →
+single-company sites (Stage 5: `P12-19`, `P12-20`, `P12-53`).
 
 **What "the whole list" means.** Of the 118 companies, after all their careers links were checked on
 2026-12-27: 74 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
 board, and HubSpot has no India jobs) and 8 are pending. Persistent, Cyient, Coforge and ITC Infotech wait for Zwayam (Stage 6), Siemens and
-Tesco for Avature (`P12-32`), Mercedes-Benz for `P12-20`, and Atlassian for an adapter of its own.
+Tesco for Avature (`P12-32`), Mercedes-Benz for `P12-20`, and Atlassian for `P12-53`.
 An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1327,10 +1327,10 @@ An investigation that ends in "not possible" moves that company to Capture only.
 | 2 | Workday | 41 | ✅ | `P12-08`…`P12-12` |
 | 3 | Oracle Recruiting Cloud | 8 | ✅ | `P12-13`…`P12-16` |
 | 4 | Greenhouse, Lever, Eightfold | 20 | 🟡 | `P12-17`, `P12-18` |
-| 5 | Company-specific adapters | 7 | 🟡 | `P12-19`…`P12-22` |
+| 5 | Company-specific adapters | 8 | 🟡 | `P12-19`…`P12-22`, `P12-53` |
 | 6 | Zwayam | 4 | ⬜ | `P12-23`…`P12-25` |
 | 7 | SAP SuccessFactors | 7 | ✅ | `P12-26`…`P12-28` |
-| 8 | Render + parse fallback | 15 | ⬜ | `P12-29`, `P12-30` |
+| 8 | Render + parse fallback | — | ⛔ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | 🟡 | `P12-31`…`P12-35` |
 | 10 | Companies page and running it | — | 🟡 only `P3-07` open | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
 | 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
@@ -1428,13 +1428,15 @@ outage there that day.
   *2026-12-27: Greenhouse and Lever are built (`sources/greenhouse.py`, `lever.py`, shared
   `feed.py`) with 18 companies in the seed. A dry run over 20 live boards for the default AI titles
   in India found 32 matches on Greenhouse and 8 on Lever, mostly sales and management on Lever.
-  Not yet run into the database. Open: Ashby, and an expiry check, since the sweep asks Workday
-  only. SmartRecruiters is out: its robots.txt refuses crawlers*
-- ⬜ `P12-18` 🟡 *(was `P3-51`, 08·P4-03)* `ai/sources/eightfold.py`: `/api/apply/v2/jobs?domain=…` (HSBC).
-  Qualcomm's tenant refuses unsigned requests, so it goes to Stage 9
+  Not yet run into the database. SmartRecruiters is out: its robots.txt refuses crawlers. 2026-12-28:
+  Ashby is left out, since no company on the list is known to use it. Still open: an expiry check, since the
+  sweep asks Workday only*
+- ⛔ `P12-18` 🟡 *(was `P3-51`, 08·P4-03)* `ai/sources/eightfold.py`: `/api/apply/v2/jobs?domain=…` (HSBC).
+  Qualcomm's tenant refuses unsigned requests, so it goes to Stage 9. *Left out 2026-12-28: HSBC's site
+  refuses crawlers too, so both are Capture only*
 
 #### Stage 5 — Company-specific adapters
-⬜ **not started.** **7 companies** that work today but share no platform.
+🟡 **partly built; `P12-19`, `P12-20` and `P12-53` are open.** **8 companies** that work today but share no platform.
 
 - ⬜ `P12-19` 🟡 *(was `P3-18`; its SuccessFactors site is readable since `P12-27` but had 42 India jobs, against
   920 here)* **Capgemini adapter** — `GET cg-jobstream-api.azurewebsites.net/api/job-search`. The
@@ -1444,6 +1446,9 @@ outage there that day.
 - ✅ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
   find the detail URLs. *2026-12-27: `sources/jobpage.py`, with the sitemap adapter (`P12-52`) finding the
   URLs. Reads Bank of America, Société Générale and NTT Data*
+- ⬜ `P12-53` 🟡 Atlassian adapter: `atlassian.com/company/careers/all-jobs` lists every job with its place.
+  Check first where the description can be read, since the apply links go to iCIMS, whose robots.txt
+  could not be read on 2026-12-27. If it can't be, Atlassian becomes Capture only
 - ✅ `P12-22` 🟡 *(was `P3-53`, 08·P5-04)* Server-rendered HTML lists: Birlasoft (`jobs.birlasoft.com/search`)
   and Intuit (`jobs.intuit.com` category pages; `/search-jobs/` is robots-disallowed). *2026-12-27: Birlasoft is a
   SuccessFactors site (`P12-27`), and Intuit is read through its sitemap (`P12-52`)*
@@ -1474,15 +1479,15 @@ outage there that day.
   America and Société Générale. NetApp came with `P12-52`*
 
 #### Stage 8 — Render + parse fallback
-⬜ **not started** (reopened 2026-12-27). For the **15 companies** with no feed, plus anything a later stage gives up
-on.
+⛔ **left out 2026-12-28.** It was for the **15 companies** with no feed. Those are now scraped another way,
+Capture only, or waiting for an adapter, and the extension covers what can't be scraped.
 
-- ⬜ `P12-29` 🟡 *(was `P3-24`)* Playwright fallback: render → markdown → `POST /job-description` as `raw` →
+- ⛔ `P12-29` 🟡 *(was `P3-24`)* Playwright fallback: render → markdown → `POST /job-description` as `raw` →
   `parse_description()` from `P3-09`. `ai/sources/render.py` opens the listing page, collects the
   detail links and renders each one; HTML → markdown follows the extension's `features/capture/`
   rules (region pick, furniture stripped, links resolved) so the parser sees the same shape
   either way. Capped at N pages per company per run
-- ⬜ `P12-30` 🟡 *(was `P3-60`, 08·P8-04)* Record the `region` and `textLength` tells. A Cloudflare or Akamai wall
+- ⛔ `P12-30` 🟡 *(was `P3-60`, 08·P8-04)* Record the `region` and `textLength` tells. A Cloudflare or Akamai wall
   renders a near-empty page, and that has to show up in the report as blocked, not as success
 
 **The blocked five stay blocked.** IBM, TCS, Cognizant, Fidelity and Wells Fargo answered with a
@@ -1491,17 +1496,19 @@ extension's capture button instead, when you open a posting yourself.
 
 #### Stage 9 — The remaining platforms, one at a time
 🟡 **links checked 2026-12-27; Avature is next here.** **20 companies** on platforms each used by only one to three of them. Each task
-is an investigation that ends in one of three outcomes: an adapter, Stage 8, or "extension capture
+is an investigation that ends in one of two outcomes: an adapter, or "extension capture
 only".
 
-- ⬜ `P12-31` 🟡 *(was `P3-61`, 08·P9-01)* RippleHire: LTIMindtree, Mphasis, UST. Needs a session token, so check
-  whether the career site issues one anonymously. *2026-12-27: Mphasis and UST are Capture only until
-  then. LTIMindtree is read from its SuccessFactors site, which had only 2 or 3 India jobs*
+- ⛔ `P12-31` 🟡 *(was `P3-61`, 08·P9-01)* RippleHire: LTIMindtree, Mphasis, UST. Needs a session token, so check
+  whether the career site issues one anonymously. *2026-12-27: Mphasis and UST are Capture only.
+  LTIMindtree is read from its SuccessFactors site, which had only 2 or 3 India jobs.
+  Left out 2026-12-28*
 - ⬜ `P12-32` 🟡 *(was `P3-62`, 08·P9-02)* Avature: Deloitte, Tesco, Siemens. Check Deloitte's robots.txt first,
   since it ends in a catch-all `Disallow`. *2026-12-27: Deloitte is read through SuccessFactors.
   Tesco (42 India jobs, with `JobPosting` data) and Siemens (934 results for "india", without) are left*
-- ⬜ `P12-33` 🟡 *(was `P3-63`, 08·P9-03)* Phenom: Virtusa (Akamai-blocked), Snowflake, NatWest (Cloudflare;
-  Workday underneath is unconfirmed). *2026-12-27: Virtusa is Capture only until then*
+- ⛔ `P12-33` 🟡 *(was `P3-63`, 08·P9-03)* Phenom: Virtusa (Akamai-blocked), Snowflake, NatWest (Cloudflare;
+  Workday underneath is unconfirmed). *2026-12-27: Virtusa is Capture only; Snowflake
+  and NatWest are read through their sitemaps. Left out 2026-12-28*
 - ✅ `P12-34` 🟡 *(was `P3-64`, 08·P9-04)* Own apps: Goldman Sachs (only `/roles/` allowed), Walmart (`/api`
   disallowed), EPAM. *2026-12-27: Walmart is read from its Workday board; the other two are Capture only*
 - ✅ `P12-35` 🟡 *(was `P3-65`, 08·P9-05)* Single-company platforms: Infosys (SmartDreamers), KPMG
