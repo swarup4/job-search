@@ -397,9 +397,9 @@ job-search/
 ## Tests
 
 ```bash
-cd server && .venv/bin/python -m pytest      # 155 tests, against a throwaway jobpilot_test database
-cd ai && .venv/bin/python -m pytest          # 267 tests, model and API faked
-cd ai && .venv/bin/python -m pytest -m llm   # 3 adversarial tests against the real local model
+cd server && .venv/bin/python -m pytest      # 465 tests, against a throwaway jobpilot_test database
+cd ai && .venv/bin/python -m pytest          # 699 tests, model and API faked
+cd ai && .venv/bin/python -m pytest -m llm   # 7 tests against the real local model
 cd app/extension && npm run typecheck
 ```
 
