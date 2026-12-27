@@ -1315,7 +1315,7 @@ unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 test → 7 SuccessFactors → 6 Zwayam → RippleHire, Avature and Phenom (`P12-31`…`P12-33`) →
 single-company sites (`P12-18`, Stage 5, `P12-34`, `P12-35`) → 8 Render + parse.
 
-**What "the whole list" means.** Of the 118 companies: 49 are covered, 49 can be added or need a look
+**What "the whole list" means.** Of the 118 companies: 70 are covered, 34 can be added or need a look
 first, HubSpot is supported but has no India jobs, and 13 are Capture only (`P12-51`). Six more
 were, until the sitemap adapter (`P12-52`) could read them. So at most about 105 can be scraped. An investigation that ends in
 "not possible" moves that company to Capture only.
@@ -1326,9 +1326,9 @@ were, until the sitemap adapter (`P12-52`) could read them. So at most about 105
 | 2 | Workday | 41 | ✅ | `P12-08`…`P12-12` |
 | 3 | Oracle Recruiting Cloud | 8 | ✅ | `P12-13`…`P12-16` |
 | 4 | Greenhouse, Lever, Eightfold | 20 | 🟡 | `P12-17`, `P12-18` |
-| 5 | Company-specific adapters | 7 | ⬜ | `P12-19`…`P12-22` |
+| 5 | Company-specific adapters | 7 | 🟡 | `P12-19`…`P12-22` |
 | 6 | Zwayam | 5 | ⬜ | `P12-23`…`P12-25` |
-| 7 | SAP SuccessFactors | 7 | ⬜ | `P12-26`…`P12-28` |
+| 7 | SAP SuccessFactors | 7 | 🟡 | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | 15 | ⬜ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | ⬜ | `P12-31`…`P12-35` |
 | 10 | Companies page and running it | — | 🟡 **next** | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
@@ -1435,14 +1435,17 @@ outage there that day.
 #### Stage 5 — Company-specific adapters
 ⬜ **not started.** **7 companies** that work today but share no platform.
 
-- ⬜ `P12-19` 🟡 *(was `P3-18`)* **Capgemini adapter** — `GET cg-jobstream-api.azurewebsites.net/api/job-search`. The
+- ⬜ `P12-19` 🟡 *(was `P3-18`; its SuccessFactors site is readable since `P12-27` but had 42 India jobs, against
+  920 here)* **Capgemini adapter** — `GET cg-jobstream-api.azurewebsites.net/api/job-search`. The
   description comes in the list response, so one call per page and no detail fetch
 - ⬜ `P12-20` 🟡 *(was `P3-52`, 08·P5-02)* Mercedes-Benz: `jobs.api.mercedes-benz.com/search`. Find the India /
   MBRDI filter parameter first, since `country=IN` did not narrow it
-- ⬜ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
-  find the detail URLs
-- ⬜ `P12-22` 🟡 *(was `P3-53`, 08·P5-04)* Server-rendered HTML lists: Birlasoft (`jobs.birlasoft.com/search`)
-  and Intuit (`jobs.intuit.com` category pages; `/search-jobs/` is robots-disallowed)
+- ✅ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
+  find the detail URLs. *2026-12-27: `sources/jobpage.py`, with the sitemap adapter (`P12-52`) finding the
+  URLs. Reads Bank of America, Société Générale and NTT Data*
+- ✅ `P12-22` 🟡 *(was `P3-53`, 08·P5-04)* Server-rendered HTML lists: Birlasoft (`jobs.birlasoft.com/search`)
+  and Intuit (`jobs.intuit.com` category pages; `/search-jobs/` is robots-disallowed). *2026-12-27: Birlasoft is a
+  SuccessFactors site (`P12-27`), and Intuit is read through its sitemap (`P12-52`)*
 
 #### Stage 6 — Zwayam
 ⬜ **not started** (reopened 2026-12-27). **5 Indian IT services companies** on one identical Angular app.
@@ -1455,14 +1458,18 @@ outage there that day.
 - ⬜ `P12-25` 🟡 *(was `P3-56`, 08·P6-03)* Seed ITC Infotech, Happiest Minds, Cyient, Persistent and Coforge
 
 #### Stage 7 — SAP SuccessFactors
-⬜ **not started** (reopened 2026-12-27). **7 companies**, most of them large Indian employers.
+🟡 **built and added 2026-12-27, except Fujitsu.** **7 companies**, most of them large Indian employers.
 
-- ⬜ `P12-26` 🟡 *(was `P3-57`, 08·P7-01)* Find the public job-search call the Career Site Builder front end
-  makes. The OData API needs auth and is out of scope
-- ⬜ `P12-27` 🟡 *(was `P3-58`, 08·P7-02)* `ai/sources/successfactors.py`. Where there's no JSON, fall back to the
-  rendered list (Birlasoft's pattern in `P12-22`)
-- ⬜ `P12-28` 🟡 *(was `P3-59`, 08·P7-03)* Seed Wipro, HCLTech, EY, Atos, Fujitsu and Standard Chartered. NetApp
-  stays disabled because its host disallows everything
+- ✅ `P12-26` 🟡 *(was `P3-57`, 08·P7-01)* Find the public job-search call the Career Site Builder front end
+  makes. The OData API needs auth and is out of scope. *2026-12-27: `/search/` is built by the
+  server and takes a title and a country. The newer design calls `/services/`, which robots.txt forbids*
+- ✅ `P12-27` 🟡 *(was `P3-58`, 08·P7-02)* `ai/sources/successfactors.py`. Where there's no JSON, fall back to the
+  rendered list (Birlasoft's pattern in `P12-22`). *2026-12-27: dry-run on Deloitte, EY, Capgemini,
+  Atos and Birlasoft. Wipro, HCLTech and Standard Chartered use the newer design and are read through
+  their sitemap*
+- 🟡 `P12-28` 🟡 *(was `P3-59`, 08·P7-03)* Seed Wipro, HCLTech, EY, Atos, Fujitsu and Standard Chartered. *2026-12-27: all but
+  Fujitsu, whose site could not be reached. Added with them: Deloitte, Capgemini, Birlasoft, Bank of
+  America and Société Générale. NetApp came with `P12-52`*
 
 #### Stage 8 — Render + parse fallback
 ⬜ **not started** (reopened 2026-12-27). For the **15 companies** with no feed, plus anything a later stage gives up
@@ -1574,7 +1581,8 @@ The list stays shared between accounts. Each person runs their own copy.
 - ✅ `P12-52` 🟠 **Sitemap adapter:** one adapter for any careers site that lists its jobs in `sitemap.xml` and
   describes each with schema.org `JobPosting` data. **Find platform** recognises such a site by itself
   *2026-12-27: `sources/sitemap.py`, dry-run on ServiceNow, Cognizant, Fidelity, Wells Fargo, Sopra Steria
-  and NetApp. Titles are judged on the words in the address, so skills are not searched. Those six are switched on. Western
+  and NetApp. Titles are judged on the words in the address, so skills are not searched. Those six are switched on, and
+  so are NTT Data, Teradata, Intuit, NatWest Group and Snowflake, found the same way. Western
   Digital, T-Systems and Freshworks stay Capture only: SmartRecruiters' pages allow crawlers but its
   API refuses them, and the refusal is respected*
 

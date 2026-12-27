@@ -6,6 +6,7 @@ export const PLATFORMS = {
     oracle: { label: "Oracle", keys: ["host", "site"] },
     greenhouse: { label: "Greenhouse", keys: ["board"] },
     lever: { label: "Lever", keys: ["board"] },
+    successfactors: { label: "SuccessFactors", keys: ["host"] },
     sitemap: { label: "Sitemap", keys: ["host"] },
 };
 

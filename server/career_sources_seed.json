@@ -865,5 +865,140 @@
     "careersUrl": "https://www.tcs.com/careers/india",
     "mode": "capture_only",
     "enabled": false
+  },
+  {
+    "name": "NTT Data",
+    "careersUrl": "https://careers.nttdata.com/global/en",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.nttdata.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Teradata",
+    "careersUrl": "https://careers.teradata.com/jobs",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.teradata.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Intuit",
+    "careersUrl": "https://jobs.intuit.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.intuit.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "NatWest Group",
+    "careersUrl": "https://jobs.natwestgroup.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.natwestgroup.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Snowflake",
+    "careersUrl": "https://careers.snowflake.com/us/en",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.snowflake.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Deloitte",
+    "careersUrl": "https://southasiacareers.deloitte.com/",
+    "platform": "successfactors",
+    "config": {
+      "host": "southasiacareers.deloitte.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "EY",
+    "careersUrl": "https://careers.ey.com/ey/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "careers.ey.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Capgemini",
+    "careersUrl": "https://careers.capgemini.com/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "careers.capgemini.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Atos",
+    "careersUrl": "https://jobs.atos.net/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "jobs.atos.net"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Birlasoft",
+    "careersUrl": "https://jobs.birlasoft.com/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "jobs.birlasoft.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Wipro",
+    "careersUrl": "https://careers.wipro.com/search/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.wipro.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "HCLTech",
+    "careersUrl": "https://careers.hcltech.com/search/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.hcltech.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Standard Chartered",
+    "careersUrl": "https://jobs.standardchartered.com/search/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.standardchartered.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Société Générale",
+    "careersUrl": "https://careers.societegenerale.com/en",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.societegenerale.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Bank of America",
+    "careersUrl": "https://careers.bankofamerica.com/en-us",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.bankofamerica.com"
+    },
+    "enabled": true
   }
 ]

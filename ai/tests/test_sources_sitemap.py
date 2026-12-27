@@ -91,6 +91,11 @@ async def test_maps_a_posting() -> None:
             employmentType=["Standard"],
             identifier={"value": "u1"},
         ),
+        # Bank of America, with a city where the second country should be.
+        job(
+            title="AI &amp; Data Engineer",
+            jobLocation=[PUNE, {"address": {"addressLocality": "Gf", "addressCountry": "Mumbai"}}],
+        ),
         "<script type='application/ld+json'>{broken</script>" + job(),
         job().replace("things.", "things.\n"),
     ],

@@ -2,7 +2,7 @@
 
 A board's own address says it outright. A company's branded site usually links to or
 embeds its board, so that page is fetched once and searched. Failing that, the site itself
-may be readable through its sitemap. Nothing is guessed: no
+may be readable, through a SuccessFactors search page or its sitemap. Nothing is guessed: no
 board found, or several, is said rather than picked from.
 """
 
@@ -17,13 +17,13 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel, Field
 
-from sources import sitemap
+from sources import sitemap, successfactors
 from sources.http import Fetcher, RobotsDisallowed
 
 _NAME = r"[\w-]+(?:\.[\w-]+)*"
 _WORKDAY = re.compile(
     r"https?://(?P<tenant>[\w-]+)\.(?P<wd>wd\d+)\.myworkdayjobs\.com"
-    r"/(?:wday/cxs/[\w-]+/)?(?:[a-z]{2}-[A-Z]{2}/)?(?!wday\b)(?P<site>[\w-]+)"
+    r"/(?:wday/cxs/[\w-]+/)?(?:[a-z]{2}-[A-Za-z]{2}/)?(?!wday\b)(?P<site>[\w-]+)"
 )
 _GREENHOUSE = re.compile(
     r"https?://(?:(?:job-)?boards\.greenhouse\.io/(?:embed/job_board(?:/js)?\?(?:[^\"'\s]*&)?for=|(?!embed\b))"
@@ -104,9 +104,11 @@ async def detect(url: str, http: Fetcher) -> Detection:
         if oracle is not None:
             return await _oracle(found, oracle, http)
         host = (urlsplit(url).hostname or "").lower()
-        if await sitemap.readable(host, http):
-            found.platform, found.config = "sitemap", {"host": host}
-            return found
+        # A site often has both; its own search can narrow by country and by skill.
+        for platform, adapter in (("successfactors", successfactors), ("sitemap", sitemap)):
+            if await adapter.readable(host, http):
+                found.platform, found.config = platform, {"host": host}
+                return found
     except RobotsDisallowed as refused:
         if http.robots_unread(refused.url):
             found.reason = UNREACHABLE

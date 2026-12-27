@@ -93,13 +93,25 @@ the settings its adapter needs. It saves nothing. **Find platform** on the Compa
 
 Many careers sites list every job in `sitemap.xml` and describe each one with schema.org `JobPosting`
 data, both meant for search engines. One adapter, `ai/sources/sitemap.py`, reads any of them; its only
-setting is the host. **Find platform** tries it when a page names no known board.
+setting is the host. **Find platform** tries it when a page names no known board and has no SuccessFactors search page.
 
 - The sitemap gives only addresses, so titles are first judged on the words in the address. Only pages
   that could match are fetched, newest first and at most 300 a run.
 - The place is on the job's page, so a matching job in another country is fetched on every run.
 - Your skills are not searched, because that would mean reading every job on the site.
 - It never follows a sitemap to another host.
+
+### SuccessFactors sites
+
+`ai/sources/successfactors.py` reads a SuccessFactors site through its own search page, narrowed by title
+and country, so few pages are fetched. Your skills are searched too. Its only setting is the host.
+
+The newer SuccessFactors design (Wipro, HCLTech, Standard Chartered) fills its list from an address its
+robots.txt forbids. Those sites are read through their sitemap instead. HCLTech's pages give the country
+but no city in a form that can be relied on.
+
+Both adapters read job pages with `ai/sources/jobpage.py`. A date such as 06/05/2026 is left out, because
+nothing says which number is the month.
 
 ### Testing a board
 

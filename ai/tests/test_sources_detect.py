@@ -42,6 +42,11 @@ async def look(
             "workday",
             {"tenant": "acme", "wd": "wd5", "site": "External"},
         ),
+        (
+            "https://acme.wd1.myworkdayjobs.com/en-us/lateral",
+            "workday",
+            {"tenant": "acme", "wd": "wd1", "site": "lateral"},
+        ),
         ("https://job-boards.greenhouse.io/acme/jobs/12", "greenhouse", {"board": "acme"}),
         ("https://boards.greenhouse.io/embed/job_board?for=acme", "greenhouse", {"board": "acme"}),
         ("https://jobs.lever.co/acme/71ed?source=x", "lever", {"board": "acme"}),

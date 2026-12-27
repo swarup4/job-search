@@ -18,6 +18,7 @@ class Platform(StrEnum):
     ORACLE = "oracle"
     # Any careers site that lists its jobs in a sitemap, whatever built it.
     SITEMAP = "sitemap"
+    SUCCESSFACTORS = "successfactors"
 
 
 class Mode(StrEnum):
@@ -35,6 +36,7 @@ CONFIG_KEYS: dict[Platform, set[str]] = {
     Platform.LEVER: {"board"},
     Platform.ORACLE: {"host", "site"},
     Platform.SITEMAP: {"host"},
+    Platform.SUCCESSFACTORS: {"host"},
 }
 # These values are placed into the URLs the AI tier fetches.
 _CONFIG_VALUE = re.compile(r"[\w.-]+")

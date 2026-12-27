@@ -10,11 +10,9 @@ are not searched here.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import re
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
@@ -22,9 +20,9 @@ from xml.etree import ElementTree
 import httpx
 
 from config.config import CONFIG
-from sources.base import JOB_TYPES, OTHER_TITLES_KEPT, Filters, Harvest, Posting, plain_text
-from sources.feed import country_name
+from sources.base import OTHER_TITLES_KEPT, Filters, Harvest
 from sources.http import Fetcher, RobotsDisallowed
+from sources.jobpage import UNREADABLE, read
 
 logger = logging.getLogger(__name__)
 
@@ -35,11 +33,7 @@ BATCH = 10
 # again on every run. Remember refused addresses if a board regularly reaches this.
 MOST_PAGES = 300
 
-_JOB = re.compile(r"/jobs?/(?P<rest>[^?#]*\d[^?#]*)$")
-_DATA = re.compile(
-    r"<script[^>]*application/ld(?:\+|&#x2B;|&#43;)json[^>]*>(.*?)</script>",
-    re.DOTALL | re.IGNORECASE,
-)
+_JOB = re.compile(r"/(?:jobs?|job-detail|job-offers)/(?P<rest>[^?#]*\d[^?#]*)$")
 
 
 async def fetch(
@@ -86,8 +80,8 @@ async def fetch(
                 harvest.failed += 1
                 continue
             try:
-                posting = _posting(page, url, source["name"])
-            except (LookupError, TypeError, ValueError, AttributeError):
+                posting = read(page, url, source["name"], _key(url) or url)
+            except UNREADABLE:
                 # One malformed posting costs that posting, not the company's whole harvest.
                 harvest.failed += 1
                 continue
@@ -104,8 +98,8 @@ async def readable(host: str, http: Fetcher) -> bool:
         jobs = await _jobs(host, http)
         if not jobs:
             return False
-        _posting(await http.get_text(jobs[0][0]), jobs[0][0], "")
-    except (httpx.HTTPError, RobotsDisallowed, LookupError, TypeError, ValueError, AttributeError):
+        read(await http.get_text(jobs[0][0]), jobs[0][0], "", "")
+    except (httpx.HTTPError, RobotsDisallowed, *UNREADABLE):
         return False
     return True
 
@@ -176,76 +170,6 @@ def _spellings(titles: list[str]) -> list[str]:
         found.add(re.sub(r"[\W_]+", " ", title.lower()).strip())
         found.add(re.sub(r"[^\w ]|_", "", title.lower()).strip())
     return sorted(found - {""})
-
-
-def _posting(page: str, url: str, company: str) -> Posting:
-    data = _job_data(page)
-    html = data["description"]
-    if not plain_text(html).strip():
-        raise ValueError("the posting has no description")
-    places, countries = _places(data.get("jobLocation"))
-    country = countries.pop() if len(countries) == 1 else None
-    location = "; ".join(places)
-    if country and country not in location:
-        location = f"{location}, {country}" if location else country
-
-    reference = data.get("identifier")
-    if isinstance(reference, dict):
-        reference = reference.get("value")
-    kind = data.get("employmentType")
-    posted = data.get("datePosted")
-    date = datetime.fromisoformat(posted) if posted else None
-    return Posting(
-        refId=str(reference or _key(url)),
-        title=data["title"].strip(),
-        company=company,
-        location=location,
-        country=country,
-        jobType=JOB_TYPES.get(kind.lower().replace("_", " ")) if isinstance(kind, str) else None,
-        workMode="remote" if data.get("jobLocationType") == "TELECOMMUTE" else None,
-        postedAt=date.replace(tzinfo=UTC) if date and date.tzinfo is None else date,
-        listingUrl=url,
-        html=html,
-    )
-
-
-def _job_data(page: str) -> dict[str, Any]:
-    for block in _DATA.findall(page):
-        try:
-            # Not strict: some descriptions carry raw line breaks.
-            data = json.loads(block, strict=False)
-        except ValueError:
-            continue
-        for item in _many(data):
-            for entry in _many(item.get("@graph", item) if isinstance(item, dict) else item):
-                if isinstance(entry, dict) and entry.get("@type") == "JobPosting":
-                    return entry
-    raise ValueError("the page has no JobPosting data")
-
-
-def _places(found: Any) -> tuple[list[str], set[str]]:
-    places: list[str] = []
-    countries: set[str] = set()
-    for place in _many(found):
-        for address in _many(place.get("address")):
-            country = address.get("addressCountry") or ""
-            if isinstance(country, dict):
-                country = country.get("name") or ""
-            country = country_name(country) or country
-            if country:
-                countries.add(country)
-            parts = [address.get("addressLocality"), address.get("addressRegion")]
-            name = ", ".join(dict.fromkeys(part.strip() for part in parts if part))
-            if name and name not in places:
-                places.append(name)
-    return places, countries
-
-
-def _many(value: Any) -> list[Any]:
-    """schema.org allows one of a thing, or a list of them."""
-    if value is None:
-        return []
-    return value if isinstance(value, list) else [value]
 
 
 if __name__ == "__main__":
