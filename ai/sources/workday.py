@@ -15,15 +15,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 from config.config import CONFIG
-from sources.base import OTHER_TITLES_KEPT, Filters, Harvest, Posting, plain_text
+from sources.base import (
+    JOB_TYPES,
+    OTHER_TITLES_KEPT,
+    WORK_MODES,
+    Filters,
+    Harvest,
+    Posting,
+    plain_text,
+)
 from sources.http import Fetcher, RobotsDisallowed
 
 PAGE_SIZE = CONFIG["discovery"]["workday_page_size"]
 # Detail fetches are already capped per host by the Fetcher.
 STORED_CHECKS_AT_ONCE = CONFIG["discovery"]["stored_checks_at_once"]
-
-JOB_TYPES = {"full time": "full_time", "part time": "part_time"}
-WORK_MODES = {"remote": "remote", "hybrid": "hybrid", "on-site": "on_site", "onsite": "on_site"}
 
 
 async def fetch(

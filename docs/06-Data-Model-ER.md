@@ -337,7 +337,7 @@ erDiagram
         ObjectId _id PK
         string   name UK
         string   careersUrl
-        enum     platform "workday | greenhouse | lever"
+        enum     platform "workday | greenhouse | lever | oracle"
         object   config "tenant, wd, site"
         bool     enabled
         string   notes

@@ -75,5 +75,10 @@ async def test_patch_changes_only_what_it_sends(signed_in: AsyncClient) -> None:
 async def test_every_seeded_company_is_accepted() -> None:
     rows = [CareerSourceCreate(**row) for row in json.loads(SEED.read_text())]
     assert len({row.name for row in rows}) == len(rows)
-    wanted = {"workday": {"tenant", "wd", "site"}, "greenhouse": {"board"}, "lever": {"board"}}
+    wanted = {
+        "workday": {"tenant", "wd", "site"},
+        "greenhouse": {"board"},
+        "lever": {"board"},
+        "oracle": {"host", "site"},
+    }
     assert all(set(row.config) == wanted[row.platform] for row in rows)

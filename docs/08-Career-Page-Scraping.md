@@ -67,8 +67,8 @@ After a run, a sweep asks each stored posting's own URL whether it is still up: 
 and none checked in the last 3 days. One that is gone gets `expiredAt`. It leaves Search and the New
 column but keeps its application.
 
-The sweep covers Workday postings only. A Greenhouse or Lever posting that is taken down is not marked
-as expired yet.
+The sweep covers Workday postings only. A Greenhouse, Lever or Oracle posting that is taken
+down is not marked as expired yet.
 
 ### Rules every adapter follows
 
@@ -140,16 +140,25 @@ India filter. ⚠ marks a robots.txt restriction. Those rows are seeded **disabl
 
 `{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?finder=findReqs;siteNumber={site}`
 
+Counts read on 2026-12-27.
+
 | Company | Host | Site | Jobs | Notes |
 |---|---|---|---|---|
-| JPMorgan Chase | jpmc.fa.oraclecloud.com | CX_1001 | 7401 | |
-| American Express | egug.fa.us2.oraclecloud.com | CX_1 | 500 | may be a cap |
-| BNY | eofe.fa.us2.oraclecloud.com | BNY-Careers | 1395 | confirm `siteNumber` |
-| Texas Instruments | edbz.fa.us2.oraclecloud.com | CX | 770 | |
-| Honeywell | ibqbjb.fa.ocs.oraclecloud.com | — | 1320 | confirm `siteNumber` |
-| Dell | enterpriseplatform.dell.com | — | 461 | confirm `siteNumber` |
-| Hexaware | fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 301 | |
-| Zensar | fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 292 | |
+| JPMorgan Chase | jpmc.fa.oraclecloud.com | CX_1001 | 7401 | count from 2026-09-24; Oracle outage on 2026-12-27, so not tried with the adapter |
+| American Express | egug.fa.us2.oraclecloud.com | CX_1 | 301 (57 India) | the 500 seen in September was not a cap: other sites report more, and every page reads |
+| BNY | eofe.fa.us2.oraclecloud.com | CX_3001 | 1093 (132 India) | its public address says `BNY-Careers` |
+| Texas Instruments | edbz.fa.us2.oraclecloud.com | CX | 758 (119 India) | |
+| Honeywell | ibqbjb.fa.ocs.oraclecloud.com | CX_1 | 1195 (235 India) | some postings have only a short summary |
+| Dell | enterpriseplatform.dell.com | CX_1001 | 644 (59 India) | |
+| Hexaware | fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 285 (124 India) | |
+| Zensar | fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com | CX_1 | 210 (201 India) | |
+
+- **A wrong site number is not refused.** Oracle answers with the host's default site. To confirm one,
+  open the careers page and read `siteNumber=` in its source.
+- **One pass, then details.** The list gives title, places and country, 200 jobs a page, so only
+  matching jobs cost a second request. Each target skill adds its own search.
+- The search is narrowed to your countries when Oracle's location list names all of them. That list
+  holds only the ten busiest places; otherwise the whole board is read.
 
 ### 2.3 Greenhouse, Lever, Eightfold — Stage 4 (20)
 

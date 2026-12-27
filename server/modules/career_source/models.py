@@ -13,6 +13,7 @@ class Platform(StrEnum):
     WORKDAY = "workday"
     GREENHOUSE = "greenhouse"
     LEVER = "lever"
+    ORACLE = "oracle"
 
 
 class RunResult(BaseModel):
@@ -33,7 +34,8 @@ class CareerSourceCreate(BaseModel):
     careersUrl: str | None = None
     platform: Platform
     # Whatever the adapter needs to address this company's board — for Workday,
-    # `tenant`, `wd` and `site`; for Greenhouse and Lever, `board`. Kept as strings so every platform fits one shape.
+    # `tenant`, `wd` and `site`; for Greenhouse and Lever, `board`;
+    # for Oracle, `host` and `site`. Kept as strings so every platform fits one shape.
     config: dict[str, str]
     enabled: bool = True
     notes: str | None = None

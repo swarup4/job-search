@@ -44,6 +44,10 @@ SOURCE = "career_page"
 # Per company: enough to show what its board calls this work.
 OTHER_TITLES_KEPT = 20
 
+# A board's own labels, lowercased, as the values the server stores.
+JOB_TYPES = {"full time": "full_time", "part time": "part_time"}
+WORK_MODES = {"remote": "remote", "hybrid": "hybrid", "on-site": "on_site", "onsite": "on_site"}
+
 
 class Filters(BaseModel):
     """What one run keeps. Built once per run and handed to every adapter, so every

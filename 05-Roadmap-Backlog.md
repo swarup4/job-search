@@ -34,8 +34,8 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline, `P10-02` label 20
    of them, then `P10-10` and `P13-05` set the near-miss threshold and `P14-14` judges Phase 14.
    `P14-10` only if the numbers ask for it.
-3. **More job sources** (Phase 12). Greenhouse and Lever are built (`P12-17`); next is Oracle
-   (`P12-13`…`P12-16`) and JSON-LD (`P12-21`). `P12-37` marks a source that stops working.
+3. **More job sources** (Phase 12). Greenhouse, Lever (`P12-17`) and Oracle (`P12-13`…`P12-16`)
+   are built; next is JSON-LD (`P12-21`). `P12-37` marks a source that stops working.
 4. **The daily run** (`P3-07`): discovery and follow-up drafts on a schedule.
 
 ### Decisions that shape the AI work
@@ -92,7 +92,7 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 | [9](#10-phase-9--application-agent--chrome-extension) | Application agent & Chrome extension | Form autofill in your own browser session | ✅ fills, attaches the tailored resume and captures; the application agent is on hold |
 | [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; CI green; nothing measured yet |
 | [11](#12-phase-11--daily-use--polish) | Daily use & polish | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
-| [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live, Greenhouse and Lever built; Oracle and JSON-LD next; the long tail left out |
+| [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; Oracle, Greenhouse and Lever built; JSON-LD next; the long tail left out |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; `P13-05` measurement waits on labels; embeddings moved to Voyage |
 | [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
@@ -1256,7 +1256,7 @@ fails the build.
 ---
 
 ## 13. Phase 12 — Career-page scraping
-🚧 **Workday pulls end to end, Greenhouse and Lever are built; Oracle and JSON-LD are planned.** Stages 6–9 and
+🚧 **Workday pulls end to end, Oracle, Greenhouse and Lever are built; JSON-LD is planned.** Stages 6–9 and
 11 were left out on 2026-12-27; the extension's Capture covers those companies. Postings come straight from
 company career pages into `jobs` and `job_descriptions`, through the cheapest tier that works —
 41 Workday companies registered, 33 enabled. The registry of all 119 target companies, by
@@ -1314,7 +1314,7 @@ unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 |---|---|---|---|---|
 | 1 | Foundation | — | ✅ | `P12-01`…`P12-07` |
 | 2 | Workday | 41 | ✅ | `P12-08`…`P12-12` |
-| 3 | Oracle Recruiting Cloud | 8 | ⬜ | `P12-13`…`P12-16` |
+| 3 | Oracle Recruiting Cloud | 8 | ✅ | `P12-13`…`P12-16` |
 | 4 | Greenhouse, Lever, Eightfold | 20 | 🟡 (`P12-18` left out) | `P12-17`, `P12-18` |
 | 5 | Company-specific adapters | 7 | ⬜ (`P12-21` only) | `P12-19`…`P12-22` |
 | 6 | Zwayam | 5 | ⛔ | `P12-23`…`P12-25` |
@@ -1390,15 +1390,23 @@ jobs; the second took **32s** and found all 101 already stored without fetching 
   Stack Developer", the stack is in the description. 5 tests
 
 #### Stage 3 — Oracle Recruiting Cloud
-⬜ **not started.** **8 companies**, including JPMC with 7,401 jobs.
+✅ **done** (2026-12-27). **8 companies** in the seed. JPMorgan is not yet proven: Oracle had an
+outage there that day.
 
-- ⬜ `P12-13` 🟠 *(was `P3-47`, 08·P3-01)* `ai/sources/oracle.py`: `GET {host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions`
+- ✅ `P12-13` 🟠 *(was `P3-47`, 08·P3-01)* `ai/sources/oracle.py`: `GET {host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions`
   with `finder=findReqs;siteNumber={site}`, paged by `limit`/`offset`
-- ⬜ `P12-14` 🟠 *(was `P3-48`, 08·P3-02)* Detail fetch for the JD (`recruitingCEJobRequisitionDetails`)
-- ⬜ `P12-15` 🟠 *(was `P3-49`, 08·P3-03)* Confirm the `siteNumber` for BNY, Honeywell and Dell, which were
-  verified by host only
-- ⬜ `P12-16` 🟠 *(was `P3-50`, 08·P3-04)* Check whether American Express's `TotalJobsCount: 500` is a page cap or
-  the real total
+  *2026-12-27: rows carry title, places and country, so one pass over the wanted country replaces
+  a search per title; each skill still gets its own. A dry run over the other seven boards for the
+  default AI titles in India found 34 matches: Zensar 17, Dell 7, Hexaware 7, Honeywell 2, TI 1,
+  Amex and BNY none. Not yet run into the database. The expiry sweep does not cover Oracle.
+  11 tests*
+- ✅ `P12-14` 🟠 *(was `P3-48`, 08·P3-02)* Detail fetch for the JD (`recruitingCEJobRequisitionDetails`)
+  *Description, responsibilities and qualifications; the repeated "about us" text is left out*
+- ✅ `P12-15` 🟠 *(was `P3-49`, 08·P3-03)* Confirm the `siteNumber` for BNY, Honeywell and Dell, which were
+  verified by host only. *BNY `CX_3001`, Honeywell `CX_1`, Dell `CX_1001`, read from each careers
+  page: Oracle answers a wrong number with the default site, so a reply proves nothing*
+- ✅ `P12-16` 🟠 *(was `P3-50`, 08·P3-04)* Check whether American Express's `TotalJobsCount: 500` is a page cap or
+  the real total. *Not a cap: it now says 301 and all 301 can be read*
 
 #### Stage 4 — Greenhouse, Lever, Eightfold
 🟡 **Greenhouse and Lever built.** **20 companies**, and the simplest feeds on the list.
@@ -2274,7 +2282,7 @@ Recounted on 2026-12-27. `server/` mounts 16 modules with 100 endpoints under `/
 collections; every `/api` endpoint except signup, login and refresh needs a token. The AI tier
 (`ai/api/`, port 8001) adds discovery, enrichment, analysis, scoring, follow-ups, tailoring,
 interview prep, capture, answer suggestions and settings; the long ones run in a Taskiq worker.
-Tests: 781 pass in `ai/tests/` (7 live-model ones not run); `server/tests/` has 399 test functions,
+Tests: 792 pass in `ai/tests/` (7 live-model ones not run); `server/tests/` has 399 test functions,
 not run whole on this date. CI was last green on 2026-12-24 and runs on every pull request (`CC-05`).
 
 **Almost everything runs on this machine:** a local MongoDB, Redis, and Ollama for generation

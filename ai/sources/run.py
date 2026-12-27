@@ -17,7 +17,7 @@ import httpx
 from config.config import CONFIG
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
-from sources import greenhouse, lever, workday
+from sources import greenhouse, lever, oracle, workday
 from sources.base import Filters, Harvest, ingest
 from sources.expiry import sweep
 from sources.http import Fetcher, RobotsDisallowed
@@ -35,6 +35,7 @@ ADAPTERS: dict[str, Adapter] = {
     "workday": workday.fetch,
     "greenhouse": greenhouse.fetch,
     "lever": lever.fetch,
+    "oracle": oracle.fetch,
 }
 
 COMPANIES_AT_ONCE = CONFIG["discovery"]["companies_at_once"]
@@ -73,7 +74,7 @@ async def run_source(
         # The stored-check is a call to the server, so a dead token surfaces here
         # first. That ends the run, not just this company.
         raise
-    except (httpx.HTTPError, KeyError, ValueError) as error:
+    except (httpx.HTTPError, LookupError, ValueError) as error:
         return {**result, "error": f"{type(error).__name__}: {error}"[:300]}
 
     result.update(
