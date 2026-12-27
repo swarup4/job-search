@@ -8,6 +8,7 @@ const SCREENS = [
     ["Insights", "/insights", "Insights"],
     ["My details", "/profile", "My details"],
     ["Resume", "/resume", "Resume"],
+    ["Companies", "/companies", "Companies"],
     ["Settings", "/settings", "Settings"],
     ["Pipeline", "/", "Pipeline"],
 ];

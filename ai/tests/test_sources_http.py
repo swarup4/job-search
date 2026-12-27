@@ -43,12 +43,28 @@ async def test_robots_is_asked_for_as_text() -> None:
 
 
 @pytest.mark.parametrize("status", [401, 403, 406, 500, 503])
-async def test_a_refused_robots_file_forbids_everything(status: int) -> None:
+async def test_a_refused_robots_file_forbids_everything(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    monkeypatch.setattr(http_module, "_backoff", lambda response, attempt: 0)
     # 406 is what Workday answers a robots.txt request that asks for JSON. Reading
     # it as "no file" once let a disallowed tenant through.
     mock, _ = transport(httpx.Response(status))
     async with Fetcher(transport=mock) as http:
         assert not await http.allowed("https://site.example/jobs")
+        # A 5xx may pass; a 4xx is the site's answer.
+        assert http.robots_unread("https://site.example/jobs") is (status >= 500)
+
+
+async def test_a_passing_failure_to_serve_robots_is_retried(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(http_module, "_backoff", lambda response, attempt: 0)
+    answers = [httpx.Response(503), httpx.Response(200, text=ROBOTS)]
+    mock = httpx.MockTransport(lambda request: answers.pop(0))
+    async with Fetcher(transport=mock) as http:
+        assert await http.allowed("https://panw.example/jobs")
+        assert not http.robots_unread("https://panw.example/jobs")
 
 
 @pytest.mark.parametrize("status", [404, 410])
@@ -64,6 +80,7 @@ async def test_an_unreachable_robots_file_forbids_everything() -> None:
 
     async with Fetcher(transport=httpx.MockTransport(fail)) as http:
         assert not await http.allowed("https://site.example/jobs")
+        assert http.robots_unread("https://site.example/jobs")
 
 
 @pytest.mark.parametrize("status", [429, 500, 503])

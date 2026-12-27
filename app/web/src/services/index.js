@@ -50,7 +50,14 @@ export {
     updateSkill,
 } from "./profile";
 export { getStatus } from "./status";
-export { getTierSettings, listCareerSources, updateCareerSource } from "./discovery";
+export {
+    createCareerSource,
+    detectCompany,
+    getTierSettings,
+    listCareerSources,
+    testBoard,
+    updateCareerSource,
+} from "./discovery";
 export { getPreferences, savePreferences } from "./preference";
 export { createApiToken, listApiTokens, revokeApiToken } from "./apiToken";
 export { getInsights, getSkillGaps } from "./insights";

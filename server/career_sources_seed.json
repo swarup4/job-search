@@ -81,7 +81,8 @@
       "site": "panwexternalcareers"
     },
     "enabled": false,
-    "notes": "robots.txt disallows /panwexternalcareers/"
+    "notes": "robots.txt disallows /panwexternalcareers/",
+    "mode": "capture_only"
   },
   {
     "name": "Cisco",
@@ -177,7 +178,8 @@
       "site": "LWS_External_CS"
     },
     "enabled": false,
-    "notes": "robots.txt disallows /LWS_External_CS/"
+    "notes": "robots.txt disallows /LWS_External_CS/",
+    "mode": "capture_only"
   },
   {
     "name": "Booking Holdings",
@@ -213,7 +215,8 @@
       "site": "CRM_Experienced_Careers_Site"
     },
     "enabled": false,
-    "notes": "robots.txt disallows /CRM_Experienced_Careers_Site/; the allowed PwC sites list no India jobs"
+    "notes": "robots.txt disallows /CRM_Experienced_Careers_Site/; the allowed PwC sites list no India jobs",
+    "mode": "capture_only"
   },
   {
     "name": "Kyndryl",
@@ -261,7 +264,8 @@
       "site": "2"
     },
     "enabled": false,
-    "notes": "robots.txt disallows /2/, Citi's site id"
+    "notes": "robots.txt disallows /2/, Citi's site id",
+    "mode": "capture_only"
   },
   {
     "name": "Discover",
@@ -453,7 +457,8 @@
       "site": "Zoom"
     },
     "enabled": false,
-    "notes": "robots.txt disallows /Zoom/"
+    "notes": "robots.txt disallows /Zoom/",
+    "mode": "capture_only"
   },
   {
     "name": "Autodesk",
@@ -758,5 +763,423 @@
     },
     "enabled": true,
     "notes": null
+  },
+  {
+    "name": "ServiceNow",
+    "careersUrl": "https://careers.servicenow.com/in/jobs/",
+    "enabled": true,
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.servicenow.com"
+    }
+  },
+  {
+    "name": "Sopra Steria",
+    "careersUrl": "https://careers.soprasteria.com/jobs",
+    "enabled": true,
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.soprasteria.com"
+    }
+  },
+  {
+    "name": "Cognizant",
+    "careersUrl": "https://careers.cognizant.com/india-en/jobs/",
+    "enabled": true,
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.cognizant.com"
+    }
+  },
+  {
+    "name": "Fidelity",
+    "careersUrl": "https://jobs.fidelity.com/in/jobs/",
+    "enabled": true,
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.fidelity.com"
+    }
+  },
+  {
+    "name": "Wells Fargo",
+    "careersUrl": "https://www.wellsfargojobs.com/en/jobs/",
+    "enabled": true,
+    "platform": "sitemap",
+    "config": {
+      "host": "www.wellsfargojobs.com"
+    }
+  },
+  {
+    "name": "Western Digital",
+    "careersUrl": "https://careers.smartrecruiters.com/WesternDigital",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "T-Systems",
+    "careersUrl": "https://careers.smartrecruiters.com/T-SystemsICTIndiaPvtLtd1",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Freshworks",
+    "careersUrl": "https://careers.freshworks.com/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "GlobalLogic",
+    "careersUrl": "https://www.globallogic.com/career-search-page/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "NetApp",
+    "careersUrl": "https://careers.netapp.com/bengaluru-ind",
+    "enabled": true,
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.netapp.com"
+    }
+  },
+  {
+    "name": "Bosch",
+    "careersUrl": "https://www.bosch.in/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Nagarro",
+    "careersUrl": "https://www.nagarro.com/en/careers/india",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "IBM India",
+    "careersUrl": "https://www.ibm.com/in-en/careers/search",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "TCS",
+    "careersUrl": "https://www.tcs.com/careers/india",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "NTT Data",
+    "careersUrl": "https://careers.nttdata.com/global/en",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.nttdata.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Teradata",
+    "careersUrl": "https://careers.teradata.com/jobs",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.teradata.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Intuit",
+    "careersUrl": "https://jobs.intuit.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.intuit.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "NatWest Group",
+    "careersUrl": "https://jobs.natwestgroup.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.natwestgroup.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Snowflake",
+    "careersUrl": "https://careers.snowflake.com/us/en",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.snowflake.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Deloitte",
+    "careersUrl": "https://southasiacareers.deloitte.com/",
+    "platform": "successfactors",
+    "config": {
+      "host": "southasiacareers.deloitte.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "EY",
+    "careersUrl": "https://careers.ey.com/ey/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "careers.ey.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Capgemini",
+    "careersUrl": "https://careers.capgemini.com/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "careers.capgemini.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Atos",
+    "careersUrl": "https://jobs.atos.net/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "jobs.atos.net"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Birlasoft",
+    "careersUrl": "https://jobs.birlasoft.com/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "jobs.birlasoft.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Wipro",
+    "careersUrl": "https://careers.wipro.com/search/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.wipro.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "HCLTech",
+    "careersUrl": "https://careers.hcltech.com/search/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.hcltech.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Standard Chartered",
+    "careersUrl": "https://jobs.standardchartered.com/search/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.standardchartered.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Société Générale",
+    "careersUrl": "https://careers.societegenerale.com/en",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.societegenerale.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Bank of America",
+    "careersUrl": "https://careers.bankofamerica.com/en-us",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.bankofamerica.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "KPMG",
+    "careersUrl": "https://ejgk.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3",
+    "platform": "oracle",
+    "config": {
+      "host": "ejgk.fa.em2.oraclecloud.com",
+      "site": "CX_3"
+    },
+    "enabled": true
+  },
+  {
+    "name": "EXL",
+    "careersUrl": "https://fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2",
+    "platform": "oracle",
+    "config": {
+      "host": "fa-ewjt-saasfaprod1.fa.ocs.oraclecloud.com",
+      "site": "CX_2"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Walmart",
+    "careersUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal",
+    "platform": "workday",
+    "config": {
+      "tenant": "walmart",
+      "wd": "wd504",
+      "site": "WalmartExternal"
+    },
+    "enabled": true
+  },
+  {
+    "name": "LTIMindtree",
+    "careersUrl": "https://careers.ltm.com/search/",
+    "platform": "successfactors",
+    "config": {
+      "host": "careers.ltm.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Clari",
+    "careersUrl": "https://boards.greenhouse.io/salesloft",
+    "platform": "greenhouse",
+    "config": {
+      "board": "salesloft"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Happiest Minds",
+    "careersUrl": "https://careers.happiestminds.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Qualcomm",
+    "careersUrl": "https://careers.qualcomm.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "UBS",
+    "careersUrl": "https://jobs.ubs.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "EPAM",
+    "careersUrl": "https://careers.epam.com/en/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "HSBC",
+    "careersUrl": "https://mycareer.hsbc.com/en_GB/external",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Schneider Electric",
+    "careersUrl": "https://careers.se.com/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Publicis Sapient",
+    "careersUrl": "https://careers.publicissapient.com/job-search",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sony India Software",
+    "careersUrl": "https://www.sonyindiasoftware.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Infosys",
+    "careersUrl": "https://career.infosys.com/joblist",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Tech Mahindra",
+    "careersUrl": "https://careers.techmahindra.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Mphasis",
+    "careersUrl": "https://careers.mphasis.com/home.html",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "UST",
+    "careersUrl": "https://www.ust.com/en/jobsearch",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Virtusa",
+    "careersUrl": "https://www.virtusa.com/careers/job-search",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "CGI",
+    "careersUrl": "https://cgi.njoyn.com/CORP/xweb/xweb.asp?page=JobListing&CLID=21001&lang=1",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Goldman Sachs",
+    "careersUrl": "https://higher.gs.com/results",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Thoughtworks",
+    "careersUrl": "https://www.thoughtworks.com/en-in/careers/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sasken",
+    "careersUrl": "https://www.sasken.com/careers/job",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Microland",
+    "careersUrl": "https://careers.microland.com",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sonata Software",
+    "careersUrl": "https://sonataone.darwinbox.in/ms/candidatev2/main/careers/home",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Fujitsu",
+    "careersUrl": "https://www.jobs.global.fujitsu.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "www.jobs.global.fujitsu.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Whatfix",
+    "careersUrl": "https://whatfix101.hire.trakstar.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "whatfix101.hire.trakstar.com"
+    },
+    "enabled": true
   }
 ]

@@ -46,7 +46,7 @@ describe("AppShell", () => {
         await waitFor(() => expect(store.getState().status.badges.pending).toBe(2));
         expect(getStatus).toHaveBeenCalledTimes(1);
         expect(await screen.findByText("local-model · local")).toBeInTheDocument();
-        for (const label of ["Pipeline", "Search jobs", "Shortlist", "Applications", "Settings"]) {
+        for (const label of ["Pipeline", "Search jobs", "Shortlist", "Applications", "Companies", "Settings"]) {
             expect(screen.getAllByRole("link", { name: new RegExp(label) }).length).toBeGreaterThan(0);
         }
     });

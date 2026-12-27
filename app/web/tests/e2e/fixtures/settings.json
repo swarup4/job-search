@@ -4,8 +4,8 @@
     "citizenships": [], "workCountries": [], "securityClearance": null, "dealBreakers": []
   },
   "careerSources": [
-    { "id": "src-1", "name": "Acme Widgets", "enabled": true, "lastRunAt": "2026-11-30T10:00:00Z", "lastResult": { "new": 2 } },
-    { "id": "src-2", "name": "Example Corp", "enabled": false, "lastRunAt": null }
+    { "id": "src-1", "name": "Acme Widgets", "careersUrl": "https://jobs.lever.co/acmewidgets", "mode": "scrape", "platform": "lever", "config": { "board": "acmewidgets" }, "failedRuns": 0, "enabled": true, "lastRunAt": "2026-11-30T10:00:00Z", "lastResult": { "new": 2, "duplicate": 0, "failed": 0, "blocked": false, "error": null } },
+    { "id": "src-2", "name": "Example Corp", "careersUrl": "https://example.com/careers", "mode": "capture_only", "platform": null, "config": {}, "failedRuns": 0, "enabled": false, "lastRunAt": null }
   ],
   "tier": { "models": { "generation": "test-model:7b", "generationHost": "localhost", "embeddings": "test-embed", "embeddingsHost": "localhost" } },
   "tokens": [

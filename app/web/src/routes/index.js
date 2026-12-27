@@ -8,6 +8,7 @@ export const ROUTES = {
   insights: "/insights",
   resume: "/resume",
   profile: "/profile",
+  companies: "/companies",
   settings: "/settings",
 
   // Pre-auth screens. Deliberately absent from NAV — they are not sidebar
@@ -52,6 +53,7 @@ export const NAV = [
   { label: "Insights", href: ROUTES.insights, icon: "insights" },
   { label: "My details", href: ROUTES.profile, icon: "profile", group: "account" },
   { label: "Resume", href: ROUTES.resume, icon: "resume", group: "account" },
+  { label: "Companies", href: ROUTES.companies, icon: "companies", group: "account" },
   { label: "Settings", href: ROUTES.settings, icon: "settings", group: "account" },
 ];
 

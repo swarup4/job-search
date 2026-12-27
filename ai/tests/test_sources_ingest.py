@@ -191,15 +191,24 @@ async def test_postings_skipped_as_stored_count_as_duplicates(
     }  # fmt: skip
 
 
-async def test_robots_is_reported_as_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("unread", [False, True])
+async def test_a_robots_refusal_and_an_unread_file_are_told_apart(
+    monkeypatch: pytest.MonkeyPatch, unread: bool
+) -> None:
+    class Refusing:
+        def robots_unread(self, url: str) -> bool:
+            return unread
+
     async def refuse(
         source: dict[str, Any], http: Any, is_stored: Any, filters: Any, limit: Any = None
     ) -> Harvest:
         raise RobotsDisallowed("https://zoom.wd5.myworkdayjobs.com/Zoom/")
 
     monkeypatch.setitem(run.ADAPTERS, "workday", refuse)
-    result = await run.run_source({"platform": "workday"}, None, FILTERS)  # type: ignore[arg-type]
-    assert result["blocked"] is True
+    http: Any = Refusing()
+    result = await run.run_source({"platform": "workday"}, http, FILTERS)
+    assert result.get("blocked", False) is not unread
+    assert result["error"]
     assert result["new"] == 0
 
 

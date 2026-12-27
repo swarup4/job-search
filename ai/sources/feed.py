@@ -64,6 +64,10 @@ async def harvest_feed(
     return harvest
 
 
+def is_country(name: str) -> bool:
+    return any(name in (c.name, getattr(c, "common_name", None)) for c in pycountry.countries)
+
+
 def country_name(code: str) -> str | None:
     """An ISO code as the country's name, spelled as the server spells it."""
     if len(code) not in (2, 3):
