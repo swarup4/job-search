@@ -41,18 +41,37 @@ write the job, with its usual checks: nothing it writes may be absent from the p
 
 **Dedup reuses `P3-04`.** `ingest()` sends its own `dedupHash` over `career_page|company|refId`
 — the company is in the seed because two Workday tenants can both issue `R0001`. A daily re-run
-gets `duplicate: true` back for every posting it already stored, and nothing is re-embedded. The
+gets `duplicate: true` back for every posting it already stored, and nothing is read twice. The
 cost: a posting captured through the extension *and* scraped is stored twice.
 
 **Filter before writing.** Accenture, Genpact, Citi, Airbus and Applied Materials each return
 the 2,000-result Workday cap, and Lowe's lists 12,689. Only postings matching the target titles
-and locations are written. Every write costs an embedding and, later, a match.
+and locations are written. Every write later costs up to two
+local model calls: one to read the posting, one to compare it with your profile. Job descriptions
+are not embedded.
+
+### Agent search
+
+**Run discovery** searches once with your saved targets and calls no model. **Agent search**
+(`ai/agents/discovery.py`) repeats the same scrape with other job titles when that finds too little:
+
+- After each search the local model sees what was tried, how much it found, and the titles that came
+  back but did not match. It picks 1 to 5 titles to try next, or stops.
+- It ends at your "up to N new" limit (10 if you set none), or after 4 searches.
+- Code refuses a title already searched, and any skill that is not in your profile or targets.
+- Companies, locations, robots.txt and rate limits are the same as in an ordinary run.
+
+### Removed postings
+
+After a run, a sweep asks each stored posting's own URL whether it is still up: at most 50 a run,
+and none checked in the last 3 days. One that is gone gets `expiredAt`. It leaves Search and the New
+column but keeps its application.
 
 ### Rules every adapter follows
 
-- **robots.txt is checked on the host the jobs come from.** `DiscoveryPreferences.respect_robots`
-  is `Literal[True]`, so a disallowed path is skipped rather than fetched.
-- **One identifying User-Agent**, at most 2 concurrent requests per host, and backoff on 429/503.
+- **robots.txt is checked on the host the jobs come from.** `ai/sources/http.py`
+  checks it inside every request, with no setting to turn it off, so a disallowed path is skipped.
+- **One identifying User-Agent**, at most 2 concurrent requests per host (`SCRAPE_MAX_PER_HOST`), and backoff on 429/503.
 - **Read-only.** No login, no form submit, and no apply step. Applying stays with the extension.
 - **Every adapter ships with a recorded JSON fixture and a test.** Undocumented endpoints change
   without notice, and a failing fixture test is how we find out.

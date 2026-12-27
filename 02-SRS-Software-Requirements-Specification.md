@@ -118,7 +118,7 @@ Single technical user (software engineer) — no requirement for simplified/non-
 |---|---|---|
 | NFR-1 | Performance | Job-posted → tailored-`.tex`-ready end-to-end under 5 minutes for a single job |
 | NFR-2 | Reliability | Local LLM tool-calling accuracy validated per model before use in Orchestrator/Resume Tailor Agent; JSON-mode/grammar-constrained decoding used as fallback for structured outputs |
-| NFR-3 | Privacy | No resume, JD, or PII data sent to third-party hosted LLM APIs; all inference local |
+| NFR-3 | Privacy | All generation runs on local models; no resume, JD, or PII data is sent to a third-party hosted LLM API. The one exception is embeddings: profile chunks, requirement labels, screening questions and resume bullets may be sent to Voyage's API, and nothing else. *(Amended 2026-12-27: the original wording required all inference to be local.)* |
 | NFR-4 | Security | Local dashboard access restricted to localhost/LAN; no public internet exposure by default |
 | NFR-5 | Portability | System must run on macOS (primary dev environment) without requiring `mongot`/Docker for the structural DB path |
 | NFR-6 | Maintainability | Each agent implemented as an independently testable LangGraph node with clear input/output contracts |

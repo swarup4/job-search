@@ -1006,8 +1006,12 @@ agents under a model-driven supervisor. State holds ids and structured results, 
 message list.*
 
 **AI tier**
-- ⬜ `P8-01` ⚪ Job Discovery agent — scheduled, multi-source, dedup-aware. *A node of `P8-05`'s
-  graph (`sources.run_all`); the schedule is still `P3-07`*
+- 🟡 `P8-01` ⚪ Job Discovery agent — scheduled, multi-source, dedup-aware. *A node of `P8-05`'s
+  graph (`sources.run_all`); the schedule is still `P3-07`* *2026-12-27: `agents/discovery.py`, a
+  plain loop with no graph. **Agent search** in Settings runs your Search targets, then the model
+  reads what came back and picks other titles or your own skills, up to 4 searches or the limit
+  (10 by default). Companies and locations stay yours. This and the two agents below reopen D5
+  for these three loops only. Tried on `qwen3.5:9b` with a faked job board, not yet on real ones*
 - ⬜ `P8-02` ⚪ JD Match & Score agent — extraction, diff, scoring over RAG. *Nodes of `P8-05`'s
   graph: `ensure_brief`, `ensure_inventory`, `compare`, `flag_near_misses`*
 - ⬜ `P8-03` ⚪ Resume Tailor agent — selected keywords only. *Nodes of `P8-05`'s graph:
@@ -1055,7 +1059,9 @@ Both remaining tasks need an LLM, so they wait on Phases 6–8.
 - ✅ `P9-04` Highlight every filled field for review, and an **in-page review panel** for the rest —
   docked into the application page, not the popup, because a popup closes the moment you click the
   form and that is exactly when the unanswered questions have to be readable
-- ✅ `P9-05` Resume attach — automatic, with the manual fallback as the exception
+- ✅ `P9-05` Resume attach — automatic, with the manual fallback as the exception. *2026-12-27:
+  a staged application gets its tailored PDF (it was always the base one). If that cannot be
+  loaded nothing is attached and the panel says so; the base resume is only for untracked pages*
 - ✅ `P9-06` Workday / Greenhouse / Lever field patterns
 - 🟡 `P9-07` 🟡 LinkedIn Easy Apply — fills the open step; does not click **Next**
 - ✅ `P9-10` Report the fill back: `fieldsFilled`, `screeningAnswers`, and the user's own answers
@@ -1086,8 +1092,11 @@ Both remaining tasks need an LLM, so they wait on Phases 6–8.
   enforced across every caller
 
 **API**
-- ✅ `P9-08` Serve job context and the Q&A answer bank to the extension
-- ⬜ `P9-09` ⚪ Application agent coordinating the fill from the `ai` tier — **blocked on `ai/`**
+- ✅ `P9-08` Serve job context and the Q&A answer bank to the extension. *2026-12-27: the tab is
+  matched by the job's `listingUrl` when no `applyUrl` is stored, which is always today*
+- ⬜ `P9-09` ⚪ Application agent coordinating the fill from the `ai` tier. **On hold**
+  (2026-12-27): not being done for now. The extension coordinates the fill itself, and the part
+  that needs a model is done by `P15-01`
 
 **Runs in your real browser session**, not an automated one — more reliable against ATS platforms,
 and it keeps you in the loop by construction.
@@ -1209,8 +1218,11 @@ fails the build.
 - ⬜ `P11-02` 🟡 Q&A answer-bank refinement from real applications
 - ⬜ `P11-03` 🟡 Performance and cost tuning on the local models
 - ⬜ `P11-04` 🟡 Cover letter generation *(stretch)*
-- ⬜ `P11-05` 🟠 *(was doc 10's `AG-05`)* Tracking and follow-up drafts, moved here from `P8-04`:
-  they need real usage first. On a schedule, drafts only; sending stays with you
+- 🟡 `P11-05` 🟠 *(was doc 10's `AG-05`)* Tracking and follow-up drafts, moved here from `P8-04`:
+  they need real usage first. On a schedule, drafts only; sending stays with you.
+  *2026-12-27: `agents/followup.py` drafts for applications past their follow-up date, from a
+  button on Applications. It never sees the profile, and a figure not in the application's record
+  is refused. You copy, send, and press **I sent it**. The schedule and tracking are open*
 
 ---
 
@@ -1630,7 +1642,7 @@ rest. They are starting values, replaced by measured ones after `P10-11`.
 | Reserved for a retry | 650 | enforced |
 | Candidate block (skill inventory and profile digest) | 3,000 | enforced: `inventory.render_candidate` |
 | Posting text, after cleaning | 3,000 | enforced: `cleaning.clean_posting` |
-| Interview prep reply (`P17-12`) | 3,072 | enforced: `interview.PREP_REPLY_TOKENS`, and `test_the_interview_prompt_fits_at_its_largest` |
+| Interview prep replies (`P17-12`, `P17-20`) | 3,072 each | enforced: `interview.PREP_REPLY_TOKENS`, `QUESTIONS_REPLY_TOKENS`, and `test_the_interview_prompt_fits_at_its_largest` |
 | Tool definitions in any call | 1,600 (10%) | parked with the chat: no call has tools. Pinned in `config/llm.py` |
 | One tool result | 1,000, paged beyond that | parked with the chat |
 
@@ -1948,12 +1960,45 @@ added to a resume without your approval.
   source and skill gaps, each row labelled with its value and a hover tooltip with the full
   figure (a skill gap's tooltip names its near misses); median days as figures; the quiet
   applications as a table. The dashboard builds; not yet looked at in a browser*
-- ✅ `P17-17` Interview prep tab on Job details for applications at screening or later.
+- ✅ `P17-17` Interview prep tab on Job details for applications from staged onwards.
   *Built 2026-11-29 as a panel under the match findings (the page has no tabs), shown when
   your application is at screening, interview or offer and the job was compared. Job details
   now carry `applicationStatus`. Prepare builds the pack; it is stored, so a revisit loads it,
   and Rebuild makes a new one. Stories show the profile line they rest on. 1 server test; the
-  dashboard builds, not yet clicked through*
+  dashboard builds, not yet clicked through. Shown at staged,
+  applied and viewed too since 2026-12-27, so you can prepare before a reply. Moved to its
+  own page by `P17-20`*
+
+**Company research**
+- ✅ `P17-19` The interview pack opens with sourced facts about the company. *2026-12-27:
+  `agents/research.py` picks Wikipedia pages by title, or the posting, in at most 4 steps. A fact
+  is kept only when it is copied verbatim from the page read. Only the company's name leaves the
+  machine. Tried live on `qwen3.5:9b`; the screen is not yet clicked through* *The first pack
+  built on real data found two faults older than this task: it could not be saved (`store_prep`
+  was never exported, nor `get_resume`, which the suggested cuts need), and its STAR stories
+  invented projects and figures around a skills line. A story is now one of your own bullets,
+  picked by the model and shown word for word*
+- 🟡 `P17-20` Interview prep on its own page (`/jobs/[id]/interview`), a tab per round: HR
+  screening, Technical, System design, Behavioural. *Asked for 2026-12-27. The questions now
+  come from the posting itself, not its requirement names: 3 or 4 with answers for every
+  requirement and for each round's general topics (`questionGroups`, prompt version 5). A
+  posting does not name its rounds, so the four are the usual ones. An answer about the
+  candidate is advice plus one of their own bullets; it is blanked when it speaks as them,
+  states a figure of its own, or names a missing requirement. Each round is built
+  only when its tab asks (`?round=`), and stored beside the others; **Mark
+  as complete** deletes the pack (`DELETE /application/prep/{jobId}`). Not yet run on a real job*
+- 🟡 `P17-21` Published interview questions in the Technical and System design rounds. *Asked for
+  2026-12-27. `agents/question_bank.py` downloads a hand-picked set of openly licensed GitHub
+  lists at most once a week (`ai/output/question_bank`) and matches them to the job's
+  requirements; the model writes only what they do not cover (prompt version 6). Coding, technical
+  and design questions reported at the company are added as titles with links, from TrueInterview's
+  CC BY 4.0 list. Python, FastAPI, SQL, MongoDB, Docker, Kubernetes and AWS have no suitable list
+  yet, and LeetCode's own company lists are left out: they are paid content. With `TAVILY_API_KEY` set, a skill no list covers is searched on the
+  web and the pages' own answers are copied with a link; only the skill's name is sent. Google's
+  search API is closed to new customers and DuckDuckGo has none. Questions
+  candidates reported on Glassdoor come through the same search, by company name. Reddit is left
+  out: Tavily returns none of it and its robots.txt refuses every reader. Web search run with a
+  real key on 2026-12-27; no round run on a real job*
 
 **Tests**
 - ✅ `P17-18` Gate tests: a posting that requires clearance fails; one that is silent comes back

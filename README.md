@@ -33,22 +33,24 @@ fills application forms in your own browser session.
 
 ## Current state
 
-*Updated 2026-11-10.* The application works end to end by hand. The agentic layer (LangGraph
-agents, MCP tool servers, scheduling, evaluation) is not built yet: every AI step today is a plain
-function called from an API endpoint.
+*Updated 2026-12-27.* The application works end to end. Most AI steps are fixed sequences in plain
+Python. Three are small agents, where the local model chooses the next step inside a hard limit: job
+search, follow-ups and company research. There is no LangGraph, and nothing runs on a schedule yet.
 
 | Area | Status |
 |---|---|
-| **Dashboard** (`app/web`) | **Built and wired.** 13 screens on the live API — pipeline board, search, shortlist, job details, keyword selection, tailored resume preview, resume, applications, my details, settings, login, signup. No screen reads a fixture. The resume chat panel is laid out but inert |
-| **REST API** (`server`) | **Built.** 17 modules, 98 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
-| **AI tier** (`ai`) | **Built, without agents.** Its own FastAPI server on `:8001` runs discovery, capture parsing, analysis, scoring and tailoring as background runs that stream progress over server-sent events |
-| **Job discovery** | **Workday only.** 41 companies registered (33 enabled), scraped from their public Workday feeds with no LLM. Every other platform is planned — roadmap Phase 12 |
+| **Dashboard** (`app/web`) | **Built and wired.** 16 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, resume, my details, settings, login, signup. No screen reads a fixture. The resume chat panel is laid out but inert |
+| **REST API** (`server`) | **Built.** 16 modules, 100 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
+| **AI tier** (`ai`) | **Built.** A FastAPI server on `:8001` and a Taskiq worker. The worker does discovery, processing, analysis, scoring and follow-up drafts as background runs that stream progress over server-sent events; tailoring, capture, interview prep and answer suggestions are plain requests |
+| **Job discovery** | **Workday only.** 41 companies registered (33 enabled), scraped from their public Workday feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. Every other platform is planned — roadmap Phase 12 |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
 | **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
 | **Resume** | **Built.** One LaTeX template rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
 | **Chrome extension** (`app/extension`) | **Built.** Fills Workday, Greenhouse, Lever and LinkedIn Easy Apply forms, highlights every field it touched, captures any career page into a job. No LLM fallback for unclear fields yet |
-| **Agents, MCP servers, scheduler, Ragas** | **Not started** — roadmap Phases 7, 8 and 10 |
-| **Tests** | 345 in `ai/`, all passing, with the model and the API faked. The `server/` suite needs a local MongoDB |
+| **Agents** | **Three built:** job search, follow-ups, company research for interview prep |
+| **MCP server** | **Built.** Eleven read-only tools over your own data, for Claude Code |
+| **LangGraph, scheduler, Ragas** | **Not built.** LangGraph is optional (roadmap Phase 8); the evaluation runner exists but nothing is measured yet (Phase 10) |
+| **Tests** | 768 in `ai/`, 471 in `server/`, 579 in `app/web`, 285 in `app/extension`, all passing |
 
 ---
 
@@ -72,45 +74,59 @@ function called from an API endpoint.
   any word beyond the keyword and plain connectives is declined. `.tex` and PDF download
 - 🧩 **Form autofill** — fills known fields from your profile and answer bank, outlines every filled
   field green and every unanswered one amber, and never submits
-- 📊 **Pipeline** — Kanban board, shortlist and Applications screen, per account
+- 📊 **Pipeline** — Kanban board, shortlist, Applications and Insights screens, per account
+- 🤖 **Agent search** — when your targets find too few jobs, the local model tries the other titles
+  companies use, up to four searches
+- ✉️ **Follow-up drafts** — for applications that have gone quiet, a message to copy and send
+  yourself. The app has no way to send it
+- 🎤 **Interview prep** — questions with answers for one round at a time, built when you ask and
+  deleted when you mark it complete. Technical and design questions come from published GitHub
+  lists where one covers the skill, or from web pages when you set a Tavily key, with a link to
+  the source. Questions candidates reported at that company are added too, from a GitHub list and
+  from Glassdoor. The local model writes the rest unchecked, so verify them
 
 **Planned** — see the [roadmap](05-Roadmap-Backlog.md): more job sources (Indeed, SerpAPI,
-LinkedIn, Naukri and ten more career-page platforms), a daily schedule, LangGraph agents with
-approval interrupts, follow-up drafts, Google Sheets sync, and a Ragas faithfulness suite.
+LinkedIn, Naukri and ten more career-page platforms), a daily schedule, Google Sheets sync, and a
+measured evaluation baseline.
 
 ---
 
 ## Architecture
 
-Three processes and one database:
+Four processes and one database:
 
 ```
    app/web (:3000)            app/extension
         │      │                    │      │
         │      └─────── HTTP ───────┼──────┼──▶  ai (:8001)
-        │                           │      │      discovery · capture · analysis
-        │                           │      │      scoring · tailoring
+        │                           │      │      tailoring · interview prep · capture · answers
+        │                           │      │           │ Redis
+        │                           │      │           ▼
+        │                           │      │      Taskiq worker
+        │                           │      │      discovery · process · analysis
+        │                           │      │      scoring · follow-up drafts
         └──────────── HTTP ─────────┴──────┴──▶  server (:8000)  ──▶  MongoDB
                                                     ▲                (any MongoDB)
-                                     ai ── HTTP ────┘
+                         ai and the worker ── HTTP ─┘
 ```
 
 | Service | Runs | Owns |
 |---|---|---|
 | `app/web` | Next.js dashboard | nothing — a pure client |
 | `server` | FastAPI REST API | **the database** — every collection |
-| `ai` | FastAPI server for background runs; LLM calls, embeddings, scraping | no database and no credentials |
+| `ai` | FastAPI server: starts runs, streams their progress, answers the quick AI requests | no database; no login of its own |
+| `ai` worker | Taskiq over Redis: does the background runs | same as `ai` |
 
 - **`server` is the only process with a database connection.** `ai` reads and writes everything
   through `server`'s REST API (`ai/mcp_servers/jobpilot_api/client.py`), acting with the signed-in
-  user's forwarded token. It holds no URI and no secret of its own.
+  user's forwarded token. It holds no database URI; its only secret is the Voyage key.
 - **One store.** Structural data, job-description text and profile chunks with their vectors all
   live in one MongoDB database, and any MongoDB will do. Vector search is an exact cosine over
   one user's chunks, computed in the server, so it needs no search index and no hosted cluster.
-  *This replaced the Atlas `$vectorSearch` indexes on 2026-11-18 — docs/12, step 0.*
+  *This replaced the Atlas `$vectorSearch` indexes on 2026-11-18 (roadmap Phase 13).*
 - **The tiers never import each other.** They talk over HTTP only.
-- **Background runs stream.** `POST /api/runs/{discovery|analysis|scoring}/start` begins one run per
-  account; `GET …/events` streams its progress as server-sent events, replaying from the start so a
+- **Background runs stream.** `POST /api/runs/{discovery|enrichment|analysis|scoring|followup}/start`
+  begins a run, one of each kind at a time; `GET …/events` streams its progress as server-sent events, replaying from the start so a
   late page can join.
 
 ### How a job flows through it
@@ -136,7 +152,10 @@ capture (extension)  ─────┴─▶ job + description ─▶ analyze: 
 | Every LLM call — parsing, extraction, scoring, tailoring | **local Ollama** by default (`LLM_BASE_URL`) |
 | Text sent to be embedded: profile chunks, requirement labels, screening questions (never answers), resume bullets | **Voyage's API** (`api.voyageai.com`) |
 | Your data at rest | the MongoDB that `MONGODB_URI` names — this machine by default |
-| Career-page requests | the companies' own public job feeds |
+| Career-page requests, including the titles and skills **Agent search** picks | the companies' own public job feeds |
+| Company research for an interview pack: the company's name, as a page title | **Wikipedia** |
+| Published interview questions: whole lists, the same ones for every job, fetched at most once a week | **GitHub** (nothing about you or the job is sent) |
+| Interview questions for a skill those lists do not cover: the skill's name; and questions candidates reported on Glassdoor: the company's name. Only if you set `TAVILY_API_KEY` | **Tavily** web search |
 
 Generation never leaves the machine: `LLM_BASE_URL` is refused at startup unless it is local.
 Embedding text does — it goes to Voyage, from `ai/rag/embeddings.py` only. The guardrail suite
@@ -160,7 +179,8 @@ named outside that file and the AI tier's config.
 | Resume | `{{TOKEN}}` substitution into the one `.tex` template; **pdflatex** for PDF |
 | Extension | Chrome Manifest V3, TypeScript, esbuild, `turndown` |
 | Queue | [Taskiq](https://taskiq-python.github.io/) over local Redis (`ai/config/broker.py`): the worker for every background run |
-| Planned | LangGraph, MCP servers, Ragas, Langfuse/Phoenix |
+| MCP | FastMCP, a read-only server for Claude Code |
+| Planned | LangGraph (optional), Ragas, Langfuse/Phoenix |
 
 ---
 
@@ -178,9 +198,9 @@ named outside that file and the AI tier's config.
   ```bash
   ollama pull qwen3.5:9b
   ```
-- A [Voyage](https://www.voyageai.com/) API key, as `VOYAGE_API_KEY` in `ai/.env`, for embeddings
   Set the model's context window (`num_ctx` in its Modelfile) to match `LLM_NUM_CTX`, default
   16384 — Ollama ignores a per-request size on its OpenAI endpoint
+- A [Voyage](https://www.voyageai.com/) API key, as `VOYAGE_API_KEY` in `ai/.env`, for embeddings
 - Google Chrome, for the extension
 - *Optional:* `pdflatex`, for the `.pdf` download. Without it that button shows an install message
   and everything else works. On macOS:
@@ -228,7 +248,7 @@ cd app/web && npm run dev
 Keep the word `source`: running `.venv/bin/activate` on its own fails with "permission denied".
 Run `deactivate` before switching a terminal to the other tier.
 
-Terminal 3 is the worker. Discovery, Analyze, Refresh (scoring) and Process all run in
+Terminal 3 is the worker. Discovery, Analyze, Refresh (scoring), Process and Draft follow-ups all run in
 it, outside the `ai` API, so a reload of `ai` leaves a run going. The worker does not reload
 itself: restart it after changing agent code. With no worker running, a run fails after 30
 seconds with a message saying so.
@@ -289,9 +309,10 @@ Values below are the defaults in code; an absent `.env` boots against them.
 | `LLM_MODEL` | `qwen3.5:9b` | |
 | `LLM_NUM_CTX` | `16384` | must match the model's `num_ctx` |
 | `LLM_DISABLE_THINKING` | off | turn on for Qwen3-family models |
-| `LLM_TIMEOUT` / `LLM_ATTEMPTS` | `240` / `3` | one try plus two schema-repair retries |
+| `LLM_TIMEOUT` / `LLM_ATTEMPTS` | `240` / `3` | seconds per call, raised for long replies; one try plus two schema-repair retries |
 | `MATCH_LLM_*`, `BRIEF_LLM_*`, `INVENTORY_LLM_*` | fall back to `LLM_*` | give scoring, posting briefs or the skill inventory their own model |
 | `VOYAGE_API_KEY` | — | required for analysis, scoring, answer suggestions and cuts |
+| `TAVILY_API_KEY` | — | optional: searches the web for interview questions on skills the GitHub lists do not cover, and for questions reported on Glassdoor at the company; one credit per skill and per company per week. Without it the local model writes the uncovered skills |
 | `VOYAGE_EMBED_MODEL` / `VOYAGE_EMBED_DIMS` | `voyage-4-lite` / `1024` | a reply of another size is refused. Changing the model re-embeds the profile on the next run |
 | `EMBED_TIMEOUT` / `EMBED_ATTEMPTS` | `120` / `3` | total tries; only rate limits, a busy service and timeouts are retried |
 | `NEAR_MISS_THRESHOLD` | `0.45` | read on `voyage-4-lite`; `python -m rag.embeddings` prints a reading. Re-measure if the model changes |
@@ -307,7 +328,7 @@ NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api
 NEXT_PUBLIC_AI_URL=http://127.0.0.1:8001/api
 ```
 
-> Changing `EMBED_MODEL` invalidates every stored vector, and the code handles it: each chunk
+> Changing `VOYAGE_EMBED_MODEL` invalidates every stored vector, and the code handles it: each chunk
 > records the model that embedded it, a search only looks at chunks from its own model, and the
 > next scoring run embeds the rest again. `NEAR_MISS_THRESHOLD` does not carry over — measure it
 > for the new model.
@@ -319,15 +340,19 @@ NEXT_PUBLIC_AI_URL=http://127.0.0.1:8001/api
 1. **My Details** — enter your experience, skills, education and certifications. Saving re-cuts
    your profile into retrieval chunks.
 2. **Settings** — save your target roles, skills and locations, switch companies on or off, and
-   **Run discovery** (optionally "up to N new").
+   **Run discovery** (optionally "up to N new"). If it finds too little, press **Agent search**.
 3. **Capture** — on any other career page, open the extension popup and press **Capture**.
 4. **Analyze / Refresh** — scores every unscored job; progress appears as toasts.
 5. **Job details → Keywords** — review Present, Missing and risk flags; tick the Missing keywords
    you can honestly claim. Nothing is ticked for you.
 6. **Preview** — review the tailored `.tex` diff, download `.tex` or PDF.
 7. **Apply** — open the application in Chrome, press **Fill this form**, answer anything outlined
-   amber, attach the resume, and submit it yourself.
-8. **Pipeline / Applications** — track where each application stands.
+   amber, check the attached resume, and submit it yourself. If the page refuses the file, attach it
+   by hand.
+8. **Pipeline / Applications / Insights** — track where each application stands. When one has gone
+   quiet, **Draft follow-ups** writes a message; send it from your own mail, then press **I sent it**.
+9. **Interview Prep** — open it from a staged or later application, pick the tab for your round and
+   prepare it. **Mark as complete** deletes the questions.
 
 ### Your data in Claude Code (MCP)
 
@@ -354,12 +379,12 @@ Revoke a token from the same panel. Its next call fails with 401.
 job-search/
 ├── app/
 │   ├── web/src/
-│   │   ├── app/            App Router — routes and screens, incl. login/ signup/ jobs/[id]/{keywords,preview}
+│   │   ├── app/            App Router — routes and screens, incl. login/ signup/ jobs/[id]/{keywords,preview,interview}
 │   │   ├── component/      app components + ui/ primitives
 │   │   ├── layout/         AppShell · Sidebar · Topbar
 │   │   ├── services/       one file per API resource; screens import "@/services"
 │   │   ├── lib/            the axios instances and ApiError
-│   │   ├── hook/ util/ routes/
+│   │   ├── hooks/ util/ routes/ store/
 │   │   └── style/          globals.scss — the only stylesheet
 │   └── extension/src/
 │       ├── content.ts  background.ts  popup/       thin entrypoints
@@ -379,8 +404,12 @@ job-search/
 │
 ├── ai/                     the AI tier — no database, no credentials
 │   ├── main.py             mounts each api module at /api/{PREFIX}
-│   ├── api/                discovery · capture · analysis · scoring · tailoring · settings
-│   ├── agents/             parsing · analysis · matching · inventory · tailoring · evidence
+│   ├── api/                discovery · enrichment · analysis · scoring · followup · tailoring
+│   │                       interview · capture · answers · settings
+│   ├── worker.py           the Taskiq worker's entrypoint
+│   ├── agents/             discovery · followup · research (the model picks the next step)
+│   │                       parsing · analysis · matching · inventory · tailoring · cuts · interview
+│   │                       answers · evidence · gates · cleaning · question_bank (published lists)
 │   ├── rag/                embeddings (Voyage) · indexing · retrieval
 │   ├── sources/            career-page scraping: http (robots-checked fetcher) · base · run · workday
 │   ├── mcp_servers/jobpilot_api/   HTTP client for the server's API, and the read-only MCP server
@@ -388,7 +417,7 @@ job-search/
 │   └── tests/
 │
 ├── templates/              resume.tex, the one resume design, with {{TOKEN}} placeholders
-├── docs/                   06 data model · 07 PDF setup · 08 career-page registry
+├── docs/                   06, 10 data model · 07 PDF setup · 08 career pages · 09 diagrams · 11 Windows
 └── 01-PRD … 05-Roadmap     planning documents
 ```
 
@@ -397,9 +426,11 @@ job-search/
 ## Tests
 
 ```bash
-cd server && .venv/bin/python -m pytest      # 465 tests, against a throwaway jobpilot_test database
-cd ai && .venv/bin/python -m pytest          # 699 tests, model and API faked
+cd server && .venv/bin/python -m pytest      # 471 tests, against a throwaway jobpilot_test database
+cd ai && .venv/bin/python -m pytest          # 768 tests, model and API faked
 cd ai && .venv/bin/python -m pytest -m llm   # 7 tests against the real local model
+cd app/web && npm test                       # 579 tests
+cd app/extension && npm test                 # 285 tests
 cd app/extension && npm run typecheck
 ```
 
@@ -417,17 +448,19 @@ form submission anywhere in the extension, and no imports across tiers or module
 | [02 — Software Requirements](02-SRS-Software-Requirements-Specification.md) | Functional and non-functional requirements |
 | [03 — Architecture & System Design](03-Architecture-System-Design.md) | Component design, data architecture, sequence flows |
 | [04 — UI/UX Wireframes & User Flows](04-UIUX-Wireframes-User-Flows.md) | Screens and end-to-end flows |
-| [05 — Roadmap](05-Roadmap-Backlog.md) | Twelve phases — every task, its id and its status |
+| [05 — Roadmap](05-Roadmap-Backlog.md) | Eighteen phases — every task, its id and its status |
 | [06 — Data Model / ER](docs/06-Data-Model-ER.md) | ER diagram, every collection's fields and indexes |
 | [07 — PDF Setup (macOS)](docs/07-PDF-Setup-macOS.md) | Installing pdflatex for the `.pdf` download |
 | [08 — Career-page scraping](docs/08-Career-Page-Scraping.md) | How postings are pulled from career pages, and the registry of 119 companies by platform |
+| [09 — System design diagrams](docs/09-System-Design-Diagrams.html) | Architecture, feature map and every flow, interactive. Open it in a browser |
+| [10 — Data model, interactive](docs/10-Data-Model-ER.html) | The same data model as 06, to filter and zoom |
+| [11 — Local setup (Windows)](docs/11-Local-Setup-Windows.md) | This setup on Windows |
 
 > **The planning documents (01–04) predate several decisions** and are wrong on them:
 > authentication was built (PRD §4 and SRS §42 rule it out); PDF compilation was built (SRS FR-4.4
 > says `.tex` only); there is one database rather than a local-plus-Atlas split; agents reach data
 > through `server`'s REST API rather than the MongoDB MCP Server (SRS FR-8.1); templating is
-> `{{TOKEN}}` substitution, not Jinja2. SRS NFR-3, "all inference is local", holds for
-> generation only: embeddings use Voyage's hosted API.
+> `{{TOKEN}}` substitution, not Jinja2.
 
 ---
 
@@ -445,12 +478,18 @@ copied here, because a copy is a second roadmap that goes stale.
 | 4 | Tracking what you applied to, and the preferences driving it | 🚧 |
 | 5 | A resume rectified against a specific job | ✅ |
 | 6 | Retrieval over your own resume | ✅ |
-| 7 | MCP tool servers | ⬜ |
-| 8 | LangGraph agents under a supervisor, with approval interrupts | ⬜ |
+| 7 | A read-only MCP server for Claude Code | ✅ |
+| 8 | LangGraph agents under a supervisor, with approval interrupts | ⚪ optional |
 | 9 | Form autofill in your own browser session | 🚧 |
-| 10 | Ragas faithfulness, guardrail tests, tracing | ⬜ |
+| 10 | Evaluation, guardrail tests, tracing | 🚧 |
 | 11 | What only real daily use reveals | ⬜ |
 | 12 | Postings pulled straight from company career pages, in eleven stages | 🚧 |
+| 13 | A local, open-source stack | 🚧 |
+| 14 | Every model call inside a fixed budget | 🚧 |
+| 15 | Features a new tester needs | ✅ |
+| 16 | Ready for a few people, each on their own machine | ✅ |
+| 17 | Filters before the match; resume checks, outcomes and agents after it | 🚧 |
+| 18 | Saved step records and live progress | ✅ |
 
 ---
 

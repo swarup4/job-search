@@ -201,7 +201,7 @@ erDiagram
     RESUME_CHUNKS {
         ObjectId _id PK
         ObjectId userId FK
-        enum     section "headline | summary | experience | project | skill | education | certification"
+        enum     section "headline | summary | experience | project | skill | education | certification | language"
         string   text "copy of the profile text"
         string   sourceRef
         ObjectId sourceId FK "soft: any profile collection"
@@ -261,7 +261,7 @@ erDiagram
         string   texPath "copy of resumes.filePath"
         enum     ats "workday | greenhouse | lever | linkedin_easy_apply | other"
         url      applyUrl
-        enum     status "shortlisted | staged | applied | viewed | interview | offer | rejected | withdrawn"
+        enum     status "shortlisted | staged | applied | viewed | screening | interview | offer | rejected | withdrawn | no_response"
         array    fieldsFilled "embedded FieldFill: selector, label, value, source, highlighted"
         array    screeningAnswers "embedded ScreeningAnswer: question, answer, answeredByUser"
         bool     approvedByUser "set only with confirmedByUser"
@@ -270,12 +270,13 @@ erDiagram
         datetime submittedAt
         datetime lastActivityAt
         string   lastActivityNote
-        datetime followUpDueAt "submittedAt + 5 days"
+        datetime followUpDueAt "submittedAt + 5 days; + 7 once a draft is sent or discarded"
+        object   followUpDraft "embedded FollowUpDraft, null when none waits"
         array    history "embedded StageChange"
         ObjectId submittedResumeId FK
         int      submittedResumeVersion
         string   submittedPostingText
-        object   interviewPrep "embedded InterviewPrep"
+        object   interviewPrep "embedded InterviewPrep: questionGroups by round (a published question carries its source and url), stories, gaps, research; null once marked complete"
         object   steps "embedded ApplicationSteps"
     }
 
@@ -463,7 +464,7 @@ cosine. Beanie manages every index above.
 | Invariant | How the model enforces it |
 |---|---|
 | **No fabrication** (FR-2.5, NFR-8) | `matches.review` starts `pending`, and a validator rejects a non-empty `selectedKeys` while pending. `POST /match/selection` accepts only keys from `matches.missing`. `store_resume()` refuses to store with 409 unless the state is `selected`, and refuses with 422 any `incorporated` label outside the selection. `resumes.selectedKeys` keeps the snapshot that justifies each line in `changes`. `risks` are never selectable. Each `skill_inventories` entry carries verbatim `evidence` from the profile. |
-| **No auto-submit** (FR-5.3, NFR-7) | `applications.status` reaches `applied` only through a transition carrying `confirmedByUser`; without it the server returns 409. That transition sets `approvedByUser`, `submittedAt` and `followUpDueAt`. No other code path writes `applied`. |
+| **No auto-submit** (FR-5.3, NFR-7) | `applications.status` reaches `applied` only through a transition carrying `confirmedByUser`; without it the server returns 409. That transition sets `approvedByUser`, `submittedAt` and `followUpDueAt`. No other code path writes `applied`. A `followUpDraft` is only text: nothing in the app can send it. |
 | **One store** (supersedes the split store) | `server` opens the one connection, in `config/database.py`. `ai` holds no URI, which a guardrail test checks. Vectors sit next to their text on `resume_chunks`; there is no second store to keep in step. |
 | **`.tex` as the artifact** (FR-4.4) | `resumes.tex` and `resumes.filePath` are the only stored output. A PDF is compiled on demand by `pdflatex` (`resume/compile.py`) for the download button and never stored. This is a deliberate reversal, recorded in that file. |
 | **Localhost only** (NFR-4) | `server` and `ai` default to `127.0.0.1`. CORS admits the Next dev origin and `chrome-extension://` only. |
@@ -477,10 +478,13 @@ cosine. Beanie manages every index above.
 | Screen | Reads | Writes |
 |---|---|---|
 | Login / Signup | `accounts` | `accounts` |
+| Unprocessed · Process jobs | `jobs` not yet processed, and the state of each one's `steps.process` | `jobs`, `job_descriptions.brief` (through the ai tier) |
 | Pipeline board | New: `jobs` with no `applications` row of yours. Other columns: your `applications` by `status`, joined with `jobs` and `matches` | — |
 | Search | `jobs`, joined with your `matches` and `applications` | `applications` (shortlist toggle) |
 | Shortlist | your `shortlisted` `applications` → `jobs` + `matches` counts | `applications` |
-| Applications | your `applications` (shortlisted, staged, submitted) + `jobs` | — |
+| Applications | your `applications` (shortlisted, staged, submitted) + `jobs` | `applications.status` and `.history` (outcomes); `.followUpDraft` (through the ai tier) and `.followUpDueAt` once you send or discard the draft |
+| Insights | your `applications` + `jobs`; `matches` for skill gaps | — |
+| Interview prep | `applications.interviewPrep`, `jobs` | `applications.interviewPrep`: one round at a time through the ai tier; deleted on **Mark as complete** |
 | Job details | `jobs` + `job_descriptions` + your `matches` + `applications` | `jobs` (through analysis) |
 | Keyword Selection ⚠ | `matches.present` / `.missing` / `.risks` | `matches.review` |
 | Tailoring preview | your latest `resumes` version; the PDF is compiled from `resumes.tex` | `resumes`, `applications` (staged), via the ai tier |
@@ -492,16 +496,18 @@ cosine. Beanie manages every index above.
 | Extension: capture | — | `job_descriptions`, then `jobs` through the ai tier |
 
 The ai tier writes `jobs`, `job_descriptions`, `matches`, `skill_inventories`,
-`resume_chunks.embedding`, `resumes` and `career_sources.lastResult`, all through the server's REST
-API.
+`resume_chunks.embedding`, `resumes`, `applications.followUpDraft`, `applications.interviewPrep`,
+`llm_usage` and `career_sources.lastResult`, all through the server's REST API.
 
 ---
 
 ## Deliberate absences
 
-- **No `events` collection.** The timeline lives on `applications` as `shortlistedAt`, `stagedAt`,
-  `submittedAt`, `lastActivityAt` and `lastActivityNote`. A separate audit trail waits for the
-  tracking agent.
+- **No `events` collection.** The timeline lives on `applications`: `history` gets one entry per
+  status change, next to `shortlistedAt`, `stagedAt`, `submittedAt`, `lastActivityAt` and
+  `lastActivityNote`.
+- **No run collection.** A background run lives in Redis and is deleted a minute after it ends. What
+  it produced, and the state of each AI step (`steps`), are saved here.
 - **No sessions or refresh-token collection.** Access and refresh tokens are stateless HS256 JWTs.
 - **No `settings` collection.** Each account's discovery targets are in `preferences`. Model names
   and scrape limits come from the ai tier's environment, through `GET /api/settings`.
