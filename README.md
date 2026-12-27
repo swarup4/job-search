@@ -40,7 +40,7 @@ function called from an API endpoint.
 | Area | Status |
 |---|---|
 | **Dashboard** (`app/web`) | **Built and wired.** 13 screens on the live API — pipeline board, search, shortlist, job details, keyword selection, tailored resume preview, resume, applications, my details, settings, login, signup. No screen reads a fixture. The resume chat panel is laid out but inert |
-| **REST API** (`server`) | **Built.** 16 modules, 98 endpoints, 19 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
+| **REST API** (`server`) | **Built.** 17 modules, 98 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
 | **AI tier** (`ai`) | **Built, without agents.** Its own FastAPI server on `:8001` runs discovery, capture parsing, analysis, scoring and tailoring as background runs that stream progress over server-sent events |
 | **Job discovery** | **Workday only.** 41 companies registered (33 enabled), scraped from their public Workday feeds with no LLM. Every other platform is planned — roadmap Phase 12 |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
@@ -372,9 +372,9 @@ job-search/
 │   ├── modules/<name>/     __init__ (public interface) · router · service · models
 │   │                       account · profile · preference · template · resume · resume_chunk
 │   │                       skill_inventory · job · job_description · career_source · match
-│   │                       application · event · status · error_log
+│   │                       application · llm_usage · progress · step · status · error_log
 │   ├── config/             settings, database, auth deps
-│   ├── seed_*.py  import_*.py  migrate_*.py  backfill_*.py   one-off scripts
+│   ├── seed_career_sources.py  import_templates.py  backup.py   run by hand
 │   └── tests/
 │
 ├── ai/                     the AI tier — no database, no credentials
