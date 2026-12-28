@@ -9,6 +9,7 @@ export const PLATFORMS = {
     successfactors: { label: "SuccessFactors", keys: ["host"] },
     avature: { label: "Avature", keys: ["host", "site"] },
     beesite: { label: "BeeSite", keys: ["host"] },
+    atlassian: { label: "Atlassian", keys: [] },
     zwayam: { label: "Zwayam", keys: ["host", "company"] },
     sitemap: { label: "Sitemap", keys: ["host"] },
 };

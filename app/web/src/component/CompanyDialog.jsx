@@ -38,7 +38,7 @@ export function CompanyDialog({ source, sources, onClose, onSaved }) {
     const scraped = mode === "scrape";
     const keys = scraped ? (PLATFORMS[platform]?.keys ?? []) : [];
     const settings = Object.fromEntries(keys.map((key) => [key, (config[key] ?? "").trim()]));
-    const readable = keys.length > 0 && keys.every((key) => settings[key]);
+    const readable = Boolean(platform) && keys.every((key) => settings[key]);
     const ready = name.trim() && address.trim() && (!scraped || readable);
     // A result belongs to the settings it was read with, so editing one hides it.
     const board = JSON.stringify([platform, settings]);
@@ -187,7 +187,7 @@ export function CompanyDialog({ source, sources, onClose, onSaved }) {
                         </p>
                     )}
 
-                    {scraped && keys.length ? (
+                    {scraped && platform ? (
                         <div className="flex flex-col items-start gap-3">
                             <Button
                                 type="button"

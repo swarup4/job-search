@@ -151,6 +151,16 @@ the host of that search, `jobs.api.mercedes-benz.com`. **Find platform** does no
 - If India's number ever finds nothing, the whole board is read instead.
 - Each job is listed once per site language, in the same words. One copy is kept.
 
+### Atlassian
+
+`ai/sources/atlassian.py` reads Atlassian's own careers pages and has no settings. **Find platform** does not
+recognise it.
+
+- The list page carries every job and all of its places as data. The text is on the job's own page, so
+  iCIMS, which only handles applications, is never read.
+- Both pages are over 1.5 MB. Only jobs with a wanted title are opened, and your skills are not searched.
+- The pages give no posting date.
+
 ### Testing a board
 
 **Test**, when adding or editing a company, calls `POST /api/companies/test` with the platform and settings
@@ -340,8 +350,9 @@ and Fujitsu and Whatfix (their sitemaps). Eight wait for an adapter: ITC Infotec
 Persistent, Coforge, Siemens, Tesco, Mercedes-Benz and Atlassian. The other 19 are Capture only, 32 in all.
 
 **Update 2026-12-28:** ITC Infotech, Cyient, Persistent and Coforge are scraped through Zwayam,
-Siemens and Tesco through Avature, and
-Mercedes-Benz through its own search, so 81 are scraped and only Atlassian still waits.
+Siemens and Tesco through Avature, Mercedes-Benz through its own search, and Atlassian through its own
+pages. That makes 82 scraped, and
+none of the 118 is waiting.
 
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open

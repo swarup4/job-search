@@ -18,6 +18,7 @@ from config.config import CONFIG
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
 from sources import (
+    atlassian,
     avature,
     beesite,
     greenhouse,
@@ -51,6 +52,7 @@ ADAPTERS: dict[str, Adapter] = {
     "zwayam": zwayam.fetch,
     "avature": avature.fetch,
     "beesite": beesite.fetch,
+    "atlassian": atlassian.fetch,
 }
 
 COMPANIES_AT_ONCE = CONFIG["discovery"]["companies_at_once"]

@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import urljoin
 
 from sources.base import Filters, Harvest, Posting
-from sources.feed import harvest_feed, is_country
+from sources.feed import harvest_feed, is_country, open_wanted
 from sources.http import Fetcher
 
 API = "https://public.zwayam.com/jobs/search"
@@ -58,19 +58,11 @@ async def fetch(
         limit,
     )
 
-    wanted = harvest.postings
-    texts = await asyncio.gather(
-        *(_description(http, company, posting) for posting in wanted), return_exceptions=True
-    )
-    harvest.postings = []
-    for posting, text in zip(wanted, texts, strict=True):
+    async def opened(posting: Posting) -> Posting:
         # The preview is never stored in place of a description that could not be read.
-        if isinstance(text, str) and text:
-            harvest.postings.append(posting.model_copy(update={"html": text}))
-        else:
-            harvest.failed += 1
-    harvest.bySkill = sum(not filters.title_wanted(p.title) for p in harvest.postings)
-    return harvest
+        return posting.model_copy(update={"html": await _description(http, company, posting)})
+
+    return await open_wanted(harvest, opened, filters)
 
 
 async def _description(http: Fetcher, company: str, posting: Posting) -> str:
@@ -82,7 +74,10 @@ async def _description(http: Fetcher, company: str, posting: Posting) -> str:
     }
     job = await http.post_json_slowly(DETAIL, asked, PAUSE)
     # Coforge and ITC Infotech put half of the posting in `role`.
-    return "\n".join(part for part in (job.get("longDescription"), job.get("role")) if part)
+    text = "\n".join(part for part in (job.get("longDescription"), job.get("role")) if part)
+    if not text:
+        raise ValueError("the posting has no description")
+    return text
 
 
 async def config_in(page: str, host: str, http: Fetcher) -> dict[str, str] | None:

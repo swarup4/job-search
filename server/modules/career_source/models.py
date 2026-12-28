@@ -22,6 +22,8 @@ class Platform(StrEnum):
     ZWAYAM = "zwayam"
     AVATURE = "avature"
     BEESITE = "beesite"
+    # One company, on a site of its own.
+    ATLASSIAN = "atlassian"
 
 
 class Mode(StrEnum):
@@ -43,6 +45,7 @@ CONFIG_KEYS: dict[Platform, set[str]] = {
     Platform.ZWAYAM: {"host", "company"},
     Platform.AVATURE: {"host", "site"},
     Platform.BEESITE: {"host"},
+    Platform.ATLASSIAN: set(),
 }
 # These values are placed into the URLs the AI tier fetches.
 _CONFIG_VALUE = re.compile(r"[\w.-]+")

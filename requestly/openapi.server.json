@@ -5657,7 +5657,8 @@
           "successfactors",
           "zwayam",
           "avature",
-          "beesite"
+          "beesite",
+          "atlassian"
         ],
         "title": "Platform",
         "description": "Which adapter in `ai/sources/` reads this company. A value is added when its\nadapter lands, so nothing can be registered that no code can pull."

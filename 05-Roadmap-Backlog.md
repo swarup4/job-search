@@ -1316,12 +1316,11 @@ unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 
 **Order from here (2026-12-27):** Stage 10's Companies page, so each new platform is easy to add and
 test → 7 SuccessFactors → 6 Zwayam → Avature (`P12-32`) (all four done) →
-single-company sites (Stage 5: `P12-19` and `P12-53`; `P12-20` is done).
+single-company sites (Stage 5: only `P12-19` is left).
 
 **What "the whole list" means.** Of the 118 companies, as of
-2026-12-28: 81 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
-board, and HubSpot has no India jobs) and 1 is pending: Atlassian waits
-for `P12-53`.
+2026-12-28: 82 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
+board, and HubSpot has no India jobs) and none is pending.
 An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1439,7 +1438,7 @@ outage there that day.
   refuses crawlers too, so both are Capture only*
 
 #### Stage 5 — Company-specific adapters
-🟡 **partly built; `P12-19` and `P12-53` are open.** **8 companies** that work today but share no platform.
+🟡 **partly built; only `P12-19` is open.** **8 companies** that work today but share no platform.
 
 - ⬜ `P12-19` 🟡 *(was `P3-18`; its SuccessFactors site is readable since `P12-27` but had 42 India jobs, against
   920 here)* **Capgemini adapter** — `GET cg-jobstream-api.azurewebsites.net/api/job-search`. The
@@ -1447,9 +1446,10 @@ outage there that day.
 - ✅ `P12-20` 🟡 *(was `P3-52`, 08·P5-02)* Mercedes-Benz: `jobs.api.mercedes-benz.com/search`. Find the India /
   MBRDI filter parameter first, since `country=IN` did not narrow it. *2026-12-28: `ai/sources/beesite.py`. The search takes named
   criteria in a JSON body, and India is number 390: 45 jobs, each listed in three languages*
-- ⬜ `P12-53` 🟡 Atlassian adapter: `atlassian.com/company/careers/all-jobs` lists every job with its place.
+- ✅ `P12-53` 🟡 Atlassian adapter: `atlassian.com/company/careers/all-jobs` lists every job with its place.
   Check first where the description can be read, since the apply links go to iCIMS, whose robots.txt
-  could not be read on 2026-12-27. If it can't be, Atlassian becomes Capture only
+  could not be read on 2026-12-27. If it can't be, Atlassian becomes Capture only. *2026-12-28: `ai/sources/atlassian.py`. The text is on
+  Atlassian's own job pages, so iCIMS is not needed. 201 jobs, 21 in India*
 - ✅ `P12-21` 🟠 *(was `P3-23`)* JSON-LD `JobPosting` extractor for custom sites, with a sitemap or listing page to
   find the detail URLs. *2026-12-27: `sources/jobpage.py`, with the sitemap adapter (`P12-52`) finding the
   URLs. Reads Bank of America, Société Générale and NTT Data*
