@@ -106,7 +106,7 @@ async def events(request: Request, account_id: str, last_event_id: str | None) -
 # --- in the worker ----------------------------------------------------------------
 
 
-@queue.broker.task(task_name="discovery.process")
+@queue.broker.task(task_name="discovery.process", ack_type="when_received")
 async def process(run_id: str, token: str, sources: list[dict[str, Any]]) -> None:
     run = await store.claim(run_id)
     if run is not None:

@@ -18,9 +18,10 @@ from taskiq import TaskiqScheduler
 from taskiq.schedule_sources import LabelScheduleSource
 from taskiq_redis import RedisStreamBroker
 
-from config.config import CONFIG
-
 REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
+# Must outlast one wait for work plus any time the worker is too busy to read the answer.
+# With the client's default of 5 seconds, a worker busy for 3 lost its connection mid-run.
+SOCKET_TIMEOUT = 60
 
 
 class CleaningBroker(RedisStreamBroker):
@@ -38,16 +39,19 @@ class CleaningBroker(RedisStreamBroker):
         return ack_and_delete
 
 
-# The worker acknowledges a task once it finishes, so one killed mid-run (a crash, a
-# restart) is delivered again after the redelivery window instead of being lost.
 broker = CleaningBroker(
     url=REDIS_URL,
-    idle_timeout=CONFIG["queue"]["redeliver_after_minutes"] * 60_000,
+    # The default is a new name per start, and the queue remembers every one of them.
+    consumer_name="worker",
+    # Redis answers as soon as there is work, so a longer wait only means fewer requests.
+    # But a worker told to stop finishes its wait first.
+    xread_block=5_000,
+    socket_timeout=SOCKET_TIMEOUT,
 )
 
 # Run state the API process and the worker both read: what a run is doing lives here, not
 # in either process's memory, so restarting one does not lose it.
-redis = Redis.from_url(REDIS_URL, decode_responses=True)
+redis = Redis.from_url(REDIS_URL, decode_responses=True, socket_timeout=SOCKET_TIMEOUT)
 
 # Run exactly one scheduler; a second would send every scheduled task twice.
 scheduler = TaskiqScheduler(broker=broker, sources=[LabelScheduleSource(broker)])

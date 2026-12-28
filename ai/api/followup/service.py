@@ -73,7 +73,7 @@ async def events(request: Request, account_id: str, last_event_id: str | None) -
     return await store.events(request, account_id, last_event_id)
 
 
-@queue.broker.task(task_name="followup.process")
+@queue.broker.task(task_name="followup.process", ack_type="when_received")
 async def process(run_id: str, token: str, rows: list[dict[str, Any]]) -> None:
     run = await store.claim(run_id)
     if run is not None:

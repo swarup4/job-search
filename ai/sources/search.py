@@ -10,7 +10,6 @@ from typing import NamedTuple
 from config.config import CONFIG
 from sources.base import OTHER_TITLES_KEPT, Filters, Harvest, Posting, plain_text
 from sources.http import Fetcher
-from sources.jobpage import UNREADABLE
 
 STORED_CHECKS_AT_ONCE = CONFIG["discovery"]["stored_checks_at_once"]
 # Workday's page cap is for a loose search; these are already narrowed by title and
@@ -71,15 +70,16 @@ async def harvest_search(
     if limit is not None:
         fresh = fresh[:limit]
 
-    pages = await asyncio.gather(*(http.get_text(url) for url in fresh), return_exceptions=True)
-    for url, page in zip(fresh, pages, strict=True):
-        if isinstance(page, BaseException):
-            harvest.failed += 1
-            continue
-        try:
-            posting = read(page, url)
-        except UNREADABLE:
-            # One malformed posting costs that posting, not the company's whole harvest.
+    async def opened(url: str) -> Posting:
+        page = await http.get_text(url)
+        # Off the loop, and one as each arrives: a skill can open hundreds of pages, and
+        # parsing them in a row holds up everything else in the worker.
+        return await asyncio.to_thread(read, page, url)
+
+    found = await asyncio.gather(*(opened(url) for url in fresh), return_exceptions=True)
+    for url, posting in zip(fresh, found, strict=True):
+        if not isinstance(posting, Posting):
+            # One unreadable posting costs that posting, not the company's whole harvest.
             harvest.failed += 1
             continue
         if not filters.location_wanted(posting.location, posting.country or ""):

@@ -509,13 +509,15 @@ Shortlist and Job details all run on the API. The other sources and the schedule
 - ✅ `P3-27` Redis + Taskiq for scheduling. `ai/config/broker.py` holds a Redis stream broker
   (`REDIS_URL`, default local) and a scheduler that reads each task's `schedule` label. Taskiq,
   not Celery, because Celery 5.7 still runs only sync tasks and every agent here is `async def`.
-  A task is redelivered only after `CONFIG["queue"]["redeliver_after_minutes"]`, which must
-  outlast the longest run. No task is scheduled yet: the daily run is `P3-07`.
+  No task is scheduled yet: the daily run is `P3-07`.
   *2026-12-23: Process (`P3-18`) runs in the Taskiq worker, with its run, queue, stop flag and
   progress in Redis, so reloading `ai` no longer ends it. A run whose worker stops
   heartbeating for 30s is marked failed rather than left `running`. Discovery, analysis and
   scoring followed the same day, on one shared store (`ai/api/runs.py`); `ai/worker.py` is
   the worker's entry*
+  *2026-12-28: a task's message, which carries the login token, is deleted when the worker takes
+  it, so a task is never delivered twice. Every key of a run has an expiry
+  (`CONFIG["queue"]["expire_hours"]`), so Redis deletes what a dead worker leaves by itself*
 
 **Sequence that matters:** one source working end to end beats four half-built connectors. The
 Indeed connector plus content-hash dedup is the smallest thing that makes the three screens real.

@@ -51,9 +51,10 @@ CONFIG = {
     },
     # The Redis task queue (config/broker.py).
     "queue": {
-        # A task still unacknowledged this long is handed to a worker again. It must outlast
-        # the longest run, or a slow run starts a second copy of itself while still going.
-        "redeliver_after_minutes": 360,
+        # Redis deletes each part of a run this long after its last write, which is what
+        # clears up after a worker that died. It must outlast the longest run: a run's token
+        # lasts 8 hours.
+        "expire_hours": 12,
         # A worker in a run refreshes its heartbeat this often; a run whose heartbeat has
         # been gone this long (or that no worker picked up) is marked failed, so the next
         # click can start a new one.

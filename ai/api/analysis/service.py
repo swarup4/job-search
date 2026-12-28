@@ -89,7 +89,7 @@ async def _start(token: str, account_id: str, request: AnalysisRequest) -> tuple
         atOnce=CONFIG["analysis"]["parallel_jobs"],
         startedAt=datetime.now(UTC),
     )
-    await queue.redis.rpush(store.key(run.id, "queue"), *job_ids)
+    await store.write(run.id, "queue", "rpush", *job_ids)
     await store.begin(run, account_id)
     await process.kiq(run.id, token)
     return run, True
@@ -106,7 +106,7 @@ async def _queue(run: AnalysisRun, job_ids: list[str]) -> list[str]:
     if not fresh:
         return []
     key = store.key(run.id, "queue")
-    await queue.redis.rpush(key, *fresh)
+    await store.write(run.id, "queue", "rpush", *fresh)
     if await queue.redis.exists(store.key(run.id, "closed")):
         # Those no longer in the queue were taken after all.
         left = [job_id for job_id in fresh if await queue.redis.lrem(key, 0, job_id)]
@@ -125,7 +125,7 @@ async def events(request: Request, account_id: str, last_event_id: str | None) -
 # --- in the worker ----------------------------------------------------------------
 
 
-@queue.broker.task(task_name="analysis.process")
+@queue.broker.task(task_name="analysis.process", ack_type="when_received")
 async def process(run_id: str, token: str) -> None:
     run = await store.claim(run_id)
     if run is not None:
@@ -158,7 +158,7 @@ async def _execute(run: AnalysisRun, token: str) -> None:
                     on_event=out.emit,
                     run_id=run.id,
                 )
-                await queue.redis.set(closed, "1")
+                await store.write(run.id, "closed", "set", "1")
                 if not await queue.redis.llen(waiting):
                     break
                 await queue.redis.delete(closed)
@@ -173,7 +173,7 @@ async def _execute(run: AnalysisRun, token: str) -> None:
             run.status = "failed"
             run.error = f"{type(error).__name__}: {error}"[:300]
         finally:
-            await queue.redis.set(closed, "1")
+            await store.write(run.id, "closed", "set", "1")
             run.finishedAt = datetime.now(UTC)
             logger.info(
                 "analysis run %s: %d jobs, tokens %s", run.id, len(run.results), usage.summary()

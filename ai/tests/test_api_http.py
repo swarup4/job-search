@@ -17,10 +17,11 @@ import pytest
 from fakeredis import FakeAsyncRedis
 from httpx import ASGITransport, AsyncClient
 
+import worker
 from agents import analysis, matching
 from agents.analysis import AnalysisOutcome, StepResult
 from agents.interview import NotScored
-from api import deps
+from api import deps, runs
 from api import events as event_log
 from api.analysis import service as analysis_api
 from api.discovery import service as discovery_api
@@ -491,10 +492,69 @@ async def test_a_run_no_worker_picks_up_is_failed_and_the_next_start_runs(
     done = events[-1][2]
     assert (done["type"], done["status"]) == ("run_done", "failed")
     assert "worker" in done["error"]
+    async for key in redis.scan_iter(match="jobpilot:*"):
+        assert 0 < await redis.ttl(key) <= runs.KEEP_FINISHED_SECONDS, key
     monkeypatch.setattr(service.process, "kiq", inline)
     second = await start(api, name)
     await finish(name)
     assert second.status_code == 202 and second.json()["id"] != first["id"]
+
+
+async def test_a_page_already_open_hears_that_the_worker_died(
+    api: AsyncClient, monkeypatch: pytest.MonkeyPatch, redis: FakeAsyncRedis
+) -> None:
+    async def no_worker(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    store = discovery_api.store
+    monkeypatch.setattr(event_log, "KEEPALIVE_SECONDS", 0.05)
+    monkeypatch.setattr(discovery_api.process, "kiq", no_worker)
+    run_id = (await start(api, "discovery")).json()["id"]
+    await redis.set(store.key(run_id, "alive"), "1")
+    following = asyncio.create_task(api.get("/api/runs/discovery/events", headers=AUTH))
+    await asyncio.sleep(0.2)
+    assert not following.done()
+
+    long_ago = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    await redis.hset(store.key(run_id, "run"), "startedAt", json.dumps(long_ago))
+    await redis.delete(store.key(run_id, "alive"))
+
+    events = parse_stream((await asyncio.wait_for(following, 5)).text)
+    assert (events[-1][1], events[-1][2]["status"]) == ("run_done", "failed")
+
+
+@pytest.mark.parametrize("name", RUNS)
+async def test_every_part_of_a_run_expires_by_itself(
+    api: AsyncClient,
+    name: str,
+    gate: asyncio.Event,
+    monkeypatch: pytest.MonkeyPatch,
+    redis: FakeAsyncRedis,
+) -> None:
+    """A worker can die at any moment, and then nothing is left running to clean up."""
+
+    async def never_ends(*args: Any) -> None:
+        """Only the end of a run calls this on the client itself."""
+
+    monkeypatch.setattr(redis, "expire", never_ends)
+    gate.clear()
+    await start(api, name)
+    await asyncio.sleep(0.05)
+    if name == "enrichment":
+        await api.post("/api/runs/enrichment/stop", headers=AUTH)
+    gate.set()
+    await finish(name)
+
+    keys = [key async for key in redis.scan_iter(match="jobpilot:*")]
+    parts = {key.rsplit(":", 1)[1] for key in keys}
+    assert {"current", "run", "owner", "events"} < parts
+    for key in keys:
+        assert await redis.ttl(key) > runs.KEEP_FINISHED_SECONDS, key
+
+
+def test_a_worker_deletes_a_runs_message_when_it_takes_it() -> None:
+    """It carries the caller's token, so it must not wait for a run that may never end."""
+    assert [task.labels["ack_type"] for task in worker.TASKS] == ["when_received"] * 5
 
 
 # --- starting and stopping -----------------------------------------------------------

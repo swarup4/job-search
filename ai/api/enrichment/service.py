@@ -94,7 +94,7 @@ async def start(
             startedAt=datetime.now(UTC),
         )
         if job_ids:
-            await queue.redis.rpush(store.key(run.id, "queue"), *job_ids)
+            await store.write(run.id, "queue", "rpush", *job_ids)
         await store.begin(run, account_id)
         await process.kiq(run.id, token)
         return run, True
@@ -108,9 +108,9 @@ async def _queue(run: EnrichmentRun, job_ids: list[str]) -> None:
         and not await queue.redis.sismember(store.key(run.id, "attempted"), job_id)
     ]  # fmt: skip
     if fresh:
-        await queue.redis.rpush(store.key(run.id, "queue"), *fresh)
+        await store.write(run.id, "queue", "rpush", *fresh)
     if run.mode == "chosen":
-        run.total = await queue.redis.hincrby(store.key(run.id, "run"), "total", len(fresh))
+        run.total = await store.write(run.id, "run", "hincrby", "total", len(fresh))
     await store.emit(run.id, {"type": "queued", "jobIds": fresh, "total": run.total})
 
 
@@ -119,7 +119,7 @@ async def stop(account_id: str) -> EnrichmentRun:
     current = await store.current()
     if current is None or current[1] != account_id or current[0].status != "running":
         raise Invalid("you have no enrichment run going")
-    await queue.redis.set(store.key(current[0].id, "stopping"), "1")
+    await store.write(current[0].id, "stopping", "set", "1")
     return current[0]
 
 
@@ -130,7 +130,7 @@ async def events(request: Request, account_id: str, last_event_id: str | None) -
 # --- in the worker ----------------------------------------------------------------
 
 
-@queue.broker.task(task_name="enrichment.process")
+@queue.broker.task(task_name="enrichment.process", ack_type="when_received")
 async def process(run_id: str, token: str) -> None:
     run = await store.claim(run_id)
     if run is not None:
@@ -202,7 +202,7 @@ async def _execute(run: EnrichmentRun, token: str) -> None:
                 if job is None:
                     return
                 attempted.add(job["id"])
-                await queue.redis.sadd(store.key(run.id, "attempted"), job["id"])
+                await store.write(run.id, "attempted", "sadd", job["id"])
             finished(await _enrich_one(job, out, run.id))
 
     async def drain() -> None:

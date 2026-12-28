@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { RETRY_DELAYS_MS } from "@/hooks/useRun";
 import { followRun } from "@/services";
 import { RUN_STARTED, stampOf } from "@/lib/progress";
 
@@ -19,18 +20,20 @@ export function useRunWatch(kind) {
     useEffect(() => {
         let controller = null;
 
-        async function follow() {
+        async function follow(attempt = 0) {
             controller?.abort();
             const mine = new AbortController();
             controller = mine;
             let state = null;
             let lastAt = null;
             let inHand = null;
+            let retry = attempt;
             const push = () => setSnapshot(state && { ...state, durations: [...state.durations] });
             try {
-                await followRun(kind, {
+                const outcome = await followRun(kind, {
                     signal: mine.signal,
                     onEvent: (event) => {
+                        retry = 0;
                         const at = stampOf(event);
                         if (event.type === "run_started") {
                             const run = event.run;
@@ -73,9 +76,21 @@ export function useRunWatch(kind) {
                         push();
                     },
                 });
+                if (outcome?.none) {
+                    if (!mine.signal.aborted) setSnapshot(null);
+                    return;
+                }
             } catch {
-                // The sidebar is a summary: a dropped stream leaves the last snapshot shown.
+                // Dropped or unreachable: tried again below, like a stream that just closed.
             }
+            if (mine.signal.aborted || state?.finishedAt) return;
+            if (retry < RETRY_DELAYS_MS.length) {
+                await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[retry]));
+                if (!mine.signal.aborted) follow(retry + 1);
+                return;
+            }
+            // Nothing is known about the run any more, and its clock would keep counting.
+            setSnapshot(null);
         }
 
         const onStarted = (event) => {
