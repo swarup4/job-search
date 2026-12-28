@@ -1221,5 +1221,25 @@
       "company": "15154"
     },
     "enabled": true
+  },
+  {
+    "name": "Siemens",
+    "careersUrl": "https://jobs.siemens.com/externaljobs",
+    "platform": "avature",
+    "config": {
+      "host": "jobs.siemens.com",
+      "site": "externaljobs"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Tesco",
+    "careersUrl": "https://careers.tesco.com/careers",
+    "platform": "avature",
+    "config": {
+      "host": "careers.tesco.com",
+      "site": "careers"
+    },
+    "enabled": true
   }
 ]

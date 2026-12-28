@@ -20,6 +20,7 @@ class Platform(StrEnum):
     SITEMAP = "sitemap"
     SUCCESSFACTORS = "successfactors"
     ZWAYAM = "zwayam"
+    AVATURE = "avature"
 
 
 class Mode(StrEnum):
@@ -39,6 +40,7 @@ CONFIG_KEYS: dict[Platform, set[str]] = {
     Platform.SITEMAP: {"host"},
     Platform.SUCCESSFACTORS: {"host"},
     Platform.ZWAYAM: {"host", "company"},
+    Platform.AVATURE: {"host", "site"},
 }
 # These values are placed into the URLs the AI tier fetches.
 _CONFIG_VALUE = re.compile(r"[\w.-]+")

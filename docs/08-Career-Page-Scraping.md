@@ -129,6 +129,17 @@ reads from the site's own script.
 - Zwayam refuses full-text requests that come quickly, so they are sent one at a time, a second apart. A
   first run on Persistent takes a few minutes. Later runs only fetch new jobs.
 
+### Avature sites
+
+`ai/sources/avature.py` reads Siemens and Tesco through their own search page. Its settings are the host and the
+site's name in the address (`externaljobs` for Siemens, `careers` for Tesco).
+
+- Each target title is searched as an exact phrase together with your country, and so is each skill.
+- The list shows each job's place, so a job elsewhere is not opened. One that says "Multiple Locations" is.
+- Tesco's job pages carry `JobPosting` data. Siemens' do not, so their labelled fields are read instead.
+- Some Siemens jobs say only "Any Siemens location in the world". They name no country, so they are left out.
+- Avature and SuccessFactors share their search-then-open steps in `ai/sources/search.py`.
+
 ### Testing a board
 
 **Test**, when adding or editing a company, calls `POST /api/companies/test` with the platform and settings
@@ -317,8 +328,8 @@ EXL (Oracle), Walmart (Workday), LTIMindtree (SuccessFactors), Clari (Salesloft'
 and Fujitsu and Whatfix (their sitemaps). Eight wait for an adapter: ITC Infotech, Cyient,
 Persistent, Coforge, Siemens, Tesco, Mercedes-Benz and Atlassian. The other 19 are Capture only, 32 in all.
 
-**Update 2026-12-28:** ITC Infotech, Cyient, Persistent and Coforge are scraped through Zwayam, so 78 are
-scraped and four still wait: Siemens, Tesco, Mercedes-Benz and Atlassian.
+**Update 2026-12-28:** ITC Infotech, Cyient, Persistent and Coforge are scraped through Zwayam, and
+Siemens and Tesco through Avature, so 80 are scraped and two still wait: Mercedes-Benz and Atlassian.
 
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open

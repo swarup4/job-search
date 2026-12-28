@@ -1315,13 +1315,13 @@ Stage 1 is the foundation the rest share. Stages 2–7 are ordered by how many c
 unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 
 **Order from here (2026-12-27):** Stage 10's Companies page, so each new platform is easy to add and
-test → 7 SuccessFactors → 6 Zwayam (all three done) → Avature (`P12-32`) →
+test → 7 SuccessFactors → 6 Zwayam → Avature (`P12-32`) (all four done) →
 single-company sites (Stage 5: `P12-19`, `P12-20`, `P12-53`).
 
 **What "the whole list" means.** Of the 118 companies, as of
-2026-12-28: 78 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
-board, and HubSpot has no India jobs) and 4 are pending. Siemens and
-Tesco wait for Avature (`P12-32`), Mercedes-Benz for `P12-20`, and Atlassian for `P12-53`.
+2026-12-28: 80 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
+board, and HubSpot has no India jobs) and 2 are pending: Mercedes-Benz waits
+for `P12-20`, and Atlassian for `P12-53`.
 An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1334,7 +1334,7 @@ An investigation that ends in "not possible" moves that company to Capture only.
 | 6 | Zwayam | 4 | ✅ | `P12-23`…`P12-25` |
 | 7 | SAP SuccessFactors | 7 | ✅ | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | — | ⛔ | `P12-29`, `P12-30` |
-| 9 | The remaining platforms | 20 | 🟡 | `P12-31`…`P12-35` |
+| 9 | The remaining platforms | 20 | ✅ | `P12-31`…`P12-35` |
 | 10 | Companies page and running it | — | 🟡 only `P3-07` open | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
 | 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
 
@@ -1502,7 +1502,7 @@ bot challenge. The plan doesn't try to get past one. Those companies are covered
 extension's capture button instead, when you open a posting yourself.
 
 #### Stage 9 — The remaining platforms, one at a time
-🟡 **links checked 2026-12-27; Avature is next here.** **20 companies** on platforms each used by only one to three of them. Each task
+✅ **done 2026-12-28.** **20 companies** on platforms each used by only one to three of them. Each task
 is an investigation that ends in one of two outcomes: an adapter, or "extension capture
 only".
 
@@ -1510,9 +1510,10 @@ only".
   whether the career site issues one anonymously. *2026-12-27: Mphasis and UST are Capture only.
   LTIMindtree is read from its SuccessFactors site, which had only 2 or 3 India jobs.
   Left out 2026-12-28*
-- ⬜ `P12-32` 🟡 *(was `P3-62`, 08·P9-02)* Avature: Deloitte, Tesco, Siemens. Check Deloitte's robots.txt first,
+- ✅ `P12-32` 🟡 *(was `P3-62`, 08·P9-02)* Avature: Deloitte, Tesco, Siemens. Check Deloitte's robots.txt first,
   since it ends in a catch-all `Disallow`. *2026-12-27: Deloitte is read through SuccessFactors.
-  Tesco (42 India jobs, with `JobPosting` data) and Siemens (934 results for "india", without) are left*
+  Tesco (42 India jobs, with `JobPosting` data) and Siemens (934 results for "india", without) are left.
+  2026-12-28: both are read by `ai/sources/avature.py`, added and switched on*
 - ⛔ `P12-33` 🟡 *(was `P3-63`, 08·P9-03)* Phenom: Virtusa (Akamai-blocked), Snowflake, NatWest (Cloudflare;
   Workday underneath is unconfirmed). *2026-12-27: Virtusa is Capture only; Snowflake
   and NatWest are read through their sitemaps. Left out 2026-12-28*

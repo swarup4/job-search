@@ -25,7 +25,7 @@ _JSON = re.compile(
 )
 # SuccessFactors writes "Fri Dec 18 02:00:00 UTC 2026". A date like 06/05/2026 is left
 # out, because nothing says which number is the month.
-_DATES = ("%a %b %d %H:%M:%S UTC %Y", "%Y/%m/%d")
+_DATES = ("%a %b %d %H:%M:%S UTC %Y", "%Y/%m/%d", "%d-%b-%Y")
 # Wipro writes the country into the address only: `…-IND-560035/1380509955/`.
 _CODE = re.compile(r"-([A-Z]{3})(?=[-/])")
 # Fujitsu names cities and never a country.
@@ -39,7 +39,11 @@ _INDIAN_CITY = re.compile(
 
 def read(page: str, url: str, company: str, ref: str) -> Posting:
     """`ref` identifies the job when the page gives no reference of its own."""
-    data = _json_ld(page) or _marked(page, url)
+    return from_data(json_ld(page) or _marked(page, url), url, company, ref)
+
+
+def from_data(data: dict[str, Any], url: str, company: str, ref: str) -> Posting:
+    """`data` has the names schema.org gives the fields of a `JobPosting`."""
     html = data["description"]
     if not plain_text(html).strip():
         raise ValueError("the posting has no description")
@@ -55,7 +59,7 @@ def read(page: str, url: str, company: str, ref: str) -> Posting:
         company=company,
         location=location,
         country=country,
-        jobType=JOB_TYPES.get(kind.lower().replace("_", " ")) if isinstance(kind, str) else None,
+        jobType=JOB_TYPES.get(re.sub("[_-]", " ", kind.lower())) if isinstance(kind, str) else None,
         workMode="remote" if data.get("jobLocationType") == "TELECOMMUTE" else None,
         postedAt=_date(data.get("datePosted")),
         listingUrl=url,
@@ -79,7 +83,7 @@ def _date(text: str | None) -> datetime | None:
     return None
 
 
-def _json_ld(page: str) -> dict[str, Any] | None:
+def json_ld(page: str) -> dict[str, Any] | None:
     for block in _JSON.findall(page):
         try:
             # Not strict: some descriptions carry raw line breaks.
