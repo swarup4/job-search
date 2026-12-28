@@ -50,6 +50,7 @@ class Fetcher:
         )
         self._robots: dict[str, RobotFileParser] = {}
         self._slots: dict[str, asyncio.Semaphore] = {}
+        self._turns: dict[str, asyncio.Lock] = {}
         # Origins whose robots.txt never answered: refused like a "no", reported apart.
         self._unread: set[str] = set()
 
@@ -82,6 +83,20 @@ class Fetcher:
 
     async def post_json(self, url: str, body: dict[str, Any]) -> Any:
         return (await self._send("POST", url, json=body)).json()
+
+    async def post_json_slowly(self, url: str, body: dict[str, Any], pause: float) -> Any:
+        """One at a time for the whole host, whichever company asks, then a pause: for a
+        host that refuses requests that come faster."""
+        async with self._turns.setdefault(urlsplit(url).netloc, asyncio.Lock()):
+            try:
+                return await self.post_json(url, body)
+            finally:
+                await asyncio.sleep(pause)
+
+    async def post_form(self, url: str, fields: dict[str, str]) -> Any:
+        """As multipart, the way a browser sends a form built in script."""
+        files = {name: (None, value) for name, value in fields.items()}
+        return (await self._send("POST", url, files=files)).json()
 
     async def get_text(self, url: str) -> str:
         return (await self._send("GET", url, headers={"Accept": "text/html"})).text

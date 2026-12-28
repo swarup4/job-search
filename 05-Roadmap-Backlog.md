@@ -1315,13 +1315,13 @@ Stage 1 is the foundation the rest share. Stages 2–7 are ordered by how many c
 unlocks. Stage 11 goes beyond the sheet: it finds new companies to add.
 
 **Order from here (2026-12-27):** Stage 10's Companies page, so each new platform is easy to add and
-test → 7 SuccessFactors → 6 Zwayam → Avature (`P12-32`) →
+test → 7 SuccessFactors → 6 Zwayam (all three done) → Avature (`P12-32`) →
 single-company sites (Stage 5: `P12-19`, `P12-20`, `P12-53`).
 
-**What "the whole list" means.** Of the 118 companies, after all their careers links were checked on
-2026-12-27: 74 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
-board, and HubSpot has no India jobs) and 8 are pending. Persistent, Cyient, Coforge and ITC Infotech wait for Zwayam (Stage 6), Siemens and
-Tesco for Avature (`P12-32`), Mercedes-Benz for `P12-20`, and Atlassian for `P12-53`.
+**What "the whole list" means.** Of the 118 companies, as of
+2026-12-28: 78 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
+board, and HubSpot has no India jobs) and 4 are pending. Siemens and
+Tesco wait for Avature (`P12-32`), Mercedes-Benz for `P12-20`, and Atlassian for `P12-53`.
 An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1331,7 +1331,7 @@ An investigation that ends in "not possible" moves that company to Capture only.
 | 3 | Oracle Recruiting Cloud | 8 | ✅ | `P12-13`…`P12-16` |
 | 4 | Greenhouse, Lever, Eightfold | 20 | 🟡 | `P12-17`, `P12-18` |
 | 5 | Company-specific adapters | 8 | 🟡 | `P12-19`…`P12-22`, `P12-53` |
-| 6 | Zwayam | 4 | ⬜ | `P12-23`…`P12-25` |
+| 6 | Zwayam | 4 | ✅ | `P12-23`…`P12-25` |
 | 7 | SAP SuccessFactors | 7 | ✅ | `P12-26`…`P12-28` |
 | 8 | Render + parse fallback | — | ⛔ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | 🟡 | `P12-31`…`P12-35` |
@@ -1457,14 +1457,18 @@ outage there that day.
   SuccessFactors site (`P12-27`), and Intuit is read through its sitemap (`P12-52`)*
 
 #### Stage 6 — Zwayam
-⬜ **not started** (reopened 2026-12-27). **4 Indian IT services companies** on one identical Angular app.
+✅ **built and added 2026-12-28.** **4 Indian IT services companies** on one identical Angular app.
 
-- ⬜ `P12-23` 🟡 *(was `P3-54`, 08·P6-01)* Capture the real request once in a browser (DevTools → Network). The
+- ✅ `P12-23` 🟡 *(was `P3-54`, 08·P6-01)* Capture the real request once in a browser (DevTools → Network). The
   endpoints are known (`public.zwayam.com/jobs-service/v1/jobs/search`), but a hand-built payload
-  returns 400
-- ⬜ `P12-24` 🟡 *(was `P3-55`, 08·P6-02)* `ai/sources/zwayam.py`, keyed by `companyId`: ITC Infotech `15154`,
-  find the others the same way. Happiest Minds (`15974`) is Capture only: its own site refuses crawlers
-- ⬜ `P12-25` 🟡 *(was `P3-56`, 08·P6-03)* Seed ITC Infotech, Cyient, Persistent and Coforge
+  returns 400. *2026-12-28: the site uses `/jobs/search` with form fields, not JSON. It cuts
+  descriptions off, so the full text comes from `/jobs-service/v1/jobs/careersite`*
+- ✅ `P12-24` 🟡 *(was `P3-55`, 08·P6-02)* `ai/sources/zwayam.py`, keyed by `companyId`: ITC Infotech `15154`,
+  find the others the same way. Happiest Minds (`15974`) is Capture only: its own site refuses crawlers.
+  *2026-12-28: a trial that saved nothing read all four boards: Persistent 581 jobs, Cyient 288, Coforge
+  147, ITC Infotech 57. Full texts are fetched one a second, because Zwayam refuses faster requests*
+- ✅ `P12-25` 🟡 *(was `P3-56`, 08·P6-03)* Seed ITC Infotech, Cyient, Persistent and Coforge. *2026-12-28: all
+  four added and switched on*
 
 #### Stage 7 — SAP SuccessFactors
 ✅ **built and added 2026-12-27.** **7 companies**, most of them large Indian employers.

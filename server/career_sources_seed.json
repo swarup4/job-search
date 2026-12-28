@@ -1181,5 +1181,45 @@
       "host": "whatfix101.hire.trakstar.com"
     },
     "enabled": true
+  },
+  {
+    "name": "Persistent Systems",
+    "careersUrl": "https://careers.persistent.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "careers.persistent.com",
+      "company": "16344"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Cyient",
+    "careersUrl": "https://careers.cyient.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "careers.cyient.com",
+      "company": "15486"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Coforge",
+    "careersUrl": "https://careers.coforge.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "careers.coforge.com",
+      "company": "15173"
+    },
+    "enabled": true
+  },
+  {
+    "name": "ITC Infotech",
+    "careersUrl": "https://jobs.itcinfotech.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "jobs.itcinfotech.com",
+      "company": "15154"
+    },
+    "enabled": true
   }
 ]

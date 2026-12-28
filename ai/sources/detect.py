@@ -2,7 +2,7 @@
 
 A board's own address says it outright. A company's branded site usually links to or
 embeds its board, so that page is fetched once and searched. Failing that, the site itself
-may be readable, through a SuccessFactors search page or its sitemap. Nothing is guessed: no
+may be readable: as a Zwayam site, or through a SuccessFactors search page or its sitemap. Nothing is guessed: no
 board found, or several, is said rather than picked from.
 """
 
@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel, Field
 
-from sources import sitemap, successfactors
+from sources import sitemap, successfactors, zwayam
 from sources.http import Fetcher, RobotsDisallowed
 
 _NAME = r"[\w-]+(?:\.[\w-]+)*"
@@ -104,6 +104,10 @@ async def detect(url: str, http: Fetcher) -> Detection:
         if oracle is not None:
             return await _oracle(found, oracle, http)
         host = (urlsplit(url).hostname or "").lower()
+        settings = await zwayam.config_in(page or "", host, http)
+        if settings is not None:
+            found.platform, found.config = "zwayam", settings
+            return found
         # A site often has both; its own search can narrow by country and by skill.
         for platform, adapter in (("successfactors", successfactors), ("sitemap", sitemap)):
             if await adapter.readable(host, http):

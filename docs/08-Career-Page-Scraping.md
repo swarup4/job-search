@@ -115,6 +115,20 @@ Both adapters read job pages with `ai/sources/jobpage.py`. When a page names cit
 Fujitsu's do, India is read from the names of its large cities. A date such as 06/05/2026 is left out, because
 nothing says which number is the month.
 
+### Zwayam sites
+
+`ai/sources/zwayam.py` reads Persistent, Cyient, Coforge and ITC Infotech, whose careers sites are the same
+app over one shared search. Its settings are the host and the company's number, which **Find platform**
+reads from the site's own script.
+
+- The search belongs to Zwayam, so the company's own robots.txt is checked first. Happiest Minds uses
+  Zwayam too, but its site refuses crawlers, so it stays Capture only.
+- The search is not narrowed by title: the whole board is read, about ten jobs a page.
+- The search cuts each description off at 300 characters, so each matching job's full text is a second
+  request. A job whose text cannot be read is counted as failed, and is tried again on the next run.
+- Zwayam refuses full-text requests that come quickly, so they are sent one at a time, a second apart. A
+  first run on Persistent takes a few minutes. Later runs only fetch new jobs.
+
 ### Testing a board
 
 **Test**, when adding or editing a company, calls `POST /api/companies/test` with the platform and settings
@@ -302,6 +316,9 @@ these two groups and the five ⚠ Workday rows are registered as Capture only, 1
 EXL (Oracle), Walmart (Workday), LTIMindtree (SuccessFactors), Clari (Salesloft's Greenhouse board),
 and Fujitsu and Whatfix (their sitemaps). Eight wait for an adapter: ITC Infotech, Cyient,
 Persistent, Coforge, Siemens, Tesco, Mercedes-Benz and Atlassian. The other 19 are Capture only, 32 in all.
+
+**Update 2026-12-28:** ITC Infotech, Cyient, Persistent and Coforge are scraped through Zwayam, so 78 are
+scraped and four still wait: Siemens, Tesco, Mercedes-Benz and Atlassian.
 
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open

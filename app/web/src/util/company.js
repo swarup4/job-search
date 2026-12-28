@@ -7,6 +7,7 @@ export const PLATFORMS = {
     greenhouse: { label: "Greenhouse", keys: ["board"] },
     lever: { label: "Lever", keys: ["board"] },
     successfactors: { label: "SuccessFactors", keys: ["host"] },
+    zwayam: { label: "Zwayam", keys: ["host", "company"] },
     sitemap: { label: "Sitemap", keys: ["host"] },
 };
 

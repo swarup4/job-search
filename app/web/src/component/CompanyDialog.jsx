@@ -16,6 +16,7 @@ const SETTING_LABEL = {
     site: "Site",
     host: "Host",
     board: "Board",
+    company: "Company number",
 };
 
 /**
