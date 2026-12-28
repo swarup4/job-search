@@ -1241,5 +1241,14 @@
       "site": "careers"
     },
     "enabled": true
+  },
+  {
+    "name": "Mercedes-Benz",
+    "careersUrl": "https://jobs.mercedes-benz.com/",
+    "platform": "beesite",
+    "config": {
+      "host": "jobs.api.mercedes-benz.com"
+    },
+    "enabled": true
   }
 ]

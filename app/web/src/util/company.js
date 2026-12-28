@@ -8,6 +8,7 @@ export const PLATFORMS = {
     lever: { label: "Lever", keys: ["board"] },
     successfactors: { label: "SuccessFactors", keys: ["host"] },
     avature: { label: "Avature", keys: ["host", "site"] },
+    beesite: { label: "BeeSite", keys: ["host"] },
     zwayam: { label: "Zwayam", keys: ["host", "company"] },
     sitemap: { label: "Sitemap", keys: ["host"] },
 };

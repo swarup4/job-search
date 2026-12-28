@@ -21,6 +21,7 @@ class Platform(StrEnum):
     SUCCESSFACTORS = "successfactors"
     ZWAYAM = "zwayam"
     AVATURE = "avature"
+    BEESITE = "beesite"
 
 
 class Mode(StrEnum):
@@ -41,6 +42,7 @@ CONFIG_KEYS: dict[Platform, set[str]] = {
     Platform.SUCCESSFACTORS: {"host"},
     Platform.ZWAYAM: {"host", "company"},
     Platform.AVATURE: {"host", "site"},
+    Platform.BEESITE: {"host"},
 }
 # These values are placed into the URLs the AI tier fetches.
 _CONFIG_VALUE = re.compile(r"[\w.-]+")
