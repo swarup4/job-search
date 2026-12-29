@@ -132,7 +132,7 @@ async def run_source(
         if budget.spent:
             break
         try:
-            new = await ingest(posting)
+            new = await ingest(posting, open_search=source.get("directory", False))
         except JobPilotApiError as error:
             # No token fails every write the same way; that is the run's problem,
             # not this posting's.
@@ -153,6 +153,7 @@ async def run_all(
     on_result: Callable[[str, dict[str, Any]], None] | None = None,
     limit: int | None = None,
     expire: bool = True,
+    at_once: int | None = None,
 ) -> list[tuple[str, dict[str, Any]]]:
     """`sources` defaults to every enabled one, `filters` to the account's saved
     Search targets. `on_result` hears each company as it finishes, which is how a
@@ -163,7 +164,7 @@ async def run_all(
         sources = await client.list_career_sources(enabled=True)
     if filters is None:
         filters = Filters.from_preferences(await client.get_preferences())
-    slots = asyncio.Semaphore(COMPANIES_AT_ONCE)
+    slots = asyncio.Semaphore(at_once or COMPANIES_AT_ONCE)
     budget = Budget(limit)
 
     async with Fetcher() as http:

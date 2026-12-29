@@ -49,7 +49,7 @@ export function DiscoveryRunPanel() {
                     <span className="font-medium text-foreground">When does it run?</span> Only when you
                     press <span className="font-medium text-foreground">Run discovery</span> or{" "}
                     <span className="font-medium text-foreground">Agent search</span> — there is no schedule yet.
-                    Each run searches every enabled company with your saved Search targets,
+                    Each run searches every enabled company, and others when Open search is on, with your saved Search targets,
                     respects robots.txt with at most two requests per site, and skips postings it has
                     already stored.
                 </p>
@@ -77,6 +77,7 @@ function LiveRun({ run, running }) {
                     skipped ? ` · ${skipped} skipped, limit reached` : ""
                 }`}
             />
+            <OpenSearch run={run} running={running} />
             <KV label="Found" value={describeTotals(totals)} />
             {bySkill ? <KV label="Matched on a skill" value={`${bySkill} posting${bySkill === 1 ? "" : "s"}`} /> : null}
             {run.filters ? (
@@ -98,6 +99,42 @@ function LiveRun({ run, running }) {
                         </Badge>
                     ))}
                 </div>
+            ) : null}
+        </>
+    );
+}
+
+/** The part of a run that goes beyond the company list. */
+function OpenSearch({ run, running }) {
+    if (!run.openSearch) return null;
+    const { directory, openCompanies } = run;
+    const checking = running && openCompanies == null;
+
+    return (
+        <>
+            <KV label="Open search" value={
+                openCompanies != null
+                    ? `${openCompanies} companies outside your list`
+                    : !running
+                      ? "not reached"
+                      : directory
+                        ? "looking for companies"
+                        : "after your companies"
+            } />
+            {directory && !directory.error ? (
+                <KV
+                    label={checking ? "Companies checked" : "Directory updated"}
+                    value={
+                        checking && !directory.total
+                            ? "reading the public index…"
+                            : `${directory.checked.toLocaleString()} of ${directory.total.toLocaleString()} · ${directory.added} added`
+                    }
+                />
+            ) : null}
+            {directory?.error ? (
+                <p className="text-[12px] text-risk-ink">
+                    New companies could not be looked up, so the ones already known were used: {directory.error}
+                </p>
             ) : null}
         </>
     );

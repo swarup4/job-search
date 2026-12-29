@@ -8,6 +8,7 @@ import { useRefreshStatus } from "@/hooks/useStatus";
 import { toast } from "@/component/ui/toast";
 
 const DiscoveryContext = createContext(null);
+const OPEN_SEARCH_KEY = "jobpilot_open_search";
 
 /**
  * One copy of the career sources and the current run for the whole Settings page,
@@ -18,6 +19,9 @@ const DiscoveryContext = createContext(null);
 export function DiscoveryProvider({ children }) {
     const [sources, setSources] = useState(null);
     const [starting, setStarting] = useState(false);
+    const [openSearch, setOpenSearchState] = useState(false);
+    // Read after mount: the server renders this page too, and has no localStorage.
+    useEffect(() => setOpenSearchState(localStorage.getItem(OPEN_SEARCH_KEY) === "true"), []);
     const loading = useRef(false);
     const refreshStatus = useRefreshStatus();
     // loadSources reports into the run's error line, which exists only after useRun.
@@ -54,14 +58,26 @@ export function DiscoveryProvider({ children }) {
     }, [loadSources]);
 
     /** `limit`: stop once that many new jobs are stored; omitted, scrape everything.
-     * `agent`: keep trying other titles until the limit is met. */
+     * `agent`: keep trying other titles until the limit is met. The open search switch
+     * applies to both. */
     async function start(limit, { agent = false } = {}) {
         setStarting(true);
         try {
-            await poll.start(limit || agent ? { ...(limit ? { limit } : {}), ...(agent ? { agent } : {}) } : undefined);
+            const body = {
+                ...(limit ? { limit } : {}),
+                ...(agent ? { agent } : {}),
+                ...(openSearch ? { openSearch } : {}),
+            };
+            await poll.start(Object.keys(body).length ? body : undefined);
         } finally {
             setStarting(false);
         }
+    }
+
+    /** Kept in this browser, so the switch stays as you left it. */
+    function setOpenSearch(on) {
+        localStorage.setItem(OPEN_SEARCH_KEY, String(on));
+        setOpenSearchState(on);
     }
 
     /** Saved at once — there is no Save button for these. The switch moves first and
@@ -88,6 +104,8 @@ export function DiscoveryProvider({ children }) {
         start,
         checkAgain: poll.checkAgain,
         setEnabled,
+        openSearch,
+        setOpenSearch,
     };
     return <DiscoveryContext.Provider value={value}>{children}</DiscoveryContext.Provider>;
 }

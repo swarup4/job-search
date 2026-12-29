@@ -16,8 +16,9 @@ async def start_discovery(
     who: Caller, response: Response, body: DiscoveryRequest | None = None
 ) -> DiscoveryRun:
     token, account_id = who
+    body = body or DiscoveryRequest()
     run, started = await service.start(
-        token, account_id, body.limit if body else None, agent=body.agent if body else False
+        token, account_id, body.limit, agent=body.agent, open_search=body.openSearch
     )
     if not started:
         # Yours already: answer it, and the page follows it rather than showing an error.

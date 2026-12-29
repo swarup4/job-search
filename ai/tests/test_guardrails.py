@@ -93,10 +93,18 @@ def test_no_hosted_llm_endpoint_appears_in_code_or_env_templates() -> None:
 
 
 def test_no_hosted_llm_sdk_is_imported() -> None:
+    """LangChain and the OpenAI client under it are for config/llm.py alone, which refuses an
+    address that is not local. A model built anywhere else skips that check."""
     python = hits(
-        r"^\s*(import|from)\s+(openai|anthropic|google\.generativeai|cohere|mistralai|groq)\b",
+        r"^\s*(import|from)\s+(openai|anthropic|google\.generativeai|cohere|mistralai|groq"
+        r"|lang(chain|graph|smith)\w*)\b",
         "ai", "server",
     )  # fmt: skip
+    python = [
+        line
+        for line in python
+        if not line.startswith(("ai/config/llm.py:", "ai/tests/test_llm.py:"))
+    ]
     javascript = hits(r"""from\s+["'](openai|@anthropic-ai/sdk|@google/generative-ai)["']""", "app")
     assert python + javascript == []
 

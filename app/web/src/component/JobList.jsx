@@ -9,7 +9,7 @@ import { Panel } from "@/component/ui/panel";
 import { Tooltip } from "@/component/ui/tooltip";
 import { buttonVariants } from "@/component/ui/button";
 import { ROUTES } from "@/routes";
-import { JOB_TYPE_LABEL, SOURCE_LABEL, WORK_MODE_LABEL, ago } from "@/util/helper";
+import { JOB_TYPE_LABEL, WORK_MODE_LABEL, ago, sourceLabel } from "@/util/helper";
 
 
 /**
@@ -207,7 +207,7 @@ export function toListItem(job, summary, { shortlisted = false } = {}) {
     company: job.company,
     location: job.location,
     posted: ago(job.postedAt ?? job.discoveredAt) ?? "recently",
-    source: SOURCE_LABEL[job.source] ?? job.source,
+    source: sourceLabel(job),
     type: JOB_TYPE_LABEL[job.jobType] ?? null,
     mode: WORK_MODE_LABEL[job.workMode] ?? null,
     salary: job.salaryText,

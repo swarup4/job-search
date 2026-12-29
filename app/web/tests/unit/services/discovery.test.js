@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     createCareerSource,
     detectCompany,
+    getCompanyByName,
     getTierSettings,
     listCareerSources,
     testBoard,
@@ -16,6 +17,15 @@ describe("discovery service", () => {
     it("lists career sources on the API server", async () => {
         await listCareerSources();
         expect(onlyRequest(mocks.api)).toMatchObject({ method: "GET", url: "/career-source" });
+    });
+
+    it("finds a company by the name its jobs carry", async () => {
+        await getCompanyByName("AT&T");
+        expect(onlyRequest(mocks.api)).toMatchObject({
+            method: "GET",
+            url: "/career-source/getByName",
+            params: { name: "AT&T" },
+        });
     });
 
     it("patches one source", async () => {

@@ -1,7 +1,7 @@
 import re
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
 import pymongo
 from beanie import Document, PydanticObjectId
@@ -127,6 +127,9 @@ class CareerSource(Document):
     config: dict[str, str] = Field(default_factory=dict)
     enabled: bool = True
     notes: str | None = None
+    # Found by open search, not on the company list. Adding it to the list clears this;
+    # `enabled` false on one of these is a company the user hid.
+    directory: bool = False
     lastRunAt: datetime | None = None
     lastResult: RunResult | None = None
     # Broken runs in a row; a good one sets it back to 0.
@@ -139,6 +142,9 @@ class CareerSource(Document):
         indexes = [
             pymongo.IndexModel([("name", pymongo.ASCENDING)], unique=True),
             pymongo.IndexModel([("enabled", pymongo.ASCENDING), ("platform", pymongo.ASCENDING)]),
+            pymongo.IndexModel(
+                [("directory", pymongo.ASCENDING), ("lastRunAt", pymongo.ASCENDING)]
+            ),
         ]
 
 
@@ -166,6 +172,8 @@ class CareerSourceUpdate(BaseModel):
     config: dict[str, str] | None = None
     enabled: bool | None = None
     notes: str | None = None
+    # Only ever cleared: a listed company does not go back to the directory.
+    directory: Literal[False] | None = None
 
 
 class CareerSourceRead(BaseModel):
@@ -180,6 +188,7 @@ class CareerSourceRead(BaseModel):
     config: dict[str, str]
     enabled: bool
     notes: str | None = None
+    directory: bool
     lastRunAt: datetime | None = None
     lastResult: RunResult | None = None
     failedRuns: int
@@ -187,3 +196,9 @@ class CareerSourceRead(BaseModel):
 
 class CareerSourceCreated(BaseModel):
     id: PydanticObjectId
+
+
+class DirectoryAdded(BaseModel):
+    """`added` leaves out the companies already known, by their board or their name."""
+
+    added: int

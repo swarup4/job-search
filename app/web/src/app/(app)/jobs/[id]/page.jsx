@@ -15,6 +15,7 @@ import { Badge } from "@/component/ui/badge";
 import { Panel, PanelBody, PanelHeader, PanelTitle } from "@/component/ui/panel";
 import { Button, buttonVariants } from "@/component/ui/button";
 import { Tooltip } from "@/component/ui/tooltip";
+import { OpenSearchCompany } from "@/component/OpenSearchCompany";
 import { ShortlistButton } from "@/component/ShortlistButton";
 import { JobSteps, placeInRun, useAnalysis } from "@/component/Analysis";
 import {
@@ -26,7 +27,7 @@ import { useRefreshStatus } from "@/hooks/useStatus";
 import { MATCH_SCORED } from "@/hooks/useScoringRun";
 import { ROUTES } from "@/routes";
 import { renderMarkdown } from "@/util/markdown";
-import { JOB_TYPE_LABEL, SOURCE_LABEL, WORK_MODE_LABEL, ago, cn } from "@/util/helper";
+import { JOB_TYPE_LABEL, WORK_MODE_LABEL, ago, cn, sourceLabel } from "@/util/helper";
 
 
 /**
@@ -156,7 +157,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             <p className="text-[15px] text-muted-foreground">{job.company}</p>
                             <ExpiredBadge expiredAt={job.expiredAt} />
                             {job.jobType ? <Badge variant="soft">{JOB_TYPE_LABEL[job.jobType]}</Badge> : null}
-                            <Badge variant="source">{SOURCE_LABEL[job.source] ?? job.source}</Badge>
+                            <Badge variant="source">{sourceLabel(job)}</Badge>
                         </div>
                         <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-muted-foreground">
                             <Meta icon={MapPin}>{job.location}</Meta>
@@ -340,6 +341,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                             <p className="text-[12.5px] leading-relaxed text-muted-foreground">
                                 Industry, size and a company profile are not collected yet.
                             </p>
+                            {job.openSearch ? <OpenSearchCompany name={job.company} /> : null}
                             <dl className="flex flex-col divide-y divide-border">
                                 <Row icon={MapPin} label="Country">{job.country ?? "—"}</Row>
                                 <Row icon={Laptop} label="Workplace">{WORK_MODE_LABEL[job.workMode] ?? "—"}</Row>

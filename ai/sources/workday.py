@@ -142,6 +142,29 @@ async def fetch(
     return harvest
 
 
+async def jobs_near(config: dict[str, str], http: Fetcher, filters: Filters) -> int:
+    """How many jobs the site lists, or 0 when none is in a wanted place, going by the site's
+    own country filter, or its location filter when it has no country one."""
+    origin = f"https://{config['tenant']}.{config['wd']}.myworkdayjobs.com"
+    if not await http.allowed(f"{origin}/{config['site']}/"):
+        raise RobotsDisallowed(f"{origin}/{config['site']}/")
+    data = await http.post_json(
+        f"{origin}/wday/cxs/{config['tenant']}/{config['site']}/jobs", _search("", {}, 0)
+    )
+    facets = list(_flatten(data.get("facets", [])))
+    for kind in ("country", "location"):
+        places = [
+            value.get("descriptor", "")
+            for facet in facets
+            if kind in facet.get("facetParameter", "").lower()
+            for value in facet.get("values", [])
+        ]
+        if places:
+            wanted = any(filters.country_wanted(p) or filters.location_wanted(p) for p in places)
+            return data.get("total", 0) if wanted else 0
+    return 0
+
+
 def _search(text: str, facets: dict[str, list[str]], offset: int) -> dict[str, Any]:
     return {"appliedFacets": facets, "limit": PAGE_SIZE, "offset": offset, "searchText": text}
 

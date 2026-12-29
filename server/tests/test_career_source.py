@@ -198,3 +198,104 @@ async def test_each_mode_needs_its_own_fields(signed_in: AsyncClient) -> None:
     assert (await signed_in.post("/career-source", json=no_platform)).status_code == 422
     no_address = {"name": "Acme", "mode": "capture_only"}
     assert (await signed_in.post("/career-source", json=no_address)).status_code == 422
+
+
+# --- the open search directory ---------------------------------------------------
+
+RUBRIK = {
+    "name": "Rubrik",
+    "platform": "greenhouse",
+    "config": {"board": "rubrik"},
+    "careersUrl": "https://boards.greenhouse.io/rubrik",
+}
+DIRECTORY = "/career-source/directory"
+
+
+async def test_directory_companies_stay_off_the_company_list(signed_in: AsyncClient) -> None:
+    await signed_in.post("/career-source", json=ACCENTURE)
+    assert (await signed_in.post(DIRECTORY, json=[RUBRIK])).json() == {"added": 1}
+
+    listed = (await signed_in.get("/career-source")).json()
+    enabled = (await signed_in.get("/career-source", params={"enabled": True})).json()
+    assert [row["name"] for row in listed] == [row["name"] for row in enabled] == ["Accenture"]
+    assert [row["name"] for row in (await signed_in.get(DIRECTORY)).json()] == ["Rubrik"]
+
+
+async def test_a_company_already_known_is_not_added_again(signed_in: AsyncClient) -> None:
+    await signed_in.post("/career-source", json=ACCENTURE)
+    other_site = {**ACCENTURE, "name": "ACN", "config": {**ACCENTURE["config"], "site": "Campus"}}
+    same_name = {**RUBRIK, "name": "accenture"}
+    again = {**RUBRIK, "name": "Rubrik Inc", "config": {"board": "RUBRIK"}}
+
+    added = await signed_in.post(DIRECTORY, json=[other_site, same_name, RUBRIK, again])
+    assert added.json() == {"added": 1}
+
+
+async def test_a_capture_only_company_without_settings_does_not_break_it(
+    signed_in: AsyncClient,
+) -> None:
+    await signed_in.post("/career-source", json={**CAPTURE, "platform": "workday"})
+    assert (await signed_in.post(DIRECTORY, json=[RUBRIK])).json() == {"added": 1}
+
+
+async def test_a_hidden_company_stays_hidden(signed_in: AsyncClient) -> None:
+    await signed_in.post(DIRECTORY, json=[RUBRIK])
+    found = (await signed_in.get("/career-source/getByName", params={"name": "Rubrik"})).json()
+    await signed_in.patch(f"/career-source/{found['id']}", json={"enabled": False})
+
+    assert (await signed_in.post(DIRECTORY, json=[RUBRIK])).json() == {"added": 0}
+    assert (await signed_in.get(DIRECTORY)).json() == []
+
+
+async def test_a_directory_company_can_join_the_list(signed_in: AsyncClient) -> None:
+    await signed_in.post(DIRECTORY, json=[RUBRIK])
+    found = (await signed_in.get("/career-source/getByName", params={"name": "Rubrik"})).json()
+    assert found["directory"] is True
+
+    change = {"directory": False, "enabled": True}
+    assert (await signed_in.patch(f"/career-source/{found['id']}", json=change)).status_code == 200
+    assert [row["name"] for row in (await signed_in.get("/career-source")).json()] == ["Rubrik"]
+    assert (await signed_in.get(DIRECTORY)).json() == []
+    # A listed company never goes back.
+    back = await signed_in.patch(f"/career-source/{found['id']}", json={"directory": True})
+    assert back.status_code == 422
+
+
+async def test_adding_by_hand_takes_over_the_directory_company(signed_in: AsyncClient) -> None:
+    await signed_in.post(DIRECTORY, json=[RUBRIK])
+    created = await signed_in.post("/career-source", json={**RUBRIK, "notes": "mine"})
+    assert created.status_code == 201, created.text
+    [listed] = (await signed_in.get("/career-source")).json()
+    assert (listed["notes"], listed["directory"]) == ("mine", False)
+
+
+async def test_the_directory_starts_with_the_longest_unsearched(signed_in: AsyncClient) -> None:
+    others = [{**RUBRIK, "name": n, "config": {"board": n}} for n in ("a", "b", "c")]
+    await signed_in.post(DIRECTORY, json=others)
+    rows = {row["name"]: row["id"] for row in (await signed_in.get(DIRECTORY)).json()}
+    await record(signed_in, rows["a"], {"fetched": 1})
+
+    order = [row["name"] for row in (await signed_in.get(DIRECTORY)).json()]
+    assert order == ["b", "c", "a"]
+    assert len((await signed_in.get(DIRECTORY, params={"limit": 1})).json()) == 1
+    # Open search does not count as a run of the company list.
+    assert (await service.last_run_summary()).companies == 0
+
+
+async def test_a_dead_board_is_given_up_on(
+    signed_in: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "SAME_TRY", timedelta(0))
+    await signed_in.post(DIRECTORY, json=[RUBRIK])
+    [row] = (await signed_in.get(DIRECTORY)).json()
+    for _ in range(service.GIVE_UP_AFTER):
+        await record(signed_in, row["id"], OUTAGE)
+    assert (await signed_in.get(DIRECTORY)).json() == []
+
+
+async def test_a_job_says_open_search_found_it(signed_in: AsyncClient) -> None:
+    job = {"title": "AI Engineer", "company": "Rubrik", "location": "Pune", "source": "career_page"}
+    created = (await signed_in.post("/job/createJob", json={**job, "openSearch": True})).json()
+    assert (await signed_in.get(f"/job/getJob/{created['id']}")).json()["openSearch"] is True
+    hits = (await signed_in.post("/job/search", json={})).json()["jobs"]
+    assert hits[0]["openSearch"] is True

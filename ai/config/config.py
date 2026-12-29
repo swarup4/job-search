@@ -37,6 +37,16 @@ CONFIG = {
         # Tries per request on a retryable status, with backoff capped at this.
         "http_attempts": 3,
         "max_backoff_seconds": 30.0,
+        # Searching beyond the company list, when the switch is on.
+        "open_search": {
+            # New jobs one run may take from companies the user never chose.
+            "max_new": 50,
+            # A run searches this many of the directory's companies, longest unsearched first.
+            "companies_per_run": 200,
+            "companies_at_once": 10,
+            # Common Crawl publishes about monthly, so more often finds nothing new.
+            "refresh_days": 30,
+        },
     },
     # The sweep that marks postings gone from their career site.
     "expiry": {

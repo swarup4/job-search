@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "511f1215-4b2a-464a-974f-90c1d1078f34",
+  "rank": "a3",
+  "url": "{{base_url}}/api/career-source/directory",
+  "method": "GET",
+  "contentType": "none"
+}

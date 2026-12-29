@@ -13,8 +13,10 @@ leaves it going.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -23,14 +25,16 @@ from fastapi import Request, Response
 
 from agents import discovery as job_search
 from agents.discovery import Search
-from api.discovery.models import CompanyResult, DiscoveryRun
-from api.runs import RunStore
+from api.discovery.models import CompanyResult, DirectoryCheck, DiscoveryRun
+from api.runs import RunStore, RunWriter
 from api.usage import store_usage
 from config import broker as queue
+from config.config import CONFIG
 from config.errors import BadGateway, Invalid, Unauthorized, Upstream
 from config.llm import track_usage
 from mcp_servers.jobpilot_api import client
 from mcp_servers.jobpilot_api.client import JobPilotApiError
+from sources import directory
 from sources import run as scrape
 from sources.base import Filters
 
@@ -39,6 +43,7 @@ logger = logging.getLogger(__name__)
 EXPIRED = "Your session expired mid-run. Run again — jobs already stored are skipped."
 # New jobs an agent run looks for when the user names no limit: it needs one to stop at.
 AGENT_GOAL = 10
+OPEN = CONFIG["discovery"]["open_search"]
 
 
 def _done(run: DiscoveryRun, usage: dict[str, Any] | None) -> dict[str, Any]:
@@ -59,15 +64,19 @@ _starting = asyncio.Lock()
 
 
 async def start(
-    token: str, account_id: str, limit: int | None, agent: bool = False
+    token: str,
+    account_id: str,
+    limit: int | None,
+    agent: bool = False,
+    open_search: bool = False,
 ) -> tuple[DiscoveryRun, bool]:
     """The run, and whether this call started it — False when yours was already going."""
     async with _starting:
-        return await _start(token, account_id, limit, agent)
+        return await _start(token, account_id, limit, agent, open_search)
 
 
 async def _start(
-    token: str, account_id: str, limit: int | None, agent: bool
+    token: str, account_id: str, limit: int | None, agent: bool, open_search: bool
 ) -> tuple[DiscoveryRun, bool]:
     going = await store.running(account_id, "a discovery run is already in progress")
     if going is not None:
@@ -91,6 +100,7 @@ async def _start(
         companies=len(sources),
         limit=limit or (AGENT_GOAL if agent else None),
         agent=agent,
+        openSearch=open_search,
         filters=filters,
         startedAt=datetime.now(UTC),
     )
@@ -147,6 +157,8 @@ async def _execute(run: DiscoveryRun, token: str, sources: list[dict[str, Any]])
                     await store_usage("discovery", run.id, tracked)
         else:
             await scrape.run_all(sources, run.filters, on_result=record, limit=run.limit)
+        if run.openSearch:
+            await _open_search(run, out, record)
         run.status = "done"
     except JobPilotApiError as error:
         run.status = "failed"
@@ -160,3 +172,61 @@ async def _execute(run: DiscoveryRun, token: str, sources: list[dict[str, Any]])
     finally:
         run.finishedAt = datetime.now(UTC)
         await out.finish(_done(run, usage), "searches", "stopReason")
+
+
+async def _open_search(
+    run: DiscoveryRun,
+    out: RunWriter[DiscoveryRun],
+    record: Callable[[str, dict[str, Any]], None],
+) -> None:
+    """The companies outside the list, after it and with the same Search targets, for what is
+    left of the run's limit and never more than `max_new` jobs."""
+    left = OPEN["max_new"]
+    if run.limit is not None:
+        left = min(left, run.limit - sum(result.new for result in run.results))
+    if left <= 0:
+        return
+
+    def tell() -> None:
+        out.save("companies", "openCompanies", "directory")
+        out.emit(
+            {"type": "open_search", "companies": run.companies,
+             "openCompanies": run.openCompanies,
+             "directory": run.directory.model_dump() if run.directory else None}
+        )  # fmt: skip
+
+    await _refresh_directory(run, tell)
+    companies = await client.list_directory(OPEN["companies_per_run"])
+    run.openCompanies = len(companies)
+    run.companies += len(companies)
+    tell()
+    await scrape.run_all(
+        companies, run.filters, on_result=record, limit=left, expire=False,
+        at_once=OPEN["companies_at_once"],
+    )  # fmt: skip
+
+
+async def _refresh_directory(run: DiscoveryRun, tell: Callable[[], None]) -> None:
+    """Look for companies again once a month, and at once when the wanted places change: the
+    directory holds only those hiring there. A failure leaves the companies already found."""
+    places = "|".join(sorted({*run.filters.locations, *run.filters.countries})).casefold()
+    recent = f"jobpilot:directory:{hashlib.sha256(places.encode()).hexdigest()[:16]}"
+    if await queue.redis.exists(recent):
+        return
+    check = run.directory = DirectoryCheck()
+    tell()
+
+    def progress(checked: int, total: int, added: int) -> None:
+        check.checked, check.total, check.added = checked, total, added
+        tell()
+
+    try:
+        await directory.build(await client.list_career_sources(), run.filters, progress)
+    except JobPilotApiError:
+        # A dead token ends the run, not just this part of it.
+        raise
+    except Exception as error:
+        logger.exception("the directory could not be refreshed")
+        check.error = f"{type(error).__name__}: {error}"[:300]
+    else:
+        await queue.redis.set(recent, "1", ex=OPEN["refresh_days"] * 24 * 3600)
