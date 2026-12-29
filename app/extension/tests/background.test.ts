@@ -14,6 +14,7 @@ import {
 const api = vi.hoisted(() => ({
     login: vi.fn(),
     getProfile: vi.fn(),
+    getTailoredProfile: vi.fn(),
     getApplicant: vi.fn(),
     getAnswerBank: vi.fn(),
     saveAnswers: vi.fn(),
@@ -76,6 +77,8 @@ beforeEach(async () => {
     api.getProfile.mockResolvedValue(makeProfile());
     api.getApplicant.mockResolvedValue(makeApplicant());
     api.getAnswerBank.mockResolvedValue([]);
+    api.listStaged.mockResolvedValue([]);
+    api.getTailoredProfile.mockResolvedValue(null);
     api.getResumePdf.mockResolvedValue({ name: "resume.pdf", base64: "JVBERg==" });
     api.recordFill.mockResolvedValue({});
     api.suggestAnswers.mockResolvedValue([]);
@@ -277,6 +280,32 @@ describe("fillTab", () => {
         expect(api.getResumePdf).toHaveBeenLastCalledWith("job-1");
         await ask({ type: "fillTab", tabId: 3, applicationId: null });
         expect(api.getResumePdf).toHaveBeenLastCalledWith(null);
+    });
+
+    it("fills a staged application from its tailored entries, and any other page from the profile", async () => {
+        const skill = [
+            { id: "s1", name: "Cloud", items: ["AWS"] },
+            { id: "s2", name: "Languages", items: ["Python"] },
+        ];
+        const own = makeProfile({ skill });
+        const work = [{ ...own.work[0]!, bullets: ["Ran Kubernetes"] }];
+        const cloud = { ...skill[0]!, items: ["AWS", "Kubernetes"] };
+        api.getProfile.mockResolvedValue(own);
+        api.listStaged.mockResolvedValue([makeApplication()]);
+        api.getTailoredProfile.mockResolvedValue({ work, skill: [cloud] });
+        framesReply({ 0: { ok: true, value: frame() } });
+        const sent = () =>
+            fakeChrome().tabs.sendMessage.mock.calls.filter(
+                ([, message]) => (message as { type: string }).type === "fill",
+            ).at(-1)?.[1];
+
+        await ask({ type: "fillTab", tabId: 3, applicationId: "app-1" });
+        expect(api.getTailoredProfile).toHaveBeenCalledWith("r1");
+        expect(sent()).toMatchObject({ data: { profile: { name: own.name, work, skill: [cloud, skill[1]] } } });
+
+        await ask({ type: "fillTab", tabId: 3, applicationId: null });
+        expect(api.getTailoredProfile).toHaveBeenCalledTimes(1);
+        expect(sent()).toMatchObject({ data: { profile: own } });
     });
 
     it("attaches nothing, never the base resume, when the tailored one fails", async () => {

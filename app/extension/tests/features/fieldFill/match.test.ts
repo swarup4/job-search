@@ -39,6 +39,11 @@ describe("canonicalKey", () => {
         ["Current company", "currentCompany"],
         ["Current job title", "currentTitle"],
         ["Cover letter", "coverLetter"],
+        ["Role Description", "roleDescription"],
+        ["Key responsibilities", "roleDescription"],
+        ["What are your responsibilities in your current role?", "roleDescription"],
+        ["Skills", "skills"],
+        ["Please list your technical skills", "skills"],
         ["School", "school"],
         ["Degree", "degree"],
         ["Total years of experience", "yearsExperience"],
@@ -68,6 +73,8 @@ describe("canonicalKey", () => {
 
     it.each([
         "Describe a time you failed",
+        "Describe your communication skills",
+        "Does your experience match the job description?",
         "Years of experience with Kubernetes",
         "Years of Kubernetes experience",
         "How many years of experience do you have in React?",

@@ -1,6 +1,6 @@
 # 06 — Data Model / ER
 
-The Beanie documents behind `server/modules/`: 21 collections in one MongoDB database,
+The Beanie documents behind `server/modules/`: 22 collections in one MongoDB database,
 `jobpilot`, owned by `server`. The `ai` tier holds no connection string; it reaches every
 collection through the server's REST API with the user's JWT forwarded.
 
@@ -26,7 +26,7 @@ A posting belongs to nobody. What you did about a posting is yours.
   <img alt="JobPilot ER diagram: 21 MongoDB collections. Per-account collections join accounts on userId; matches, resumes, applications and job_descriptions join the shared jobs on jobId." src="er-diagram.svg">
 </picture>
 
-The left area holds the 17 per-account collections: `accounts` and the 16 that point at it.
+The left area holds the 18 per-account collections: `accounts` and the 17 that point at it.
 The right area holds the four shared ones.
 
 | Line | Join |
@@ -40,6 +40,8 @@ The right area holds the four shared ones.
 question key at fill time, so a foreign key would imply a link the schema does not have.
 `career_sources` has no line to `jobs` either. A scraped job carries `source = career_page` and the
 company name, not a source id.
+
+The picture predates `tailored_profiles`; the Mermaid source below has it.
 
 Also available as [`er-diagram.png`](er-diagram.png) (2×) for slides and tickets. The SVGs use
 presentation attributes only, with no stylesheet and no webfonts, so they render anywhere.
@@ -62,6 +64,7 @@ erDiagram
     ACCOUNTS ||--o{ MATCHES           : "userId"
     ACCOUNTS ||--o{ RESUMES           : "userId"
     ACCOUNTS ||--o{ APPLICATIONS      : "userId"
+    ACCOUNTS ||--o{ TAILORED_PROFILES : "userId"
     ACCOUNTS ||--o| BASE_RESUMES      : "userId"
     ACCOUNTS ||--o{ API_TOKENS        : "userId"
     ACCOUNTS ||--o{ LLM_USAGE         : "userId"
@@ -69,9 +72,11 @@ erDiagram
     JOBS ||--o| JOB_DESCRIPTIONS : "jobId, unique where set"
     JOBS ||--o{ MATCHES          : "jobId, one per account"
     JOBS ||--o{ RESUMES          : "jobId, versioned"
+    JOBS ||--o{ TAILORED_PROFILES : "jobId"
     JOBS ||--o{ APPLICATIONS     : "jobId, one per account"
 
     MATCHES   ||--o{ RESUMES      : "matchId, the gate that allowed it"
+    RESUMES   ||--o| TAILORED_PROFILES : "resumeId, unique"
     RESUMES   |o--o| APPLICATIONS : "resumeId, the newest version"
     RESUMES   |o--o| APPLICATIONS : "submittedResumeId, the version you sent"
     TEMPLATES ||--o{ BASE_RESUMES : "templateId"
@@ -280,6 +285,16 @@ erDiagram
         object   steps "embedded ApplicationSteps"
     }
 
+    TAILORED_PROFILES {
+        ObjectId _id PK
+        ObjectId userId FK
+        ObjectId jobId FK
+        ObjectId resumeId FK
+        array    work "changed roles, whole, under their work_experience id"
+        array    skill "changed skill groups, whole, under their skills id"
+        datetime createdAt
+    }
+
     BASE_RESUMES {
         ObjectId _id PK
         ObjectId userId FK "unique"
@@ -404,6 +419,7 @@ erDiagram
 | `applications`, `answer_bank`, `applicant_profile` | `application` | per account |
 | `matches` | `match` | per account |
 | `resumes`, `base_resumes` | `resume` | per account |
+| `tailored_profiles` | `tailored_profile` | per account |
 | `resume_chunks` | `resume_chunk` | per account |
 | `skill_inventories` | `skill_inventory` | per account |
 | `llm_usage` | `llm_usage` | per account |
@@ -444,7 +460,8 @@ Every per-account join filters on the caller's `userId`. None of them writes out
 | `resume_chunks` | `(userId, ordinal)` · `(userId, embedding)` | profile order; the "not yet embedded" queue |
 | `matches` | `(userId, jobId)` **unique** | one row per account per job |
 | `matches` | `(userId, review.state)` · `(userId, score desc)` | the "⚠ Pending your review" count; score order |
-| `resumes` | `(userId, jobId, version desc)` **unique** | per-job `.tex` versioning, per account |
+| `resumes` | `(userId, jobId, version desc)` **unique** | per-job versioning, per account |
+| `tailored_profiles` | `resumeId` **unique** | one row per stored resume |
 | `applications` | `(userId, jobId)` **unique** | one row per account per job |
 | `applications` | `(userId, status, stagedAt desc)` · `(userId, followUpDueAt)` | board columns and tracker; follow-up sweep |
 | `jobs` | `dedupHash` **unique** | FR-1.4: the same posting from two boards collapses to one row |
@@ -491,12 +508,12 @@ cosine. Beanie manages every index above.
 | Interview prep | `applications.interviewPrep`, `jobs` | `applications.interviewPrep`: one round at a time through the ai tier; deleted on **Mark as complete** |
 | Job details | `jobs` + `job_descriptions` + your `matches` + `applications` | `jobs` (through analysis) |
 | Keyword Selection ⚠ | `matches.present` / `.missing` / `.risks` | `matches.review` |
-| Tailoring preview | your latest `resumes` version; the PDF is compiled from `resumes.tex` | `resumes`, `applications` (staged), via the ai tier |
+| Tailoring preview | your latest `resumes` version; the PDF is compiled from `resumes.tex` | `resumes`, `tailored_profiles` (insert only), `applications` (staged), via the ai tier |
 | My details | `accounts`, `profile`, `work_experience`, `education`, `skills`, `certifications`; `resume_chunks` stats; `base_resumes` | the same, then `resume_chunks` on every edit |
 | Resume | `templates`, `base_resumes` | `base_resumes` |
 | Settings | `preferences`, `career_sources` | `preferences`, `career_sources.enabled` |
 | Header and sidebar badges | `GET /status`: `applications`, `jobs`, `matches`, `career_sources`, `resume_chunks`, `base_resumes` | — |
-| Extension: fill | `profile` (aggregate), `applicant_profile`, `answer_bank`, staged `applications`, `jobs`, `base_resumes` (PDF) | `applications.fieldsFilled` / `.screeningAnswers`; `answer_bank` from your panel answers; `status = applied` on your confirmation |
+| Extension: fill | `profile` (aggregate), `applicant_profile`, `answer_bank`, staged `applications`, `jobs`, `tailored_profiles` (over the profile, on a staged job), `resumes` or `base_resumes` (PDF) | `applications.fieldsFilled` / `.screeningAnswers`; `answer_bank` from your panel answers; `status = applied` on your confirmation |
 | Extension: capture | — | `job_descriptions`, then `jobs` through the ai tier |
 
 The ai tier writes `jobs`, `job_descriptions`, `matches`, `skill_inventories`,

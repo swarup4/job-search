@@ -53,6 +53,16 @@ def tex(value: str) -> str:
     return _SPECIAL_RE.sub(lambda match: _SPECIALS[match.group()], value)
 
 
+# An apostrophe is left as typed: "'" may have been one all along.
+_CHARS = {escaped: char for char, escaped in _SPECIALS.items() if escaped != "'"}
+_CHAR_RE = re.compile("|".join(re.escape(e) for e in sorted(_CHARS, key=len, reverse=True)))
+
+
+def untex(value: str) -> str:
+    """`tex` undone: a line of the resume, as the profile would hold it."""
+    return _CHAR_RE.sub(lambda match: _CHARS[match.group()], value)
+
+
 _HREF_SPECIALS = {"%": r"\%", "#": r"\#", "\\": r"\%5C", "{": r"\%7B", "}": r"\%7D", " ": r"\%20"}
 _HREF_RE = re.compile("|".join(re.escape(char) for char in _HREF_SPECIALS))
 

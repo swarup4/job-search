@@ -1,0 +1,10 @@
+{
+  "$schema": "https://assets.requestly.com/local/v1.15.0/metadata.json",
+  "type": "api",
+  "entryType": "http",
+  "id": "088af8b2-498f-4eea-a086-e3a6d2462d10",
+  "rank": "a0",
+  "url": "{{base_url}}/api/tailored-profile/getTailoredProfile/{{resume_id}}",
+  "method": "GET",
+  "contentType": "none"
+}

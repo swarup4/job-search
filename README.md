@@ -40,7 +40,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | Area | Status |
 |---|---|
 | **Dashboard** (`app/web`) | **Built and wired.** 17 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, companies, resume, my details, settings, login, signup. No screen reads a fixture |
-| **REST API** (`server`) | **Built.** 16 modules, 103 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
+| **REST API** (`server`) | **Built.** 17 modules, 104 endpoints, 22 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
 | **AI tier** (`ai`) | **Built.** A FastAPI server on `:8001` and a Taskiq worker. The worker does discovery, processing, analysis, scoring and follow-up drafts as background runs that stream progress over server-sent events; tailoring, capture, interview prep and answer suggestions are plain requests |
 | **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors, Zwayam, Avature, BeeSite, Atlassian and job sitemaps.** 307 companies in the seed list (174 enabled, 129 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. The **Open search** switch in Settings also searches companies outside the list, on Workday and Greenhouse, up to 50 new jobs a run. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
@@ -50,7 +50,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **Agents** | **Three built:** job search, follow-ups, company research for interview prep |
 | **MCP server** | **Built.** Eleven read-only tools over your own data, for Claude Code |
 | **Daily schedule** | **Not built.** You start every run yourself (`P3-07`) |
-| **Evaluation** | **Runner built; model cost measured, accuracy not.** Accuracy waits on a labelled set of real postings (roadmap Phase 10) |
+| **Evaluation** | **Runner built; model cost measured, accuracy not.** A labelled set of real postings was left out (roadmap Phase 10) |
 | **Not yet tried on real data** | Agent search, a full run with Open search on, interview prep, and attaching the tailored resume on a live form |
 | **Tests** | 881 in `ai/`, 490 in `server/`, 597 in `app/web`, 285 in `app/extension`, all passing |
 
@@ -75,7 +75,8 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 - 📄 **Tailored resume** — the model only decides *where* a ticked keyword goes; a rewrite that adds
   any word beyond the keyword and plain connectives is declined. `.tex` and PDF download
 - 🧩 **Form autofill** — fills known fields from your profile and answer bank, outlines every filled
-  field green and every unanswered one amber, and never submits
+  field green and every unanswered one amber, and never submits. On a tailored job, skills and role
+  descriptions come from that job's resume
 - 📊 **Pipeline** — Kanban board, shortlist, Applications and Insights screens, per account
 - 🤖 **Agent search** — when your targets find too few jobs, the local model tries the other titles
   companies use, up to four searches
@@ -401,6 +402,7 @@ job-search/
 │   ├── main.py             mounts each module's router, CORS, error handler
 │   ├── modules/<name>/     __init__ (public interface) · router · service · models
 │   │                       account · profile · preference · template · resume · resume_chunk
+│   │                       tailored_profile
 │   │                       skill_inventory · job · job_description · career_source · match
 │   │                       application · llm_usage · progress · step · status · error_log
 │   ├── config/             settings, database, auth deps
@@ -487,7 +489,7 @@ copied here, because a copy is a second roadmap that goes stale.
 | 7 | A read-only MCP server for Claude Code | ✅ |
 | 8 | LangGraph agents under a supervisor, with approval interrupts | ⛔ left out; the job search agent is a plain loop |
 | 9 | Form autofill in your own browser session | ✅ |
-| 10 | Evaluation, budget and guardrail tests | 🚧 built; accuracy not measured yet |
+| 10 | Evaluation, budget and guardrail tests | 🚧 built; the baseline run is open, accuracy is not measured |
 | 11 | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
 | 12 | Postings pulled straight from company career pages, in eleven stages | 🚧 six kinds of site built; 8 listed companies pending |
 | 13 | A local, open-source stack | 🚧 built, not measured |
