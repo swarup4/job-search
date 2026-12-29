@@ -220,15 +220,16 @@
   },
   {
     "name": "Kyndryl",
-    "careersUrl": "https://kyndryl.wd5.myworkdayjobs.com/KyndrylProfessionalCareers",
+    "careersUrl": "https://www.kyndryl.com/us/en/careers",
     "platform": "workday",
     "config": {
       "tenant": "kyndryl",
       "wd": "wd5",
       "site": "KyndrylProfessionalCareers"
     },
-    "enabled": true,
-    "notes": null
+    "enabled": false,
+    "notes": "Its Workday board lists no jobs (2026-12-29)",
+    "mode": "capture_only"
   },
   {
     "name": "Genpact",
@@ -684,8 +685,9 @@
       "host": "jpmc.fa.oraclecloud.com",
       "site": "CX_1001"
     },
-    "enabled": true,
-    "notes": null
+    "enabled": false,
+    "notes": "Its firewall blocks automated reads (2026-12-29)",
+    "mode": "capture_only"
   },
   {
     "name": "American Express",

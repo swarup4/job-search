@@ -354,6 +354,9 @@ Siemens and Tesco through Avature, Mercedes-Benz through its own search, and Atl
 pages. That makes 82 scraped, and
 none of the 118 is waiting.
 
+**Update 2026-12-29:** JPMorgan Chase and Kyndryl are Capture only: JPMorgan's firewall blocks automated
+reads, and Kyndryl's Workday board lists no jobs. That makes 80 scraped and 34 Capture only.
+
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open
 decisions say otherwise.
