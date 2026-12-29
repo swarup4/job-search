@@ -140,6 +140,9 @@ async def test_two_accounts_can_each_tailor_the_same_job(client: AsyncClient) ->
     read_one = (await client.get(f"/resume/getResume/{job_id}", headers=one)).json()
     read_two = (await client.get(f"/resume/getResume/{job_id}", headers=two)).json()
     assert (read_one["tex"], read_two["tex"]) == ("one's resume\n", "two's resume\n")
+    for own, reads in ((first, (200, 404)), (second, (404, 200))):
+        path = f"/tailored-profile/getTailoredProfile/{own['id']}"
+        assert tuple([(await client.get(path, headers=h)).status_code for h in (one, two)]) == reads
 
 
 async def test_an_account_without_a_match_sees_none(client: AsyncClient) -> None:

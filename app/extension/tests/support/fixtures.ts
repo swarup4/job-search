@@ -37,6 +37,7 @@ export function makeProfile(overrides: Partial<UserProfile> = {}): UserProfile {
                 end: null,
                 current: true,
                 bullets: [],
+                projects: [],
             },
         ],
         education: [

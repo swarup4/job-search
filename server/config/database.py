@@ -16,6 +16,7 @@ from modules.profile import Certification, Education, Experience, Profile, Skill
 from modules.resume import BaseResume, TailoredResume
 from modules.resume_chunk import ResumeChunk
 from modules.skill_inventory import SkillInventory
+from modules.tailored_profile import TailoredProfile
 from modules.template import Template
 
 _client: AsyncMongoClient | None = None
@@ -28,6 +29,7 @@ def document_models() -> list[type]:
         JobDescription,
         Match,
         TailoredResume,
+        TailoredProfile,
         BaseResume,
         ResumeChunk,
         SkillInventory,

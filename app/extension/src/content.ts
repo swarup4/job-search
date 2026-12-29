@@ -83,7 +83,7 @@ export async function runFill(data: FillData): Promise<FrameResult> {
     for (const field of fields) {
         if (field.kind === "file" || field.prefilled) continue;
 
-        const resolution = resolve(field, data.profile, data.applicant, data.answerBank);
+        const resolution = resolve(field, data.profile, data.applicant, data.answerBank, fields);
         if (!resolution) {
             const question = asPending(field);
             if (question) pending.push(question);

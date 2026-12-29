@@ -27,6 +27,7 @@ from modules import (
     resume_chunk,
     skill_inventory,
     status,
+    tailored_profile,
     template,
 )
 
@@ -35,6 +36,7 @@ MODULES = (
     job_description,
     match,
     resume,
+    tailored_profile,
     resume_chunk,
     skill_inventory,
     template,

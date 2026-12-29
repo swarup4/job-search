@@ -16,6 +16,7 @@ from modules.resume.models import (
     ResumeStore,
     TailoredResume,
 )
+from modules.tailored_profile import insert_tailored_profile, read_changes
 from modules.template import get_template
 
 
@@ -58,6 +59,9 @@ async def store_resume(user_id: PydanticObjectId, payload: ResumeStore) -> Tailo
     if invented:
         raise Fabrication(invented)
 
+    # Read before anything is stored, so a failure here leaves no half-recorded version.
+    work, skill = await read_changes(user_id, payload.tex)
+
     latest = await _latest(user_id, payload.jobId)
     resume = TailoredResume(
         **payload.model_dump(),
@@ -67,6 +71,7 @@ async def store_resume(user_id: PydanticObjectId, payload: ResumeStore) -> Tailo
         version=1 if latest is None else latest.version + 1,
     )
     await resume.insert()
+    await insert_tailored_profile(user_id, resume.jobId, resume.id, work, skill)
 
     await stage_application(
         user_id,

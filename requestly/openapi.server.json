@@ -1263,6 +1263,42 @@
         ]
       }
     },
+    "/api/tailored-profile/getTailoredProfile/{resume_id}": {
+      "get": {
+        "tags": [
+          "tailored-profile"
+        ],
+        "summary": "Get Tailored Profile",
+        "description": "The profile entries this resume words differently from the profile.",
+        "operationId": "get_tailored_profile_api_tailored_profile_getTailoredProfile__resume_id__get",
+        "parameters": [
+          {
+            "name": "resume_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
     "/api/resume-chunk/stats": {
       "get": {
         "tags": [
