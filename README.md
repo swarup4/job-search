@@ -42,7 +42,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **Dashboard** (`app/web`) | **Built and wired.** 17 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, companies, resume, my details, settings, login, signup. No screen reads a fixture |
 | **REST API** (`server`) | **Built.** 16 modules, 100 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
 | **AI tier** (`ai`) | **Built.** A FastAPI server on `:8001` and a Taskiq worker. The worker does discovery, processing, analysis, scoring and follow-up drafts as background runs that stream progress over server-sent events; tailoring, capture, interview prep and answer suggestions are plain requests |
-| **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors, Zwayam, Avature, BeeSite, Atlassian and job sitemaps.** 130 companies in the seed list (94 enabled, 32 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
+| **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors, Zwayam, Avature, BeeSite, Atlassian and job sitemaps.** 130 companies in the seed list (92 enabled, 34 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
 | **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
 | **Resume** | **Built.** One LaTeX template rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
@@ -50,7 +50,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **Agents** | **Three built:** job search, follow-ups, company research for interview prep |
 | **MCP server** | **Built.** Eleven read-only tools over your own data, for Claude Code |
 | **Daily schedule** | **Not built.** You start every run yourself (`P3-07`) |
-| **Evaluation** | **Runner built, nothing measured yet.** It waits on a labelled set of real postings (roadmap Phase 10) |
+| **Evaluation** | **Runner built; model cost measured, accuracy not.** Accuracy waits on a labelled set of real postings (roadmap Phase 10) |
 | **Not yet tried on real data** | Agent search, interview prep, and attaching the tailored resume on a live form |
 | **Tests** | 881 in `ai/`, 490 in `server/`, 597 in `app/web`, 285 in `app/extension`, all passing |
 
@@ -171,7 +171,7 @@ named outside that file and the AI tier's config.
 
 | Layer | Choice |
 |---|---|
-| Generation | [Ollama](https://ollama.com/) over its OpenAI-compatible API; default `qwen3.5:9b`. Every call is schema-constrained (`strict` JSON Schema) and validated with Pydantic |
+| Generation | [Ollama](https://ollama.com/) over its OpenAI-compatible API, called through [LangChain](https://docs.langchain.com/) in `ai/config/llm.py`; default `qwen3.5:9b`. Every call is schema-constrained (`strict` JSON Schema) and validated with Pydantic |
 | Embeddings | Voyage's hosted API through the `voyageai` SDK, `voyage-4-lite`, 1024 dimensions |
 | Database | [MongoDB](https://www.mongodb.com/) via [Beanie](https://beanie-odm.dev/) 2 / pymongo async; any MongoDB, Community Server included |
 | Backend | [FastAPI](https://fastapi.tiangolo.com/) ×2 (`server`, `ai`), Python 3.12, [uv](https://docs.astral.sh/uv/) |
@@ -432,7 +432,7 @@ job-search/
 
 ```bash
 cd server && .venv/bin/python -m pytest      # 490 tests, against a throwaway jobpilot_test database
-cd ai && .venv/bin/python -m pytest          # 933 tests, model and API faked
+cd ai && .venv/bin/python -m pytest          # 948 tests, model and API faked
 cd ai && .venv/bin/python -m pytest -m llm   # 7 tests against the real local model
 cd app/web && npm test                       # 601 tests
 cd app/extension && npm test                 # 285 tests
@@ -486,11 +486,11 @@ copied here, because a copy is a second roadmap that goes stale.
 | 7 | A read-only MCP server for Claude Code | ✅ |
 | 8 | LangGraph agents under a supervisor, with approval interrupts | ⛔ left out; the job search agent is a plain loop |
 | 9 | Form autofill in your own browser session | ✅ |
-| 10 | Evaluation, budget and guardrail tests | 🚧 built, nothing measured yet |
+| 10 | Evaluation, budget and guardrail tests | 🚧 built; accuracy not measured yet |
 | 11 | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
 | 12 | Postings pulled straight from company career pages, in eleven stages | 🚧 six kinds of site built; 8 listed companies pending |
 | 13 | A local, open-source stack | 🚧 built, not measured |
-| 14 | Every model call inside a fixed budget | 🚧 built, not measured |
+| 14 | Every model call inside a fixed budget | 🚧 built; cost measured, accuracy not |
 | 15 | Features a new tester needs | ✅ |
 | 16 | Ready for a few people, each on their own machine | ✅ |
 | 17 | Filters before the match; resume checks, outcomes and agents after it | 🚧 built; interview prep not yet run on a real job |

@@ -95,7 +95,7 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 | [11](#12-phase-11--daily-use--polish) | Daily use & polish | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; Oracle, Greenhouse, Lever, SuccessFactors, the sitemap adapter and the Companies page built; 8 listed companies pending |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; `P13-05` measurement waits on labels; embeddings moved to Voyage |
-| [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
+| [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built; cost measured, accuracy waits on labels |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
 | [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | ✅ done 2026-12-10; the fresh-clone check not yet run |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | 🚧 done, except that the interview prep page has not run on a real job |
@@ -1321,7 +1321,7 @@ test → 7 SuccessFactors → 6 Zwayam → Avature (`P12-32`) (all four done) �
 single-company sites (Stage 5: only `P12-19` is left).
 
 **What "the whole list" means.** Of the 118 companies, as of
-2026-12-28: 82 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
+2026-12-29: 80 are scraped, 34 are Capture only (`P12-51`; JPMorgan and Kyndryl moved that day), 4 are off (three post on a parent's
 board, and HubSpot has no India jobs) and none is pending.
 An investigation that ends in "not possible" moves that company to Capture only.
 
@@ -1753,11 +1753,11 @@ appears in any `.env` template; the CI workflow has run green once (`CC-05`).
 ---
 
 ## 15. Phase 14 — Context engineering
-🚧 **built, not measured.** Every model call fits a fixed budget, and no step makes a call larger.
+🚧 **built; cost measured 2026-12-29, accuracy not.** Every model call fits a fixed budget, and no step makes a call larger.
 Fewer and smaller calls per posting (four down to two: brief and compare, plus a parse for a
 captured page), cleaned and guarded input, and prompts ordered so the model server can reuse
-their shared start. Nothing here has been measured against a baseline yet: that needs `P10-11`.
-Accuracy on captured pages and cached tokens are unverified until then.
+their shared start. `P14-14` holds the measured cost. Accuracy, captured pages included, is
+unverified until the labelled set exists (`P10-02`).
 
 *Was steps 2 and 3 of the AI roadmap (doc 12) and step A3 of the launch plan (doc 10). The ids
 keep the old `CE-` order. A before-number for this phase would need Phase 13 applied on top of
@@ -1842,9 +1842,21 @@ once per profile.
   the compare call. The board sets gated matches aside in their own section (`P15-02`)
 - ✅ `P14-13` *(was `CE-13`)* **One candidate block.** Skill inventory and profile digest rendered
   once per profile version into one block, identical byte for byte on every call, and stored
-- ⬜ `P14-14` 🟠 **Measure this phase.** After `P10-11`: model calls per posting at most three,
+- 🟡 `P14-14` 🟠 **Measure this phase.** After `P10-11`: model calls per posting at most three,
   prompt tokens per posting down by at least a third, accuracy on the labelled set not lower, and
   from the second posting of a run either cached tokens above zero or time per call falling
+  *2026-12-29: cost measured, `7504b03` against today's code: 9 public postings, one invented
+  profile, `qwen3.5:9b`, one job at a time, through each version's own `analyze_many`.*
+  - *Calls per posting: 3 → 2. Met. (The fourth was the parse of a captured page.)*
+  - *Prompt tokens per posting: 4,625 → 3,272, down 29%. Missed. Right after this phase it was
+    about 35%; the brief's system prompt has since grown from 435 to 713 tokens (Phase 17).*
+  - *Reuse: every compare from the second posting on had 879 of about 1,330 tokens cached; before,
+    one of eight had any. Met. Model time per posting: 60 s → 45 s.*
+  - *Accuracy: open, it needs `P10-02`'s labels. Check "containerization", "cloud platforms" and
+    "generative AI" there: present before, missing now, for a profile with Docker, AWS and LLM work*
+- ✅ `P14-15` **Model calls go through LangChain.** `ai/config/llm.py` sends with `ChatOpenAI`; the
+  local-only check, token budget, repair turn and usage log are unchanged, and so are the agents.
+  LangSmith tracing is switched off in code, since it would upload every prompt. *2026-12-29*
 
 **Decisions made while building, to confirm:**
 - *Minimum experience gate (`P14-12`).* "Min experience" in Search targets is read as the level
