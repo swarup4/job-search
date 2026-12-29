@@ -220,7 +220,7 @@
   },
   {
     "name": "Kyndryl",
-    "careersUrl": "https://www.kyndryl.com/us/en/careers",
+    "careersUrl": "https://kyndryl.avature.net/en_US/careersmarketplace/SearchJobs",
     "platform": "workday",
     "config": {
       "tenant": "kyndryl",
@@ -228,7 +228,7 @@
       "site": "KyndrylProfessionalCareers"
     },
     "enabled": false,
-    "notes": "Its Workday board lists no jobs (2026-12-29)",
+    "notes": "Moved from Workday to Avature, on a job list the adapter cannot read yet (2026-12-29)",
     "mode": "capture_only"
   },
   {
@@ -1259,5 +1259,1398 @@
     "platform": "atlassian",
     "config": {},
     "enabled": true
+  },
+  {
+    "name": "6sense",
+    "careersUrl": "https://boards.greenhouse.io/6sense",
+    "platform": "greenhouse",
+    "config": {
+      "board": "6sense"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Airbnb",
+    "careersUrl": "https://boards.greenhouse.io/airbnb",
+    "platform": "greenhouse",
+    "config": {
+      "board": "airbnb"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Analog Devices",
+    "careersUrl": "https://analogdevices.wd1.myworkdayjobs.com/External",
+    "platform": "workday",
+    "config": {
+      "tenant": "analogdevices",
+      "wd": "wd1",
+      "site": "External"
+    },
+    "enabled": true
+  },
+  {
+    "name": "AppsFlyer",
+    "careersUrl": "https://boards.greenhouse.io/appsflyer",
+    "platform": "greenhouse",
+    "config": {
+      "board": "appsflyer"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Arcesium",
+    "careersUrl": "https://boards.greenhouse.io/arcesiumllc",
+    "platform": "greenhouse",
+    "config": {
+      "board": "arcesiumllc"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Arm",
+    "careersUrl": "https://careers.arm.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.arm.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Avalara",
+    "careersUrl": "https://careers.avalara.com/",
+    "platform": "workday",
+    "config": {
+      "tenant": "avalara",
+      "wd": "wd1",
+      "site": "avalara_careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "BMC Software",
+    "careersUrl": "https://jobs.bmc.com/careers",
+    "platform": "avature",
+    "config": {
+      "host": "jobs.bmc.com",
+      "site": "Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Blue Yonder",
+    "careersUrl": "https://jda.wd5.myworkdayjobs.com/JDA_Careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "jda",
+      "wd": "wd5",
+      "site": "JDA_Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Broadcom",
+    "careersUrl": "https://broadcom.wd1.myworkdayjobs.com/External_Career",
+    "platform": "workday",
+    "config": {
+      "tenant": "broadcom",
+      "wd": "wd1",
+      "site": "External_Career"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Broadridge",
+    "careersUrl": "https://broadridge.wd5.myworkdayjobs.com/Careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "broadridge",
+      "wd": "wd5",
+      "site": "Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "CRED",
+    "careersUrl": "https://jobs.lever.co/cred",
+    "platform": "lever",
+    "config": {
+      "board": "cred"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Cadence",
+    "careersUrl": "https://cadence.wd1.myworkdayjobs.com/External_Careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "cadence",
+      "wd": "wd1",
+      "site": "External_Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Celonis",
+    "careersUrl": "https://boards.greenhouse.io/celonis",
+    "platform": "greenhouse",
+    "config": {
+      "board": "celonis"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Cloudera",
+    "careersUrl": "https://cloudera.wd5.myworkdayjobs.com/External_Career",
+    "platform": "workday",
+    "config": {
+      "tenant": "cloudera",
+      "wd": "wd5",
+      "site": "External_Career"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Cloudflare",
+    "careersUrl": "https://boards.greenhouse.io/cloudflare",
+    "platform": "greenhouse",
+    "config": {
+      "board": "cloudflare"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Coinbase",
+    "careersUrl": "https://boards.greenhouse.io/coinbase",
+    "platform": "greenhouse",
+    "config": {
+      "board": "coinbase"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Concentrix",
+    "careersUrl": "https://jobs.concentrix.com/",
+    "platform": "workday",
+    "config": {
+      "tenant": "cnx",
+      "wd": "wd1",
+      "site": "external_global"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Druva",
+    "careersUrl": "https://boards.greenhouse.io/druva",
+    "platform": "greenhouse",
+    "config": {
+      "board": "druva"
+    },
+    "enabled": true
+  },
+  {
+    "name": "F5",
+    "careersUrl": "https://ffive.wd5.myworkdayjobs.com/f5jobs",
+    "platform": "workday",
+    "config": {
+      "tenant": "ffive",
+      "wd": "wd5",
+      "site": "f5jobs"
+    },
+    "enabled": true
+  },
+  {
+    "name": "FICO",
+    "careersUrl": "https://fico.wd1.myworkdayjobs.com/External",
+    "platform": "workday",
+    "config": {
+      "tenant": "fico",
+      "wd": "wd1",
+      "site": "External"
+    },
+    "enabled": true
+  },
+  {
+    "name": "FIS",
+    "careersUrl": "https://careers.fisglobal.com/us/en",
+    "platform": "workday",
+    "config": {
+      "tenant": "fis",
+      "wd": "wd5",
+      "site": "SearchJobs"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Finastra",
+    "careersUrl": "https://careers.finastra.com/jobs",
+    "platform": "workday",
+    "config": {
+      "tenant": "finastra",
+      "wd": "wd3",
+      "site": "FINC"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Fractal Analytics",
+    "careersUrl": "https://fractal.wd1.myworkdayjobs.com/Careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "fractal",
+      "wd": "wd1",
+      "site": "Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Glean",
+    "careersUrl": "https://boards.greenhouse.io/gleanwork",
+    "platform": "greenhouse",
+    "config": {
+      "board": "gleanwork"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Groww",
+    "careersUrl": "https://boards.greenhouse.io/groww",
+    "platform": "greenhouse",
+    "config": {
+      "board": "groww"
+    },
+    "enabled": true
+  },
+  {
+    "name": "HP",
+    "careersUrl": "https://hp.wd5.myworkdayjobs.com/ExternalCareerSite",
+    "platform": "workday",
+    "config": {
+      "tenant": "hp",
+      "wd": "wd5",
+      "site": "ExternalCareerSite"
+    },
+    "enabled": true
+  },
+  {
+    "name": "HackerRank",
+    "careersUrl": "https://boards.greenhouse.io/hackerrank",
+    "platform": "greenhouse",
+    "config": {
+      "board": "hackerrank"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Harness",
+    "careersUrl": "https://boards.greenhouse.io/harnessinc",
+    "platform": "greenhouse",
+    "config": {
+      "board": "harnessinc"
+    },
+    "enabled": true
+  },
+  {
+    "name": "HighLevel",
+    "careersUrl": "https://jobs.lever.co/gohighlevel",
+    "platform": "lever",
+    "config": {
+      "board": "gohighlevel"
+    },
+    "enabled": true
+  },
+  {
+    "name": "HighRadius",
+    "careersUrl": "https://www.highradius.com/about-us/careers/",
+    "platform": "greenhouse",
+    "config": {
+      "board": "highradius"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Hitachi",
+    "careersUrl": "https://careers.hitachi.com/",
+    "platform": "workday",
+    "config": {
+      "tenant": "hitachi",
+      "wd": "wd1",
+      "site": "hitachi"
+    },
+    "enabled": true,
+    "notes": "One board for the whole group, Hitachi Vantara included"
+  },
+  {
+    "name": "IQVIA",
+    "careersUrl": "https://jobs.iqvia.com/en",
+    "platform": "workday",
+    "config": {
+      "tenant": "iqvia",
+      "wd": "wd1",
+      "site": "IQVIA"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Icertis",
+    "careersUrl": "https://www.icertis.com/company/careers/",
+    "platform": "oracle",
+    "config": {
+      "host": "iaaviz.fa.ocs.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true
+  },
+  {
+    "name": "InMobi",
+    "careersUrl": "https://boards.greenhouse.io/inmobi",
+    "platform": "greenhouse",
+    "config": {
+      "board": "inmobi"
+    },
+    "enabled": true
+  },
+  {
+    "name": "LogicMonitor",
+    "careersUrl": "https://boards.greenhouse.io/logicmonitor",
+    "platform": "greenhouse",
+    "config": {
+      "board": "logicmonitor"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Manhattan Associates",
+    "careersUrl": "https://www.manh.com/about-us/careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "manh",
+      "wd": "wd5",
+      "site": "External"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Marvell",
+    "careersUrl": "https://marvell.wd1.myworkdayjobs.com/MarvellCareers",
+    "platform": "workday",
+    "config": {
+      "tenant": "marvell",
+      "wd": "wd1",
+      "site": "MarvellCareers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Micron",
+    "careersUrl": "https://micron.wd1.myworkdayjobs.com/External",
+    "platform": "workday",
+    "config": {
+      "tenant": "micron",
+      "wd": "wd1",
+      "site": "External"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Motive",
+    "careersUrl": "https://boards.greenhouse.io/gomotive",
+    "platform": "greenhouse",
+    "config": {
+      "board": "gomotive"
+    },
+    "enabled": true
+  },
+  {
+    "name": "NICE",
+    "careersUrl": "https://boards.greenhouse.io/nice",
+    "platform": "greenhouse",
+    "config": {
+      "board": "nice"
+    },
+    "enabled": true
+  },
+  {
+    "name": "NVIDIA",
+    "careersUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite",
+    "platform": "workday",
+    "config": {
+      "tenant": "nvidia",
+      "wd": "wd5",
+      "site": "NVIDIAExternalCareerSite"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Nutanix",
+    "careersUrl": "https://careers.nutanix.com/en/jobs/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.nutanix.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Oracle",
+    "careersUrl": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_45001",
+    "platform": "oracle",
+    "config": {
+      "host": "eeho.fa.us2.oraclecloud.com",
+      "site": "CX_45001"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Phenom",
+    "careersUrl": "https://careers.phenom.com/us/en",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.phenom.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Postman",
+    "careersUrl": "https://www.postman.com/company/careers/",
+    "platform": "workday",
+    "config": {
+      "tenant": "postman",
+      "wd": "wd108",
+      "site": "careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Rackspace Technology",
+    "careersUrl": "https://rackspace.wd1.myworkdayjobs.com/External",
+    "platform": "workday",
+    "config": {
+      "tenant": "rackspace",
+      "wd": "wd1",
+      "site": "External"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Razorpay",
+    "careersUrl": "https://razorpay.com/jobs/",
+    "platform": "greenhouse",
+    "config": {
+      "board": "razorpaysoftwareprivatelimited"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Red Hat",
+    "careersUrl": "https://redhat.wd5.myworkdayjobs.com/jobs",
+    "platform": "workday",
+    "config": {
+      "tenant": "redhat",
+      "wd": "wd5",
+      "site": "jobs"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Remitly",
+    "careersUrl": "https://remitly.wd5.myworkdayjobs.com/Remitly_Careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "remitly",
+      "wd": "wd5",
+      "site": "Remitly_Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "SAP",
+    "careersUrl": "https://jobs.sap.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.sap.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "SS&C Technologies",
+    "careersUrl": "https://ssctech.wd1.myworkdayjobs.com/SSCTechnologies",
+    "platform": "workday",
+    "config": {
+      "tenant": "ssctech",
+      "wd": "wd1",
+      "site": "SSCTechnologies"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Samsung",
+    "careersUrl": "https://sec.wd3.myworkdayjobs.com/Samsung_Careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "sec",
+      "wd": "wd3",
+      "site": "Samsung_Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Sprinklr",
+    "careersUrl": "https://sprinklr.wd1.myworkdayjobs.com/careers",
+    "platform": "workday",
+    "config": {
+      "tenant": "sprinklr",
+      "wd": "wd1",
+      "site": "careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Stripe",
+    "careersUrl": "https://boards.greenhouse.io/stripe",
+    "platform": "greenhouse",
+    "config": {
+      "board": "stripe"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Synopsys",
+    "careersUrl": "https://careers.synopsys.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.synopsys.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Temenos",
+    "careersUrl": "https://www.temenos.com/careers/",
+    "platform": "workday",
+    "config": {
+      "tenant": "temenos",
+      "wd": "wd103",
+      "site": "Temenoscareers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Thomson Reuters",
+    "careersUrl": "https://thomsonreuters.wd5.myworkdayjobs.com/External_Career_Site",
+    "platform": "workday",
+    "config": {
+      "tenant": "thomsonreuters",
+      "wd": "wd5",
+      "site": "External_Career_Site"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Toast",
+    "careersUrl": "https://boards.greenhouse.io/toast",
+    "platform": "greenhouse",
+    "config": {
+      "board": "toast"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Uber",
+    "careersUrl": "https://www.uber.com/in/en/careers/list/",
+    "platform": "oracle",
+    "config": {
+      "host": "iaziqy.fa.ocs.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Uniphore",
+    "careersUrl": "https://www.uniphore.com/careers/",
+    "platform": "workday",
+    "config": {
+      "tenant": "uniphore",
+      "wd": "wd503",
+      "site": "Uniphore"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Unisys",
+    "careersUrl": "https://unisys.wd5.myworkdayjobs.com/External",
+    "platform": "workday",
+    "config": {
+      "tenant": "unisys",
+      "wd": "wd5",
+      "site": "External"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Wise",
+    "careersUrl": "https://wise.jobs/",
+    "platform": "sitemap",
+    "config": {
+      "host": "wise.jobs"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Worldline",
+    "careersUrl": "https://jobs.worldline.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "jobs.worldline.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "ZoomInfo",
+    "careersUrl": "https://boards.greenhouse.io/zoominfo",
+    "platform": "greenhouse",
+    "config": {
+      "board": "zoominfo"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Zuora",
+    "careersUrl": "https://boards.greenhouse.io/zuora",
+    "platform": "greenhouse",
+    "config": {
+      "board": "zuora"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Akamai",
+    "careersUrl": "https://www.akamai.com/careers",
+    "platform": "oracle",
+    "config": {
+      "host": "fa-extu-saasfaprod1.fa.ocs.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Backbase",
+    "careersUrl": "https://www.backbase.com/careers",
+    "platform": "sitemap",
+    "config": {
+      "host": "www.backbase.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Diebold Nixdorf",
+    "careersUrl": "https://www.dieboldnixdorf.com/en-us/careers/",
+    "platform": "oracle",
+    "config": {
+      "host": "eeug.fa.us6.oraclecloud.com",
+      "site": "CX"
+    },
+    "enabled": true
+  },
+  {
+    "name": "NCR Voyix",
+    "careersUrl": "https://ncr.wd1.myworkdayjobs.com/ext_us",
+    "platform": "workday",
+    "config": {
+      "tenant": "ncr",
+      "wd": "wd1",
+      "site": "ext_us"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Nokia",
+    "careersUrl": "https://jobs.nokia.com/en/sites/CX_1/jobs",
+    "platform": "oracle",
+    "config": {
+      "host": "fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com",
+      "site": "CX_1"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Tavant",
+    "careersUrl": "https://careers.tavant.com/tavant/",
+    "platform": "zwayam",
+    "config": {
+      "host": "careers.tavant.com",
+      "company": "15738"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Trellix",
+    "careersUrl": "https://careers.trellix.com/jobs/",
+    "platform": "workday",
+    "config": {
+      "tenant": "trellix",
+      "wd": "wd1",
+      "site": "EnterpriseCareers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Worldpay",
+    "careersUrl": "https://jobs.worldpay.com",
+    "platform": "workday",
+    "config": {
+      "tenant": "tsys",
+      "wd": "wd1",
+      "site": "TSYS"
+    },
+    "enabled": true,
+    "notes": "Global Payments' board, which Worldpay's job page points to"
+  },
+  {
+    "name": "Zebra Technologies",
+    "careersUrl": "https://www.zebra.com/us/en/about-zebra/careers.html",
+    "platform": "workday",
+    "config": {
+      "tenant": "zebra",
+      "wd": "wd501",
+      "site": "Zebra_careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "CommerceIQ",
+    "careersUrl": "https://www.commerceiq.ai/careers",
+    "platform": "greenhouse",
+    "config": {
+      "board": "commerceiq"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Hexagon",
+    "careersUrl": "https://careers.hexagon.com/",
+    "platform": "sitemap",
+    "config": {
+      "host": "careers.hexagon.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "JumpCloud",
+    "careersUrl": "https://jobs.lever.co/jumpcloud",
+    "platform": "lever",
+    "config": {
+      "board": "jumpcloud"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Mavenir",
+    "careersUrl": "https://www.mavenir.com/careers/",
+    "platform": "workday",
+    "config": {
+      "tenant": "mavenir",
+      "wd": "wd1",
+      "site": "Mavenir_Careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Netradyne",
+    "careersUrl": "https://www.netradyne.com/careers",
+    "platform": "greenhouse",
+    "config": {
+      "board": "netradyne"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Q2",
+    "careersUrl": "https://q2ebanking.wd5.myworkdayjobs.com/Q2",
+    "platform": "workday",
+    "config": {
+      "tenant": "q2ebanking",
+      "wd": "wd5",
+      "site": "Q2"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Tide",
+    "careersUrl": "https://www.tide.co/careers/",
+    "platform": "greenhouse",
+    "config": {
+      "board": "tide"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Koch Industries",
+    "careersUrl": "https://koch.avature.net/en_US/careers/SearchJobs/",
+    "mode": "capture_only",
+    "enabled": false,
+    "notes": "Avature: the job list is readable, but the job pages are refused by the robots.txt check (2026-12-29)"
+  },
+  {
+    "name": "AMD",
+    "careersUrl": "https://www.amd.com/en/corporate/careers.html",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Acko",
+    "careersUrl": "https://www.acko.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Amadeus",
+    "careersUrl": "https://jobs.amadeus.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Amazon",
+    "careersUrl": "https://www.amazon.jobs/en/search?country=IND",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Apple",
+    "careersUrl": "https://jobs.apple.com/en-in/search",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Applied Systems",
+    "careersUrl": "https://www.appliedsystems.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Aptean",
+    "careersUrl": "https://careers.aptean.com/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Arista Networks",
+    "careersUrl": "https://www.arista.com/en/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "CarDekho",
+    "careersUrl": "https://careers.cardekho.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Chargebee",
+    "careersUrl": "https://careers.chargebee.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Check Point",
+    "careersUrl": "https://careers.checkpoint.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Chegg",
+    "careersUrl": "https://www.chegg.com/about/working-at-chegg/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Cohesity",
+    "careersUrl": "https://www.cohesity.com/company/careers/open-positions/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "CoinDCX",
+    "careersUrl": "https://careers.coindcx.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Commvault",
+    "careersUrl": "https://www.commvault.com/careers/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Computacenter",
+    "careersUrl": "https://careers.computacenter.com/in/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Cornerstone OnDemand",
+    "careersUrl": "https://www.cornerstoneondemand.com/company/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Cvent",
+    "careersUrl": "https://www.cvent.com/en/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Cyfuture",
+    "careersUrl": "https://cyfuture.com/careers.html",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Darwinbox",
+    "careersUrl": "https://darwinbox.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Dassault Systèmes",
+    "careersUrl": "https://www.3ds.com/careers/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Delhivery",
+    "careersUrl": "https://www.delhivery.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Dream11",
+    "careersUrl": "https://www.dreamsports.group/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "eBay",
+    "careersUrl": "https://jobs.ebayinc.com/us/en",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Eightfold AI",
+    "careersUrl": "https://eightfold.ai/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Ericsson",
+    "careersUrl": "https://jobs.ericsson.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Eternal (Zomato)",
+    "careersUrl": "https://www.eternal.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Flipkart",
+    "careersUrl": "https://www.flipkartcareers.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "FourKites",
+    "careersUrl": "https://www.fourkites.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Google",
+    "careersUrl": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Gupshup",
+    "careersUrl": "https://www.gupshup.ai/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "HERE Technologies",
+    "careersUrl": "https://www.here.com/about/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Infineon",
+    "careersUrl": "https://jobs.infineon.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Infor",
+    "careersUrl": "https://careers.infor.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Innovaccer",
+    "careersUrl": "https://innovaccer.com/careers/jobs",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Intellect Design Arena",
+    "careersUrl": "https://www.intellectdesign.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Ivanti",
+    "careersUrl": "https://www.ivanti.com/company/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Juspay",
+    "careersUrl": "https://juspay.io/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "KPIT",
+    "careersUrl": "https://www.kpit.com/job-listing/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Kore.ai",
+    "careersUrl": "https://www.kore.ai/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "L&T Technology Services",
+    "careersUrl": "https://www.ltts.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Lam Research",
+    "careersUrl": "https://careers.lamresearch.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "LeadSquared",
+    "careersUrl": "https://www.leadsquared.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "LinkedIn",
+    "careersUrl": "https://careers.linkedin.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Mastek",
+    "careersUrl": "https://careers.mastek.com/search",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "MathWorks",
+    "careersUrl": "https://www.mathworks.com/company/jobs/opportunities.html",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Meta",
+    "careersUrl": "https://www.metacareers.com/jobsearch/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Microsoft",
+    "careersUrl": "https://apply.careers.microsoft.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "MoEngage",
+    "careersUrl": "https://careers.kula.ai/moengage",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Mu Sigma",
+    "careersUrl": "https://www.mu-sigma.com/career/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "NXP Semiconductors",
+    "careersUrl": "https://nxp.myworkdayjobs.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Navi",
+    "careersUrl": "https://navi.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Netcracker",
+    "careersUrl": "https://www.netcracker.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Newgen Software",
+    "careersUrl": "https://newgensoft.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "o9 Solutions",
+    "careersUrl": "https://o9solutions.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Ola",
+    "careersUrl": "https://www.olaelectric.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "OpenAI",
+    "careersUrl": "https://openai.com/careers/search/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "OpenText",
+    "careersUrl": "https://careers.opentext.com/us/en",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Pegasystems",
+    "careersUrl": "https://www.pega.com/about/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Perfios",
+    "careersUrl": "https://perfios.ai/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "PhonePe",
+    "careersUrl": "https://www.phonepe.com/careers/job-openings/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Pine Labs",
+    "careersUrl": "https://www.pinelabs.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Progress Software",
+    "careersUrl": "https://www.progress.com/company/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Quick Heal",
+    "careersUrl": "https://www.quickheal.co.in/jobs-careers-at-quick-heal",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Ramco Systems",
+    "careersUrl": "https://www.ramco.com/careers/jobs-by-locations",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Rapido",
+    "careersUrl": "https://www.rapido.bike/Careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Reliance Jio",
+    "careersUrl": "https://careers.jio.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Revolut",
+    "careersUrl": "https://www.revolut.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Rippling",
+    "careersUrl": "https://www.rippling.com/careers/open-roles",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "STMicroelectronics",
+    "careersUrl": "https://www.st.com/content/st_com/en/about/careers.html",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sarvam AI",
+    "careersUrl": "https://www.sarvam.ai/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Securonix",
+    "careersUrl": "https://www.securonix.com/company/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "ShareChat",
+    "careersUrl": "https://sharechat.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Sinch",
+    "careersUrl": "https://sinch.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Swiggy",
+    "careersUrl": "https://careers.swiggy.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "SymphonyAI",
+    "careersUrl": "https://www.symphonyai.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Synechron",
+    "careersUrl": "https://www.synechron.com/en-in/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Tata Communications",
+    "careersUrl": "https://jobs.tatacommunications.com/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Tata Elxsi",
+    "careersUrl": "https://www.tataelxsi.com/careers/job-openings",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Tata Technologies",
+    "careersUrl": "https://www.tatatechnologies.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Tekion",
+    "careersUrl": "https://tekion.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "ThoughtSpot",
+    "careersUrl": "https://www.thoughtspot.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "UKG",
+    "careersUrl": "https://apply.ukg.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Upstox",
+    "careersUrl": "https://upstox.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Vertafore",
+    "careersUrl": "https://www.vertafore.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Western Union",
+    "careersUrl": "https://careers.westernunion.com/india/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "WiseTech Global",
+    "careersUrl": "https://www.wisetechglobal.com/careers/join-us/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Xebia",
+    "careersUrl": "https://xebia.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Yubi",
+    "careersUrl": "https://www.go-yubi.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Zepto",
+    "careersUrl": "https://www.zepto.com/careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Zerodha",
+    "careersUrl": "https://zerodha.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Zetwerk",
+    "careersUrl": "https://www.zetwerk.com/careers/",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Zoho",
+    "careersUrl": "https://careers.zohocorp.com/jobs/Careers",
+    "mode": "capture_only",
+    "enabled": false
+  },
+  {
+    "name": "Zycus",
+    "careersUrl": "https://www.zycus.com/careers",
+    "mode": "capture_only",
+    "enabled": false
   }
 ]
