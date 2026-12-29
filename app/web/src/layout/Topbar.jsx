@@ -44,7 +44,7 @@ export function Topbar() {
             <div className="glass-bar">
                 <div className="glass-bar__row mx-auto flex max-w-[1560px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
                     <Link href={ROUTES.board} className="flex items-center gap-2.5">
-                        <Mark />
+                        <img src="/icon.svg" alt="" className="size-9 [filter:var(--logo-tint)]" />
                         <span className="text-[20px] font-bold tracking-tight">
                             Job<span className="text-primary">Pilot</span>
                         </span>
@@ -98,16 +98,6 @@ export function Topbar() {
                 </div>
             </div>
         </header>
-    );
-}
-
-function Mark() {
-    return (
-        <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground">
-            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden>
-                <path d="M10 2.2 6.2 16.4 10 14l3.8 2.4Z" fill="currentColor" />
-            </svg>
-        </span>
     );
 }
 
