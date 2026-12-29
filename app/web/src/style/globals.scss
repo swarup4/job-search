@@ -51,6 +51,7 @@ $elevation-glass: (
   // L=0.535 keeps white-on-teal at WCAG AA (4.94:1)
   --primary: oklch(0.535 0.088 185.5);
   --primary-foreground: oklch(1 0 0);
+  --logo-tint: none;
   --primary-hover: oklch(0.465 0.079 186.5);
   --primary-tint: oklch(0.9527 0.0498 180.8);
   --primary-wash: oklch(0.9836 0.0142 180.7);
@@ -158,6 +159,7 @@ $elevation-glass: (
 
   --primary: oklch(0.85 0.11 230);
   --primary-foreground: oklch(0.17 0.04 258);
+  --logo-tint: hue-rotate(42deg) saturate(1.35);
   --primary-hover: oklch(0.86 0.1 230);
   --primary-tint: oklch(0.32 0.07 240);
   --primary-wash: oklch(0.27 0.055 245);

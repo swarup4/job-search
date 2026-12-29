@@ -6,6 +6,7 @@ import { THEME_SCRIPT } from "@/util/theme";
 export const metadata = {
     title: "JobPilot",
     description: "Personal agentic job-search co-pilot",
+    icons: "/icon.svg",
 };
 
 export default function RootLayout({ children }) {

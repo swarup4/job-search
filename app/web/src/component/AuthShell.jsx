@@ -11,11 +11,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
         <main className="grid min-h-screen place-items-center px-6 py-12">
             <div className="w-full max-w-[420px]">
                 <Link href={ROUTES.board} className="flex items-center justify-center gap-2.5">
-                    <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground">
-                        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden>
-                            <path d="M10 2.2 6.2 16.4 10 14l3.8 2.4Z" fill="currentColor" />
-                        </svg>
-                    </span>
+                    <img src="/icon.svg" alt="" className="size-9 [filter:var(--logo-tint)]" />
                     <span className="text-[22px] font-bold tracking-tight">
                         Job<span className="text-primary">Pilot</span>
                     </span>
