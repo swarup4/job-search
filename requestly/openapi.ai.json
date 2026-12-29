@@ -900,6 +900,11 @@
             "type": "boolean",
             "title": "Agent",
             "default": false
+          },
+          "openSearch": {
+            "type": "boolean",
+            "title": "Opensearch",
+            "default": false
           }
         },
         "type": "object",

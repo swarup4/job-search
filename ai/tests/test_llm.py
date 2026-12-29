@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
 import httpx
 import pytest
+from langsmith.utils import get_env_var, tracing_is_enabled
 from pydantic import BaseModel
 
 from agents.inventory import INVENTORY_SYSTEM
@@ -35,20 +37,24 @@ class FakeServer:
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(json.loads(request.content))
         content = self.replies.pop(0)
-        return httpx.Response(
-            200, json={"choices": [{"message": {"content": content}}], "usage": self.usage}
-        )
+        message = {"role": "assistant", "content": content}
+        return httpx.Response(200, json={"choices": [{"message": message}], "usage": self.usage})
+
+
+def answering(
+    monkeypatch: pytest.MonkeyPatch, handle: Callable[[httpx.Request], httpx.Response]
+) -> None:
+    class Client(httpx.AsyncClient):
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(transport=httpx.MockTransport(handle), **kwargs)
+
+    monkeypatch.setattr(llm.httpx, "AsyncClient", Client)
 
 
 @pytest.fixture
 def server(monkeypatch: pytest.MonkeyPatch) -> FakeServer:
     fake = FakeServer(['{"skills": ["Python"]}'] * 4)
-    real = httpx.AsyncClient
-
-    def client(**kwargs: Any) -> httpx.AsyncClient:
-        return real(transport=httpx.MockTransport(fake.handle), **kwargs)
-
-    monkeypatch.setattr(llm.httpx, "AsyncClient", client)
+    answering(monkeypatch, fake.handle)
     return fake
 
 
@@ -102,12 +108,7 @@ def test_the_budget_follows_the_context_window() -> None:
 
 async def test_a_run_counts_every_call_including_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = FakeServer(['{"wrong": 1}', '{"skills": []}', '{"skills": ["Go"]}'])
-    real = httpx.AsyncClient
-    monkeypatch.setattr(
-        llm.httpx,
-        "AsyncClient",
-        lambda **kwargs: real(transport=httpx.MockTransport(fake.handle), **kwargs),
-    )
+    answering(monkeypatch, fake.handle)
 
     with llm.track_usage() as usage:
         await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
@@ -156,15 +157,6 @@ def test_a_document_cannot_close_its_own_fence() -> None:
 # --- the repair turn -------------------------------------------------------------
 
 
-def serve(monkeypatch: pytest.MonkeyPatch, fake: FakeServer) -> None:
-    real = httpx.AsyncClient
-    monkeypatch.setattr(
-        llm.httpx,
-        "AsyncClient",
-        lambda **kwargs: real(transport=httpx.MockTransport(fake.handle), **kwargs),
-    )
-
-
 async def test_a_repair_turn_echoes_only_the_start_of_the_failed_reply(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -172,7 +164,7 @@ async def test_a_repair_turn_echoes_only_the_start_of_the_failed_reply(
     is what overflowed the window on a retry."""
     long_wrong = json.dumps({"wrong": "x" * 9_000})
     fake = FakeServer([long_wrong, '{"skills": ["Go"]}'])
-    serve(monkeypatch, fake)
+    answering(monkeypatch, fake.handle)
 
     answer = await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
 
@@ -202,7 +194,8 @@ def test_the_budget_leaves_room_for_a_repair_turn() -> None:
 async def test_every_call_is_recorded_with_its_step_version_and_attempt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    serve(monkeypatch, FakeServer(['{"wrong": 1}', '{"skills": ["Go"]}']))
+    fake = FakeServer(['{"wrong": 1}', '{"skills": ["Go"]}'])
+    answering(monkeypatch, fake.handle)
 
     with llm.track_usage() as usage:
         await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT, version=3)
@@ -230,7 +223,7 @@ async def test_cached_prompt_tokens_are_counted_when_the_server_reports_them(
         "completion_tokens": 50,
         "prompt_tokens_details": {"cached_tokens": 3200},
     }
-    serve(monkeypatch, FakeServer(['{"skills": []}'], usage=reported))
+    answering(monkeypatch, FakeServer(['{"skills": []}'], usage=reported).handle)
 
     with llm.track_usage() as usage:
         await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
@@ -268,3 +261,113 @@ def test_a_local_model_url_is_accepted(url: str) -> None:
 def test_a_model_url_off_this_network_is_refused(url: str) -> None:
     with pytest.raises(RuntimeError, match="invariant 3"):
         llm.require_local(url, "LLM_BASE_URL")
+
+
+# --- LangChain --------------------------------------------------------------------
+
+
+async def test_the_reply_format_and_limit_are_sent(server: FakeServer) -> None:
+    await llm.generate(Skills, "text", system="Extract.", max_tokens=512, endpoint=ENDPOINT)
+
+    sent = server.requests[0]
+    assert sent["response_format"]["json_schema"]["strict"] is True
+    assert sent["response_format"]["json_schema"]["schema"]["required"] == ["skills"]
+    assert sent["max_completion_tokens"] == 512
+    assert [message["role"] for message in sent["messages"]] == ["system", "user"]
+
+
+async def test_a_reply_cut_off_at_the_limit_is_counted_and_asked_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    replies = [('{"skills": ["Py', "length"), ('{"skills": ["Go"]}', "stop")]
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        content, reason = replies.pop(0)
+        choice = {"message": {"role": "assistant", "content": content}, "finish_reason": reason}
+        counts = {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+        return httpx.Response(200, json={"choices": [choice], "usage": counts})
+
+    answering(monkeypatch, handle)
+    with llm.track_usage() as usage:
+        answer = await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
+    assert (answer.skills, usage.calls) == (["Go"], 2)
+
+
+@pytest.mark.parametrize("error", [httpx.ConnectError, httpx.ReadTimeout])
+async def test_an_unreachable_model_is_an_httpx_error_tried_once(
+    monkeypatch: pytest.MonkeyPatch, error: type[httpx.TransportError]
+) -> None:
+    asked = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        raise error("down")
+
+    answering(monkeypatch, handle)
+    with pytest.raises(error):
+        await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize("status", [400, 401, 404, 429, 500])
+async def test_a_refusal_is_a_generation_error_with_the_servers_words(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    answering(monkeypatch, lambda _: httpx.Response(status, json={"error": {"message": "no qwen"}}))
+    with pytest.raises(llm.GenerationError, match=f"returned {status}.*no qwen"):
+        await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
+
+
+@pytest.mark.parametrize(
+    "body", [{}, {"choices": []}, {"choices": None}, {"choices": [{"message": {}}]}]
+)
+async def test_an_unreadable_completion_is_a_generation_error(
+    monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]
+) -> None:
+    answering(monkeypatch, lambda _: httpx.Response(200, json=body))
+    with pytest.raises(llm.GenerationError, match="unreadable"):
+        await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
+
+
+async def test_nothing_is_traced_or_authenticated_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One variable set for another project would upload every prompt to LangSmith."""
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
+    # If this ever fails, the upload it caught goes nowhere.
+    monkeypatch.setenv("LANGSMITH_ENDPOINT", "http://127.0.0.1:9")
+    monkeypatch.setenv("OPENAI_API_KEY", "a-real-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://elsewhere.example/v1")
+    get_env_var.cache_clear()
+    seen: list[tuple[bool, str, str]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        traced = bool(tracing_is_enabled())
+        seen.append((traced, request.url.host, request.headers["authorization"]))
+        return httpx.Response(
+            200, json={"choices": [{"message": {"role": "assistant", "content": '{"skills": []}'}}]}
+        )
+
+    answering(monkeypatch, handle)
+    assert tracing_is_enabled()
+    await llm.generate(Skills, "text", system="Extract.", endpoint=ENDPOINT)
+    get_env_var.cache_clear()
+    assert seen == [(False, "ollama.test", "Bearer local")]
+
+
+async def test_a_long_reply_is_given_longer_than_the_default_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    waits: list[float] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        waits.append(request.extensions["timeout"]["read"])
+        return FakeServer(['{"skills": []}']).handle(request)
+
+    answering(monkeypatch, handle)
+    for max_tokens in (256, 6_144):
+        await llm.generate(
+            Skills, "text", system="Extract.", max_tokens=max_tokens, endpoint=ENDPOINT
+        )
+    assert waits == [llm.LLM_TIMEOUT, 6_144 / llm.SLOWEST_TOKENS_PER_SECOND]

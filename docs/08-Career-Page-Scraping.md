@@ -354,6 +354,25 @@ Siemens and Tesco through Avature, Mercedes-Benz through its own search, and Atl
 pages. That makes 82 scraped, and
 none of the 118 is waiting.
 
+**Update 2026-12-29:** JPMorgan Chase and Kyndryl are Capture only: JPMorgan's firewall blocks automated
+reads, and Kyndryl left Workday for `kyndryl.avature.net` (site `careersmarketplace`). Its robots.txt
+allows that site, with wildcard rules our checker does not read, and a script loads the job list, so the
+Avature adapter finds none. That makes 80 scraped and 34 Capture only.
+
+**177 companies added, 2026-12-29.** IT services, product, semiconductor and fintech companies with
+India offices that were missing from the list; not every one had an India job open that day. 82 are scraped: each one's board was found with `sources/detect.py` and
+gave jobs in a dry read. 95 are Capture only: no adapter reads their site, or the site refuses crawlers. Koch
+Industries is one of them: its Avature job list is readable, but its job pages sit under a wildcard
+robots.txt rule that our check reads as a refusal. The seed list now has 307 companies: 174 enabled, 129
+Capture only, 4 off.
+
+**Open search, 2026-12-29** (`P12-41`…`P12-47`). A switch in Settings that searches companies outside this list
+too. Common Crawl names every Workday and Greenhouse board it saw (about 7,800, or 6,200 companies). Each is
+asked once a month whether it hires in your locations. Measured for India that day: 698 do, found in 13 minutes.
+A run then searches up to 200 of them for at most 50 new jobs. What it cannot find: companies on Lever or on a
+site of their own, and sites that refuse robots. A company listed here under another platform can still be
+found again when its Workday page does not open with its name.
+
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open
 decisions say otherwise.

@@ -308,6 +308,7 @@ erDiagram
         int      experienceMax
         string   salaryText
         enum     source "linkedin | indeed | naukri | serpapi | career_page"
+        bool     openSearch "its company was found by open search"
         url      listingUrl
         datetime postedAt
         datetime deadlineAt
@@ -344,6 +345,7 @@ erDiagram
         string   notes
         datetime lastRunAt
         object   lastResult "embedded RunResult: fetched, matched, new, duplicate, failed, blocked, error"
+        bool     directory "found by open search, not on the list; enabled false = hidden"
         int      failedRuns "bad runs in a row; 0 after a good one"
         datetime createdAt
         datetime updatedAt
@@ -451,7 +453,7 @@ Every per-account join filters on the caller's `userId`. None of them writes out
 | `job_descriptions` | `contentHash` **unique** | the same page captured twice is stored once |
 | `job_descriptions` | `jobId` **unique**, partial (only where set) | one description per job; unparsed captures have none |
 | `job_descriptions` | `(status, capturedAt desc)` · `url` | the parse queue; "stored already?" during discovery |
-| `career_sources` | `name` **unique** · `(enabled, platform)` | the discovery run's company list |
+| `career_sources` | `name` **unique** · `(enabled, platform)` · `(directory, lastRunAt)` | the discovery run's company list, and open search's directory |
 | `templates` | `name` **unique** · `(status, name)` | the one live template |
 
 Search filters with case-insensitive regex on `jobs` fields, so there is no text index.

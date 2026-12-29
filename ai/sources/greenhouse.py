@@ -37,6 +37,18 @@ async def fetch(
     )
 
 
+async def hires(board: str, http: Fetcher, filters: Filters) -> bool:
+    """Whether any job's location names a wanted place. The list without descriptions is a
+    tenth of the size, but leaves out the offices, so a board whose every location is a bare
+    city of a wanted country is missed."""
+    jobs = (await http.get_json(f"{API}/{board}/jobs"))["jobs"]
+    return any(filters.location_wanted(_spelled(job["location"]["name"])) for job in jobs)
+
+
+async def company_name(board: str, http: Fetcher) -> str:
+    return (await http.get_json(f"{API}/{board}"))["name"]
+
+
 def _posting(job: dict[str, Any], company: str, filters: Filters) -> Posting | None:
     location = "; ".join(_spelled(p) for p in job["location"]["name"].split(";") if p.strip())
     country = _office_country(job.get("offices") or [], filters)

@@ -5,7 +5,8 @@ import { followEvents } from "@/lib/eventStream";
  * Background runs on the AI tier, all shaped the same way under `/api/runs/{kind}`:
  *
  * - `discovery` — scrape the enabled career sources for new jobs. `{ agent: true }` lets
- *   the search agent try other titles until the limit is met
+ *   the search agent try other titles until the limit is met; `{ openSearch: true }` also
+ *   searches companies outside the list
  * - `followup` — draft a message for each application past its follow-up date
  * - `analysis` — details, tech stack and match for chosen or newest jobs. `{ jobIds }`
  *   is queued into your run if one is going

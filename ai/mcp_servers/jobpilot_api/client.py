@@ -217,6 +217,16 @@ async def list_career_sources(enabled: bool | None = None) -> list[dict[str, Any
     return await _request("GET", "/career-source", params=params)
 
 
+async def list_directory(limit: int) -> list[dict[str, Any]]:
+    """Companies open search found, the ones to search next first."""
+    return await _request("GET", "/career-source/directory", params={"limit": limit})
+
+
+async def add_to_directory(companies: list[dict[str, Any]]) -> dict[str, Any]:
+    """`{added}` — a company already known is left as it is."""
+    return await _request("POST", "/career-source/directory", json=companies)
+
+
 async def record_source_result(source_id: str, result: dict[str, Any]) -> dict[str, Any]:
     return await _request("PUT", f"/career-source/result/{source_id}", json=result)
 

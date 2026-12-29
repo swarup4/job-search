@@ -95,7 +95,7 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 | [11](#12-phase-11--daily-use--polish) | Daily use & polish | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; Oracle, Greenhouse, Lever, SuccessFactors, the sitemap adapter and the Companies page built; 8 listed companies pending |
 | [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; `P13-05` measurement waits on labels; embeddings moved to Voyage |
-| [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built, not measured |
+| [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built; cost measured, accuracy waits on labels |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
 | [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | ✅ done 2026-12-10; the fresh-clone check not yet run |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | 🚧 done, except that the interview prep page has not run on a real job |
@@ -1263,7 +1263,7 @@ fails the build.
 
 ## 13. Phase 12 — Career-page scraping
 🚧 **Workday pulls end to end, and so do five more platforms; Zwayam is next.** Stages 5–9
-were reopened on 2026-12-27 to cover the whole list. Stage 8 was left out again on 2026-12-28, like Stage 11. Postings come straight from
+were reopened on 2026-12-27 to cover the whole list. Stage 8 was left out again on 2026-12-28. Stage 11 was built on 2026-12-29. Postings come straight from
 company career pages into `jobs` and `job_descriptions`, through the cheapest tier that works —
 41 Workday companies registered, 33 enabled. The registry of all 119 target companies, by
 platform, is in [docs/08](docs/08-Career-Page-Scraping.md).
@@ -1321,8 +1321,9 @@ test → 7 SuccessFactors → 6 Zwayam → Avature (`P12-32`) (all four done) �
 single-company sites (Stage 5: only `P12-19` is left).
 
 **What "the whole list" means.** Of the 118 companies, as of
-2026-12-28: 82 are scraped, 32 are Capture only (`P12-51`), 4 are off (three post on a parent's
-board, and HubSpot has no India jobs) and none is pending.
+2026-12-29: 80 are scraped, 34 are Capture only (`P12-51`; JPMorgan and Kyndryl moved that day), 4 are off (three post on a parent's
+board, and HubSpot has no India jobs) and none is pending. Another 177 companies, outside that list, were
+added the same day: 82 scraped, 95 Capture only.
 An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1337,7 +1338,7 @@ An investigation that ends in "not possible" moves that company to Capture only.
 | 8 | Render + parse fallback | — | ⛔ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | ✅ | `P12-31`…`P12-35` |
 | 10 | Companies page and running it | — | 🟡 only `P3-07` open | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
-| 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
+| 11 | Free company discovery (open search) | new ones | ✅ | `P12-41`…`P12-47` |
 
 #### Stage 1 — Foundation
 ✅ **done** (2026-09-25). Everything an adapter needs apart from its own platform logic, so the
@@ -1609,49 +1610,39 @@ The list stays shared between accounts. Each person runs their own copy.
   Digital, T-Systems and Freshworks stay Capture only: SmartRecruiters' pages allow crawlers but its
   API refuses them, and the refusal is respected*
 
-#### Stage 11 — Free company discovery
-⛔ **left out 2026-12-27.** Finds companies that aren't in the sheet but are hiring for your role on a
-shared ATS. It reuses the Workday, Greenhouse and Lever adapters, so it can start once Stages 2
-and 4 land.
+#### Stage 11 — Free company discovery (open search)
+✅ **Built 2026-12-29**, after being left out on 2026-12-27. A switch in Settings, **Open search**, makes a
+run search companies beyond your list as well: any company on Workday or Greenhouse that hires in your
+locations. Your own companies always come first.
 
-**How it works.** ATS feeds are per company, so there is no "search every company" call.
-Common Crawl's public URL index fills that gap: querying it for every URL under an ATS domain
-lists the companies on that ATS, and each URL carries the board id an adapter needs. Pulling
-each board's feed then shows which of those companies are hiring for your role in India right
-now. Nothing in this stage costs money. Paid search (`P3-03`) stays deferred.
+**How it works.** ATS feeds are per company, so there is no "search every company" call. Common Crawl's
+public URL index fills that gap: a board's address holds the settings its adapter needs. Once a month, a run
+with the switch on asks every board whether it has jobs in your locations, and keeps those that do. Nothing in
+this stage costs money, and nothing about you is sent. Paid search (`P3-03`) stays deferred.
 
-**Tested on 2026-09-24.** Half of one crawl (`CC-MAIN-2026-34`) returned 203 distinct Greenhouse
-boards, and the latest crawl 28 Lever boards. Workday and Ashby queries got 502s or truncated
-responses: the free query API can't handle domains that large, which is why `P12-42` exists.
+**Limits** (`CONFIG["discovery"]["open_search"]`): 50 new jobs a run, 200 companies a run, longest
+unsearched first, so later runs get round to the rest.
 
 **API**
-- ⛔ `P12-41` *(was `P3-67`, 08·P11-01)* `ai/sources/discovery/commoncrawl.py`: query the index by ATS domain,
-  paged with `showNumPages` / `page`, retrying on 502. One regex per platform extracts the board
-  id: `boards.greenhouse.io/{token}` and `job-boards.greenhouse.io/{token}`,
-  `jobs.lever.co/{company}`, `jobs.ashbyhq.com/{org}`, `{tenant}.wdN.myworkdayjobs.com/{site}`
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-42` *(was `P3-68`, 08·P11-02)* Workday from the raw cc-index files, downloaded and filtered locally
-  rather than through the query API. Slower, but it doesn't depend on an overloaded server
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-43` *(was `P3-69`, 08·P11-03)* A `status` on `career_source`: `suggested`, `approved` or `rejected`.
-  A discovered board is `suggested` and disabled. A rejected one is never suggested again
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-44` *(was `P3-70`, 08·P11-04)* Probe each suggestion once: pull its feed, rate-limited, and count
-  postings that pass the `P12-05` filter. A board with none is dropped. **The probe writes no jobs**
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-45` *(was `P3-71`, 08·P11-05)* Weekly run. Common Crawl publishes about monthly, so more often than
-  weekly finds nothing new
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
+- ✅ `P12-41` *(was `P3-67`, 08·P11-01)* `ai/sources/commoncrawl.py`: every Workday and Greenhouse board in the
+  latest crawl. *Lever is left out: it refuses Common Crawl's crawler, so the index has none of its boards.
+  Ashby has no adapter*
+- ✅ `P12-42` *(was `P3-68`, 08·P11-02)* Read from the raw index files, not the query API, which timed out on
+  Workday. *The files are sorted, so a few range requests find the right blocks: about 20 MB, not 100 GB*
+- ✅ `P12-43` *(was `P3-69`, 08·P11-03)* *Built as a `directory` flag on `career_sources`, not a three-way
+  `status`. A company you hide is never added or searched again*
+- ✅ `P12-44` *(was `P3-70`, 08·P11-04)* `ai/sources/directory.py` asks each board once and drops those with no
+  job in your locations. **It writes no jobs**
+- ✅ `P12-45` *(was `P3-71`, 08·P11-05)* *Monthly, at the start of a run's open search, not weekly: Common Crawl
+  publishes about monthly. Changing your locations also triggers it*
 
 **UI**
-- ⛔ `P12-46` *(was `P3-72`, 08·P11-06)* Suggestions list in Settings: company, platform, matching count and a
-  few sample titles, with **Approve** and **Reject**
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
+- ✅ `P12-46` *(was `P3-72`, 08·P11-06)* *Built as the switch, an "Open search" label on each job, and **Add
+  company** / **Hide company** on the job page, not a suggestions list*
 
 **Guardrail**
-- ⛔ `P12-47` *(was `P3-73`, 08·P11-07)* Nothing discovered is scraped until you approve it. A broad crawl would
-  otherwise fill `jobs` with companies you'd never apply to, each costing an embedding and a match
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
+- ✅ `P12-47` *(was `P3-73`, 08·P11-07)* *Changed at the user's request: turning the switch on is the approval, not
+  a click per company. The limits above stop it flooding `jobs`*
 
 **What it can't find:** companies on a custom site, like Capgemini, or on a platform with no
 public board URL. Those still come in by hand or through the extension's Capture button.
@@ -1753,11 +1744,11 @@ appears in any `.env` template; the CI workflow has run green once (`CC-05`).
 ---
 
 ## 15. Phase 14 — Context engineering
-🚧 **built, not measured.** Every model call fits a fixed budget, and no step makes a call larger.
+🚧 **built; cost measured 2026-12-29, accuracy not.** Every model call fits a fixed budget, and no step makes a call larger.
 Fewer and smaller calls per posting (four down to two: brief and compare, plus a parse for a
 captured page), cleaned and guarded input, and prompts ordered so the model server can reuse
-their shared start. Nothing here has been measured against a baseline yet: that needs `P10-11`.
-Accuracy on captured pages and cached tokens are unverified until then.
+their shared start. `P14-14` holds the measured cost. Accuracy, captured pages included, is
+unverified until the labelled set exists (`P10-02`).
 
 *Was steps 2 and 3 of the AI roadmap (doc 12) and step A3 of the launch plan (doc 10). The ids
 keep the old `CE-` order. A before-number for this phase would need Phase 13 applied on top of
@@ -1842,9 +1833,21 @@ once per profile.
   the compare call. The board sets gated matches aside in their own section (`P15-02`)
 - ✅ `P14-13` *(was `CE-13`)* **One candidate block.** Skill inventory and profile digest rendered
   once per profile version into one block, identical byte for byte on every call, and stored
-- ⬜ `P14-14` 🟠 **Measure this phase.** After `P10-11`: model calls per posting at most three,
+- 🟡 `P14-14` 🟠 **Measure this phase.** After `P10-11`: model calls per posting at most three,
   prompt tokens per posting down by at least a third, accuracy on the labelled set not lower, and
   from the second posting of a run either cached tokens above zero or time per call falling
+  *2026-12-29: cost measured, `7504b03` against today's code: 9 public postings, one invented
+  profile, `qwen3.5:9b`, one job at a time, through each version's own `analyze_many`.*
+  - *Calls per posting: 3 → 2. Met. (The fourth was the parse of a captured page.)*
+  - *Prompt tokens per posting: 4,625 → 3,272, down 29%. Missed. Right after this phase it was
+    about 35%; the brief's system prompt has since grown from 435 to 713 tokens (Phase 17).*
+  - *Reuse: every compare from the second posting on had 879 of about 1,330 tokens cached; before,
+    one of eight had any. Met. Model time per posting: 60 s → 45 s.*
+  - *Accuracy: open, it needs `P10-02`'s labels. Check "containerization", "cloud platforms" and
+    "generative AI" there: present before, missing now, for a profile with Docker, AWS and LLM work*
+- ✅ `P14-15` **Model calls go through LangChain.** `ai/config/llm.py` sends with `ChatOpenAI`; the
+  local-only check, token budget, repair turn and usage log are unchanged, and so are the agents.
+  LangSmith tracing is switched off in code, since it would upload every prompt. *2026-12-29*
 
 **Decisions made while building, to confirm:**
 - *Minimum experience gate (`P14-12`).* "Min experience" in Search targets is read as the level
@@ -2483,8 +2486,8 @@ These come back together when the chat does; the design is kept here so it is no
 
 - **Dropped on 2026-12-27, each with its reason on the task:** the LangGraph graph (`P8-05`),
   Indeed, Google and Naukri sources (`P3-02`, `P3-03`, `P3-06`), Google Sheet sync (`P4-04`),
-  LinkedIn multi-step navigation (`P9-07`), Workday extras (`P12-10`, `P12-11`) and finding
-  new companies through Common Crawl (`P12-41`…`P12-47`). The rest of the company list
+  LinkedIn multi-step navigation (`P9-07`) and Workday extras (`P12-10`, `P12-11`). Finding
+  new companies through Common Crawl (`P12-41`…`P12-47`) was dropped too, then built on 2026-12-29. The rest of the company list
   (`P12-18`…`P12-35`) was dropped the same day and then reopened
 
 ### Stretch

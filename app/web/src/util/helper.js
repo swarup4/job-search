@@ -73,6 +73,9 @@ export const SOURCE_LABEL = {
     naukri: "Naukri",
     serpapi: "Google",
 };
+/** Where a job came from. Open search jobs are career-page jobs of a company you never listed. */
+export const sourceLabel = (job) =>
+    job.openSearch ? "Open search" : (SOURCE_LABEL[job.source] ?? job.source);
 export const JOB_TYPE_LABEL = {
     full_time: "Full-time",
     contract: "Contract",
