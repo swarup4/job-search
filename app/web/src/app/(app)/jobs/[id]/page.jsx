@@ -341,6 +341,7 @@ function JobDetails({ job, description, match, shortlisted, jobId, from, analysi
                                 Industry, size and a company profile are not collected yet.
                             </p>
                             <dl className="flex flex-col divide-y divide-border">
+                                <Row icon={MapPin} label="Country">{job.country ?? "—"}</Row>
                                 <Row icon={Laptop} label="Workplace">{WORK_MODE_LABEL[job.workMode] ?? "—"}</Row>
                                 <Row icon={Briefcase} label="Experience">{job.experienceBand ?? "—"}</Row>
                                 <Row icon={Wallet} label="Salary">{job.salaryText ?? "—"}</Row>

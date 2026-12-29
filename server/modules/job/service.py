@@ -295,9 +295,16 @@ async def search_jobs(user_id: PydanticObjectId, filters: JobSearch) -> JobSearc
     if filters.company:
         conditions.append({"company": like(filters.company)})
     if filters.location:
-        conditions.append({"location": like(filters.location)})
+        place = like(filters.location)
+        # The text may name only a city, or spell the country another way ("USA").
+        conditions.append({"$or": [{"location": place}, {"country": place}]})
     if filters.title:
         conditions.append({"title": like(filters.title)})
+    if filters.experience is not None:
+        conditions.append({"experienceMin": {"$lte": filters.experience}})
+        conditions.append(
+            {"$or": [{"experienceMax": None}, {"experienceMax": {"$gte": filters.experience}}]}
+        )
     if not filters.includeExpired:
         conditions.append({"expiredAt": None})
     if filters.processed is not None:

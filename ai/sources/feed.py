@@ -64,6 +64,18 @@ async def harvest_feed(
     return harvest
 
 
+async def open_wanted(
+    harvest: Harvest, opened: Callable[[Posting], Awaitable[Posting]], filters: Filters
+) -> Harvest:
+    """For a list without descriptions: `opened` fetches one posting's own and raises when
+    there is none, and that posting is counted as failed."""
+    found = await asyncio.gather(*map(opened, harvest.postings), return_exceptions=True)
+    harvest.postings = [posting for posting in found if isinstance(posting, Posting)]
+    harvest.failed += len(found) - len(harvest.postings)
+    harvest.bySkill = sum(not filters.title_wanted(p.title) for p in harvest.postings)
+    return harvest
+
+
 def is_country(name: str) -> bool:
     return any(name in (c.name, getattr(c, "common_name", None)) for c in pycountry.countries)
 

@@ -24,6 +24,18 @@ test("filters are sent and results render", async ({ page, api }) => {
     await expect(page).toHaveURL(/keywords=python/);
 });
 
+test("your years of experience are sent, and the chip removes them", async ({ page, api }) => {
+    await page.goto("/search?company=Acme");
+    await page.getByRole("button", { name: "More fields" }).click();
+    await page.getByLabel("Your experience (yrs)").fill("0");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+
+    await expect(page).toHaveURL(/experience=0/);
+    expect(api.calls("POST", "/job/search").at(-1).body.experience).toBe("0");
+    await page.getByRole("button", { name: /years of experience/ }).click();
+    await expect(page).not.toHaveURL(/experience/);
+});
+
 test("an empty result shows the empty state", async ({ page, api }) => {
     api.reply("POST", "/job/search", 200, { total: 0, indexed: 42, jobs: [] });
     await page.goto("/search");

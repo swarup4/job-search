@@ -19,6 +19,11 @@ class Platform(StrEnum):
     # Any careers site that lists its jobs in a sitemap, whatever built it.
     SITEMAP = "sitemap"
     SUCCESSFACTORS = "successfactors"
+    ZWAYAM = "zwayam"
+    AVATURE = "avature"
+    BEESITE = "beesite"
+    # One company, on a site of its own.
+    ATLASSIAN = "atlassian"
 
 
 class Mode(StrEnum):
@@ -37,6 +42,10 @@ CONFIG_KEYS: dict[Platform, set[str]] = {
     Platform.ORACLE: {"host", "site"},
     Platform.SITEMAP: {"host"},
     Platform.SUCCESSFACTORS: {"host"},
+    Platform.ZWAYAM: {"host", "company"},
+    Platform.AVATURE: {"host", "site"},
+    Platform.BEESITE: {"host"},
+    Platform.ATLASSIAN: set(),
 }
 # These values are placed into the URLs the AI tier fetches.
 _CONFIG_VALUE = re.compile(r"[\w.-]+")

@@ -61,6 +61,8 @@ def stream_redis_log(
                 if await request.is_disconnected():
                     return
                 if woken is None:
+                    # Asking also fails a run whose worker is gone, which publishes its end.
+                    await is_current()
                     yield ": keepalive\n\n"
                     continue
                 if not await is_current():

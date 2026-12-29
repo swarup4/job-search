@@ -21,16 +21,17 @@ const PAGE = 20;
 // technology in the stack. The rest are text.
 const EMPTY = {
   keywords: [], techStack: [], company: "", location: "", title: "", postedWithin: "", workMode: "",
+  experience: "",
 };
 
 const LISTS = ["keywords", "techStack"];
 
 const LABEL = {
   keywords: "keyword", techStack: "tech", company: "company", location: "location", title: "title",
-  postedWithin: "posted", workMode: "work mode",
+  postedWithin: "posted", workMode: "work mode", experience: "years of experience",
 };
 
-const ADVANCED = ["title", "postedWithin", "workMode"];
+const ADVANCED = ["title", "postedWithin", "workMode", "experience"];
 
 const POSTED_LABEL = { 1: "24 hours", 3: "3 days", 7: "7 days", 30: "30 days" };
 
@@ -252,6 +253,16 @@ function SearchJobs() {
             </Field>
             <Field label="Work mode">
               <PickRow labels={WORK_MODE_LABEL} value={q.workMode} onPick={(v) => setPick("workMode", v)} />
+            </Field>
+            <Field label="Your experience (yrs)">
+              <Input
+                type="number"
+                min={0}
+                max={50}
+                placeholder="Only jobs that state a fitting range"
+                value={q.experience}
+                onChange={set("experience")}
+              />
             </Field>
           </div>
         ) : null}
