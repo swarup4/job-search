@@ -21,8 +21,9 @@ import { cn } from "@/util/helper";
  * `DiscoveryProvider`, shared with the Last run panel.
  */
 export function DiscoverySources() {
-    const { sources, run, running, error, starting, watching, start, checkAgain, setEnabled } =
-        useDiscovery();
+    const {
+        sources, run, running, error, starting, watching, start, checkAgain, setEnabled, openSearch, setOpenSearch,
+    } = useDiscovery();
 
     const live = new Map((running ? run.results : []).map((result) => [result.name, result]));
     const enabled = sources?.filter((source) => source.enabled).length ?? 0;
@@ -85,6 +86,23 @@ export function DiscoverySources() {
                     <Sparkles />
                     Agent search
                 </Button>
+            </div>
+
+            <div className="flex items-center gap-3 border-b border-border px-5 py-3">
+                <div className="grow">
+                    <p className="text-[14px]">Open search</p>
+                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">
+                        Also search companies outside your list that hire in your locations on Workday and
+                        Greenhouse. Your companies come first, then up to 50 new jobs from the others. About
+                        once a month it looks for new companies first, which can take about 15 minutes.
+                    </p>
+                </div>
+                <Toggle
+                    on={openSearch}
+                    disabled={running}
+                    label="Open search"
+                    onChange={setOpenSearch}
+                />
             </div>
 
             <p className="border-b border-border px-5 py-3 text-[12.5px] text-muted-foreground">

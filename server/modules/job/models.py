@@ -46,6 +46,8 @@ class JobCreate(BaseModel):
     experienceBand: str | None = None
     salaryText: str | None = None
     source: JobSource
+    # Its company was not on the company list: open search found it.
+    openSearch: bool = False
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
@@ -86,6 +88,7 @@ class Job(Document):
     experienceMax: int | None = None
     salaryText: str | None = None
     source: JobSource
+    openSearch: bool = False
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None
@@ -151,6 +154,7 @@ class JobRead(BaseModel):
     experienceMax: int | None = None
     salaryText: str | None = None
     source: JobSource
+    openSearch: bool = False
     listingUrl: HttpUrl | None = None
     postedAt: datetime | None = None
     deadlineAt: datetime | None = None

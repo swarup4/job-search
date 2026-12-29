@@ -31,6 +31,17 @@ class DiscoveryRequest(BaseModel):
 
     limit: int | None = Field(default=None, ge=1, le=500)
     agent: bool = False
+    # Also search companies outside the list, after it (`api/discovery/service._open_search`).
+    openSearch: bool = False
+
+
+class DirectoryCheck(BaseModel):
+    """The monthly look for companies to search, while it goes and after."""
+
+    checked: int = 0
+    total: int = 0
+    added: int = 0
+    error: str | None = None
 
 
 class DiscoveryRun(BaseModel):
@@ -43,6 +54,11 @@ class DiscoveryRun(BaseModel):
     # `companies` then counts every search's companies.
     agent: bool = False
     searches: list[Search] = Field(default_factory=list)
+    openSearch: bool = False
+    # How many of `companies` came from the directory; null before that part starts.
+    openCompanies: int | None = None
+    # Null when the directory was recent enough to use as it is.
+    directory: DirectoryCheck | None = None
     stopReason: str | None = None
     # The Search targets this run was started with, read once at the start — so a
     # change saved mid-run applies to the next run, and the screen can show which.

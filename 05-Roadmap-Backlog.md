@@ -1263,7 +1263,7 @@ fails the build.
 
 ## 13. Phase 12 — Career-page scraping
 🚧 **Workday pulls end to end, and so do five more platforms; Zwayam is next.** Stages 5–9
-were reopened on 2026-12-27 to cover the whole list. Stage 8 was left out again on 2026-12-28, like Stage 11. Postings come straight from
+were reopened on 2026-12-27 to cover the whole list. Stage 8 was left out again on 2026-12-28. Stage 11 was built on 2026-12-29. Postings come straight from
 company career pages into `jobs` and `job_descriptions`, through the cheapest tier that works —
 41 Workday companies registered, 33 enabled. The registry of all 119 target companies, by
 platform, is in [docs/08](docs/08-Career-Page-Scraping.md).
@@ -1322,7 +1322,8 @@ single-company sites (Stage 5: only `P12-19` is left).
 
 **What "the whole list" means.** Of the 118 companies, as of
 2026-12-29: 80 are scraped, 34 are Capture only (`P12-51`; JPMorgan and Kyndryl moved that day), 4 are off (three post on a parent's
-board, and HubSpot has no India jobs) and none is pending.
+board, and HubSpot has no India jobs) and none is pending. Another 177 companies, outside that list, were
+added the same day: 82 scraped, 95 Capture only.
 An investigation that ends in "not possible" moves that company to Capture only.
 
 | Stage | Covers | Companies | State | Tasks |
@@ -1337,7 +1338,7 @@ An investigation that ends in "not possible" moves that company to Capture only.
 | 8 | Render + parse fallback | — | ⛔ | `P12-29`, `P12-30` |
 | 9 | The remaining platforms | 20 | ✅ | `P12-31`…`P12-35` |
 | 10 | Companies page and running it | — | 🟡 only `P3-07` open | `P12-36`…`P12-40`, `P12-48`…`P12-52`, plus `P3-07` / `P3-27` |
-| 11 | Free company discovery | new ones | ⛔ | `P12-41`…`P12-47` |
+| 11 | Free company discovery (open search) | new ones | ✅ | `P12-41`…`P12-47` |
 
 #### Stage 1 — Foundation
 ✅ **done** (2026-09-25). Everything an adapter needs apart from its own platform logic, so the
@@ -1609,49 +1610,39 @@ The list stays shared between accounts. Each person runs their own copy.
   Digital, T-Systems and Freshworks stay Capture only: SmartRecruiters' pages allow crawlers but its
   API refuses them, and the refusal is respected*
 
-#### Stage 11 — Free company discovery
-⛔ **left out 2026-12-27.** Finds companies that aren't in the sheet but are hiring for your role on a
-shared ATS. It reuses the Workday, Greenhouse and Lever adapters, so it can start once Stages 2
-and 4 land.
+#### Stage 11 — Free company discovery (open search)
+✅ **Built 2026-12-29**, after being left out on 2026-12-27. A switch in Settings, **Open search**, makes a
+run search companies beyond your list as well: any company on Workday or Greenhouse that hires in your
+locations. Your own companies always come first.
 
-**How it works.** ATS feeds are per company, so there is no "search every company" call.
-Common Crawl's public URL index fills that gap: querying it for every URL under an ATS domain
-lists the companies on that ATS, and each URL carries the board id an adapter needs. Pulling
-each board's feed then shows which of those companies are hiring for your role in India right
-now. Nothing in this stage costs money. Paid search (`P3-03`) stays deferred.
+**How it works.** ATS feeds are per company, so there is no "search every company" call. Common Crawl's
+public URL index fills that gap: a board's address holds the settings its adapter needs. Once a month, a run
+with the switch on asks every board whether it has jobs in your locations, and keeps those that do. Nothing in
+this stage costs money, and nothing about you is sent. Paid search (`P3-03`) stays deferred.
 
-**Tested on 2026-09-24.** Half of one crawl (`CC-MAIN-2026-34`) returned 203 distinct Greenhouse
-boards, and the latest crawl 28 Lever boards. Workday and Ashby queries got 502s or truncated
-responses: the free query API can't handle domains that large, which is why `P12-42` exists.
+**Limits** (`CONFIG["discovery"]["open_search"]`): 50 new jobs a run, 200 companies a run, longest
+unsearched first, so later runs get round to the rest.
 
 **API**
-- ⛔ `P12-41` *(was `P3-67`, 08·P11-01)* `ai/sources/discovery/commoncrawl.py`: query the index by ATS domain,
-  paged with `showNumPages` / `page`, retrying on 502. One regex per platform extracts the board
-  id: `boards.greenhouse.io/{token}` and `job-boards.greenhouse.io/{token}`,
-  `jobs.lever.co/{company}`, `jobs.ashbyhq.com/{org}`, `{tenant}.wdN.myworkdayjobs.com/{site}`
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-42` *(was `P3-68`, 08·P11-02)* Workday from the raw cc-index files, downloaded and filtered locally
-  rather than through the query API. Slower, but it doesn't depend on an overloaded server
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-43` *(was `P3-69`, 08·P11-03)* A `status` on `career_source`: `suggested`, `approved` or `rejected`.
-  A discovered board is `suggested` and disabled. A rejected one is never suggested again
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-44` *(was `P3-70`, 08·P11-04)* Probe each suggestion once: pull its feed, rate-limited, and count
-  postings that pass the `P12-05` filter. A board with none is dropped. **The probe writes no jobs**
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
-- ⛔ `P12-45` *(was `P3-71`, 08·P11-05)* Weekly run. Common Crawl publishes about monthly, so more often than
-  weekly finds nothing new
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
+- ✅ `P12-41` *(was `P3-67`, 08·P11-01)* `ai/sources/commoncrawl.py`: every Workday and Greenhouse board in the
+  latest crawl. *Lever is left out: it refuses Common Crawl's crawler, so the index has none of its boards.
+  Ashby has no adapter*
+- ✅ `P12-42` *(was `P3-68`, 08·P11-02)* Read from the raw index files, not the query API, which timed out on
+  Workday. *The files are sorted, so a few range requests find the right blocks: about 20 MB, not 100 GB*
+- ✅ `P12-43` *(was `P3-69`, 08·P11-03)* *Built as a `directory` flag on `career_sources`, not a three-way
+  `status`. A company you hide is never added or searched again*
+- ✅ `P12-44` *(was `P3-70`, 08·P11-04)* `ai/sources/directory.py` asks each board once and drops those with no
+  job in your locations. **It writes no jobs**
+- ✅ `P12-45` *(was `P3-71`, 08·P11-05)* *Monthly, at the start of a run's open search, not weekly: Common Crawl
+  publishes about monthly. Changing your locations also triggers it*
 
 **UI**
-- ⛔ `P12-46` *(was `P3-72`, 08·P11-06)* Suggestions list in Settings: company, platform, matching count and a
-  few sample titles, with **Approve** and **Reject**
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
+- ✅ `P12-46` *(was `P3-72`, 08·P11-06)* *Built as the switch, an "Open search" label on each job, and **Add
+  company** / **Hide company** on the job page, not a suggestions list*
 
 **Guardrail**
-- ⛔ `P12-47` *(was `P3-73`, 08·P11-07)* Nothing discovered is scraped until you approve it. A broad crawl would
-  otherwise fill `jobs` with companies you'd never apply to, each costing an embedding and a match
-  *Left out 2026-12-27: finding new companies is too early while only Workday works*
+- ✅ `P12-47` *(was `P3-73`, 08·P11-07)* *Changed at the user's request: turning the switch on is the approval, not
+  a click per company. The limits above stop it flooding `jobs`*
 
 **What it can't find:** companies on a custom site, like Capgemini, or on a platform with no
 public board URL. Those still come in by hand or through the extension's Capture button.
@@ -2495,8 +2486,8 @@ These come back together when the chat does; the design is kept here so it is no
 
 - **Dropped on 2026-12-27, each with its reason on the task:** the LangGraph graph (`P8-05`),
   Indeed, Google and Naukri sources (`P3-02`, `P3-03`, `P3-06`), Google Sheet sync (`P4-04`),
-  LinkedIn multi-step navigation (`P9-07`), Workday extras (`P12-10`, `P12-11`) and finding
-  new companies through Common Crawl (`P12-41`…`P12-47`). The rest of the company list
+  LinkedIn multi-step navigation (`P9-07`) and Workday extras (`P12-10`, `P12-11`). Finding
+  new companies through Common Crawl (`P12-41`…`P12-47`) was dropped too, then built on 2026-12-29. The rest of the company list
   (`P12-18`…`P12-35`) was dropped the same day and then reopened
 
 ### Stretch

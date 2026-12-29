@@ -40,9 +40,9 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | Area | Status |
 |---|---|
 | **Dashboard** (`app/web`) | **Built and wired.** 17 screens on the live API — pipeline board, search, unprocessed, process jobs, shortlist, job details, keyword selection, tailored resume preview, interview prep, applications, insights, companies, resume, my details, settings, login, signup. No screen reads a fixture |
-| **REST API** (`server`) | **Built.** 16 modules, 100 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
+| **REST API** (`server`) | **Built.** 16 modules, 103 endpoints, 21 collections, Beanie over MongoDB. JWT auth on every route except signup, login and refresh |
 | **AI tier** (`ai`) | **Built.** A FastAPI server on `:8001` and a Taskiq worker. The worker does discovery, processing, analysis, scoring and follow-up drafts as background runs that stream progress over server-sent events; tailoring, capture, interview prep and answer suggestions are plain requests |
-| **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors, Zwayam, Avature, BeeSite, Atlassian and job sitemaps.** 130 companies in the seed list (92 enabled, 34 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
+| **Job discovery** | **Workday, Oracle, Greenhouse, Lever, SuccessFactors, Zwayam, Avature, BeeSite, Atlassian and job sitemaps.** 307 companies in the seed list (174 enabled, 129 Capture only), read from their public feeds with no LLM, or by **Agent search**, which tries other titles when your targets find too little. The **Open search** switch in Settings also searches companies outside the list, on Workday and Greenhouse, up to 50 new jobs a run. More platforms are in roadmap Phase 12. Only Workday jobs are checked for expiry |
 | **Matching** | **Built.** Each posting is read once into a brief, the profile once into a skill inventory, and a score is one comparison between them. Every "you have this" is traced to a line of your profile |
 | **RAG** | **Built.** Profile chunks embedded by Voyage (`voyage-4-lite`) and searched by exact cosine in the server, used for near-miss hints |
 | **Resume** | **Built.** One LaTeX template rendered from your profile; `.tex` and PDF download; a tailored `.tex` per job using only the keywords you ticked |
@@ -51,7 +51,7 @@ search, follow-ups and company research. There is no LangGraph, and nothing runs
 | **MCP server** | **Built.** Eleven read-only tools over your own data, for Claude Code |
 | **Daily schedule** | **Not built.** You start every run yourself (`P3-07`) |
 | **Evaluation** | **Runner built; model cost measured, accuracy not.** Accuracy waits on a labelled set of real postings (roadmap Phase 10) |
-| **Not yet tried on real data** | Agent search, interview prep, and attaching the tailored resume on a live form |
+| **Not yet tried on real data** | Agent search, a full run with Open search on, interview prep, and attaching the tailored resume on a live form |
 | **Tests** | 881 in `ai/`, 490 in `server/`, 597 in `app/web`, 285 in `app/extension`, all passing |
 
 ---
@@ -156,6 +156,7 @@ capture (extension)  ─────┴─▶ job + description ─▶ analyze: 
 | Text sent to be embedded: profile chunks, requirement labels, screening questions (never answers), resume bullets | **Voyage's API** (`api.voyageai.com`) |
 | Your data at rest | the MongoDB that `MONGODB_URI` names — this machine by default |
 | Career-page requests, including the titles and skills **Agent search** picks | the companies' own public job feeds |
+| Open search's monthly look for companies: the public address lists of Workday and Greenhouse, the same for everyone | **Common Crawl** (nothing about you is sent) |
 | Company research for an interview pack: the company's name, as a page title | **Wikipedia** |
 | Published interview questions: whole lists, the same ones for every job, fetched at most once a week | **GitHub** (nothing about you or the job is sent) |
 | Interview questions for a skill those lists do not cover: the skill's name; and questions candidates reported on Glassdoor: the company's name. Only if you set `TAVILY_API_KEY` | **Tavily** web search |
@@ -262,7 +263,7 @@ Then load the extension: `chrome://extensions` → **Developer mode** → **Load
 
 ```bash
 cd server
-.venv/bin/python seed_career_sources.py    # the 130 companies; adds only new names
+.venv/bin/python seed_career_sources.py    # the 307 companies; adds only new names
 .venv/bin/python import_templates.py       # the resume template; re-run after editing it
 ```
 

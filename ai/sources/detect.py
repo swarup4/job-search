@@ -23,7 +23,7 @@ from sources.http import Fetcher, RobotsDisallowed
 _NAME = r"[\w-]+(?:\.[\w-]+)*"
 _WORKDAY = re.compile(
     r"https?://(?P<tenant>[\w-]+)\.(?P<wd>wd\d+)\.myworkdayjobs\.com"
-    r"/(?:wday/cxs/[\w-]+/)?(?:[a-z]{2}-[A-Za-z]{2}/)?(?!wday\b)(?P<site>[\w-]+)"
+    r"/(?:wday/cxs/[\w-]+/)?(?:[a-z]{2}(?:-[A-Za-z]{2})?/)?(?!wday\b)(?P<site>[\w-]+)"
 )
 _GREENHOUSE = re.compile(
     r"https?://(?:(?:job-)?boards\.greenhouse\.io/(?:embed/job_board(?:/js)?\?(?:[^\"'\s]*&)?for=|(?!embed\b))"
@@ -77,13 +77,13 @@ def public_address(url: str) -> str | None:
 async def detect(url: str, http: Fetcher) -> Detection:
     """`url` is one `public_address` accepted."""
     found = Detection(careersUrl=url)
-    boards = _boards_in(url)
+    boards = boards_in(url)
     try:
         oracle = _ORACLE.match(url)
         page = None
         if not boards and oracle is None:
             page = _links(await http.get_text(url))
-            boards = _boards_in(page)
+            boards = boards_in(page)
             sites = {match[0]: match for match in _ORACLE.finditer(page)}
             if len(boards) + len({match["host"] for match in sites.values()}) > 1:
                 names = [_label(platform, config) for platform, config in boards]
@@ -157,7 +157,7 @@ def _links(html: str) -> str:
     return unescape(html).replace("\\/", "/").replace("\\u0026", "&")
 
 
-def _boards_in(text: str) -> list[tuple[str, dict[str, str]]]:
+def boards_in(text: str) -> list[tuple[str, dict[str, str]]]:
     """Every distinct board named, ignoring case."""
     found: dict[str, tuple[str, dict[str, str]]] = {}
     for platform, pattern in _BOARDS.items():

@@ -84,6 +84,9 @@ export function useRun(kind, { onEvent, onFinished } = {}) {
             );
         } else if (event.type === "search_started") {
             setRun((prev) => (prev ? { ...prev, companies: event.companies, searches: event.searches } : prev));
+        } else if (event.type === "open_search") {
+            const { companies, openCompanies, directory } = event;
+            setRun((prev) => (prev ? { ...prev, companies, openCompanies, directory } : prev));
         } else if (event.type === "run_done") {
             ended.current = true;
             setRun((prev) =>

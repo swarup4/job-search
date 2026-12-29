@@ -3321,6 +3321,123 @@
         }
       }
     },
+    "/api/career-source/getByName": {
+      "get": {
+        "tags": [
+          "career-source"
+        ],
+        "summary": "Get By Name",
+        "description": "The company a job was stored under, on the list or found by open search.",
+        "operationId": "get_by_name_api_career_source_getByName_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      }
+    },
+    "/api/career-source/directory": {
+      "get": {
+        "tags": [
+          "career-source"
+        ],
+        "summary": "List Directory",
+        "description": "Companies open search found, the ones it should search next first. Hidden ones are\nleft out.",
+        "operationId": "list_directory_api_career_source_directory_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "career-source"
+        ],
+        "summary": "Add To Directory",
+        "operationId": "add_to_directory_api_career_source_directory_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CareerSourceCreate"
+                },
+                "maxItems": 100,
+                "title": "Companies"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/career-source/{source_id}": {
       "patch": {
         "tags": [
@@ -4344,6 +4461,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "directory": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directory"
           }
         },
         "type": "object",
@@ -5049,6 +5178,11 @@
           },
           "source": {
             "$ref": "#/components/schemas/JobSource"
+          },
+          "openSearch": {
+            "type": "boolean",
+            "title": "Opensearch",
+            "default": false
           },
           "listingUrl": {
             "anyOf": [

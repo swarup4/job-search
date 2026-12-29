@@ -146,7 +146,7 @@ def dedup_hash(posting: Posting) -> str:
     return hashlib.sha256(seed.encode()).hexdigest()
 
 
-async def ingest(posting: Posting) -> bool:
+async def ingest(posting: Posting, open_search: bool = False) -> bool:
     """Write one posting and its description. True when the job was new.
 
     A job that already exists but lost its description — a run that died between
@@ -161,6 +161,7 @@ async def ingest(posting: Posting) -> bool:
             "jobType": posting.jobType,
             "workMode": posting.workMode,
             "source": SOURCE,
+            "openSearch": open_search,
             "listingUrl": posting.listingUrl,
             "postedAt": posting.postedAt.isoformat() if posting.postedAt else None,
             "dedupHash": dedup_hash(posting),

@@ -53,6 +53,7 @@ export { getStatus } from "./status";
 export {
     createCareerSource,
     detectCompany,
+    getCompanyByName,
     getTierSettings,
     listCareerSources,
     testBoard,
