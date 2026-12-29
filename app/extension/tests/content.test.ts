@@ -5,7 +5,7 @@ import type { FrameResult } from "@/shared/messages";
 
 import { deliver, fakeChrome } from "./support/chrome";
 import { byId, html, setUrl } from "./support/dom";
-import { makeEntry, makeFillData } from "./support/fixtures";
+import { makeEntry, makeFillData, makeProfile } from "./support/fixtures";
 
 type Content = typeof import("@/content");
 let content: Content;
@@ -273,5 +273,51 @@ describe("tab messages", () => {
     it("a thrown error becomes an error reply", async () => {
         html(``);
         expect(await deliver({ type: "capture" })).toEqual({ ok: false, error: "Found no readable content on this page." });
+    });
+});
+
+describe("the parts of a resume tailoring changes", () => {
+    const role = { location: null, start: "2020", end: null, current: false, projects: [] };
+    const profile = makeProfile({
+        work: [
+            { ...role, id: "w1", title: "Lead", company: "Example Corp", current: true, bullets: ["Ran Kubernetes", "Led six"],
+              projects: [{ name: "Search", bullets: ["Built an API"] }] },
+            { ...role, id: "w2", title: "Engineer", company: "Globex", bullets: ["Wrote services"] },
+        ],
+        skill: [
+            { id: "s1", name: "Cloud", items: ["AWS", "Kubernetes"] },
+            { id: "s2", name: "Languages", items: ["Python"] },
+        ],
+    });
+    const block = (n: number, company: string) => `
+        <div><label for="c${n}">Company</label><input id="c${n}" value="${company}"></div>
+        <div><label for="d${n}">Role Description</label><textarea id="d${n}"></textarea></div>`;
+    const CURRENT = "• Ran Kubernetes\n• Led six\nSearch\n• Built an API";
+
+    it("fills skills and the current role's description", async () => {
+        html(`<form><label for="s">Skills</label><input id="s">
+            <label for="d0">Key responsibilities</label><textarea id="d0"></textarea></form>`);
+        const result = await content.runFill(makeFillData({ profile }));
+        expect(byId<HTMLInputElement>("s").value).toBe("AWS, Kubernetes, Python");
+        expect(byId<HTMLTextAreaElement>("d0").value).toBe(CURRENT);
+        expect(result.pending).toEqual([]);
+    });
+
+    it("gives each repeated job block its own role, and asks when the company is not one it knows", async () => {
+        html(`<form>${block(1, "globex")}${block(2, "")}${block(3, "Initech")}</form>`);
+        const result = await content.runFill(makeFillData({ profile }));
+        expect(byId<HTMLTextAreaElement>("d1").value).toBe("• Wrote services");
+        expect(byId<HTMLTextAreaElement>("d2").value).toBe(CURRENT);
+        expect(byId<HTMLTextAreaElement>("d3").value).toBe("");
+        expect(result.pending.map((question) => question.selector)).toEqual(["#d3"]);
+    });
+
+    it("never answers a yes/no question with resume text", async () => {
+        html(`<form><fieldset><legend>Do your current responsibilities include hiring?</legend>
+            <label><input type="radio" name="h" value="1"> Yes</label>
+            <label><input type="radio" name="h" value="0"> No</label></fieldset></form>`);
+        const result = await content.runFill(makeFillData({ profile }));
+        expect(result.filled).toEqual([]);
+        expect(result.pending).toHaveLength(1);
     });
 });

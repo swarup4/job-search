@@ -37,6 +37,13 @@ export interface ExperienceRead {
     end: string | null;
     current: boolean;
     bullets: string[];
+    projects: { name: string; bullets: string[] }[];
+}
+
+/** The profile entries one job's resume words differently, each under its profile entry's id. */
+export interface TailoredProfile {
+    work: ExperienceRead[];
+    skill: SkillRead[];
 }
 
 export interface EducationRead {

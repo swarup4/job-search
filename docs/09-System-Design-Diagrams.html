@@ -240,7 +240,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
     <div class="cardgrid">
       <div class="fc k-mob"><div class="t"><span class="ico" data-i="nextjs"></span>Dashboard</div><div class="d">Every screen you work in: search, pipeline, keywords, preview, interview prep, applications</div><div class="s">app/web · Next.js App Router · Redux · :3000</div><div class="u">Holds: <b>your JWT in sessionStorage, this tab only</b></div></div>
       <div class="fc k-web"><div class="t"><span class="ico" data-i="chrome"></span>Chrome extension</div><div class="d">Captures a job page; fills and highlights application forms; never submits</div><div class="s">app/extension · Manifest V3 · TypeScript</div><div class="u">Holds: <b>the token in the service worker only; content scripts make no network calls</b></div></div>
-      <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server :8000</div><div class="d">REST API, no model. Owns every collection, checks every rule</div><div class="s">server · FastAPI · Beanie · 16 modules</div><div class="u">Auth: <b>JWT (HS256) + Argon2 + read-only personal tokens</b></div></div>
+      <div class="fc k-api"><div class="t"><span class="ico" data-i="fastapi"></span>server :8000</div><div class="d">REST API, no model. Owns every collection, checks every rule</div><div class="s">server · FastAPI · Beanie · 17 modules</div><div class="u">Auth: <b>JWT (HS256) + Argon2 + read-only personal tokens</b></div></div>
       <div class="fc k-api"><div class="t"><span class="ico" data-i="python"></span>ai :8001</div><div class="d">Starts the runs and streams their progress; answers requests itself (tailoring, interview prep, capture, answers)</div><div class="s">ai · agents/ · rag/ · sources/</div><div class="u">Holds: <b>no database, no login; acts with your forwarded JWT. Its one secret is the Voyage key</b></div></div>
       <div class="fc k-api"><div class="t"><span class="ico" data-i="taskiq"></span>Taskiq worker</div><div class="d">Does the work of every run: discovery, process, analysis, scoring, follow-up drafts. A reload of ai leaves a run going</div><div class="s">ai/worker.py · Redis · --workers 1</div><div class="u">Restart it by hand: <b>it does not reload after a change to agent code</b></div></div>
       <div class="fc k-data"><div class="t"><span class="ico" data-i="mcp"></span>jobpilot MCP server</div><div class="d">Lets Claude Code read your jobs, matches and resumes</div><div class="s">ai/mcp_servers/jobpilot_api · FastMCP · stdio</div><div class="u">Acts with: <b>a jp_pat_ token, 11 read-only tools</b></div></div>
@@ -360,8 +360,8 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-internals">
   <div class="panel">
     <h2><span class="ico" data-i="fastapi"></span>Server modules: who imports whom</h2>
-    <p>16 modules, one per resource. An arrow means a module imports the other through its <code>__init__.py</code>; left imports right. Every router except account's own also imports account's <code>CurrentUser</code>, so those edges are left out. <code>progress</code>'s three imports are written on its card instead of drawn, and <code>step</code>, a helper with no routes used by job, match, application and progress, is not shown. Point at a module to see what it imports and what imports it. <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
-    <div class="sbox" id="modbox" role="img" aria-label="Server module imports: status imports career_source, resume, application, match, resume_chunk and job; resume imports application, template and match; application imports match and job; template imports profile; match imports preference and job; profile imports resume_chunk and account; preference imports job. progress imports application, job and match. progress, job_description, skill_inventory, llm_usage and error_log are imported by no other module."></div>
+    <p>17 modules, one per resource. An arrow means a module imports the other through its <code>__init__.py</code>; left imports right. Every router except account's own also imports account's <code>CurrentUser</code>, so those edges are left out. <code>progress</code>'s three imports are written on its card instead of drawn, and <code>step</code>, a helper with no routes used by job, match, application and progress, is not shown. Point at a module to see what it imports and what imports it. <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
+    <div class="sbox" id="modbox" role="img" aria-label="Server module imports: status imports career_source, resume, application, match, resume_chunk and job; resume imports application, template, tailored_profile and match; tailored_profile imports profile and template; application imports match and job; template imports profile; match imports preference and job; profile imports resume_chunk and account; preference imports job. progress imports application, job and match. progress, job_description, skill_inventory, llm_usage and error_log are imported by no other module."></div>
   </div>
   <div class="panel">
     <h2><span class="ico" data-i="python"></span>AI tier internals</h2>
@@ -375,7 +375,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-data">
   <div class="panel">
     <h2>Where data lives</h2>
-    <p>One local MongoDB, <code>jobpilot</code>, with 21 collections: most are per account, four are shared by every account. Point at a card to see what it links to. Every field: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
+    <p>One local MongoDB, <code>jobpilot</code>, with 22 collections: most are per account, four are shared by every account. Point at a card to see what it links to. Every field: <a href="10-Data-Model-ER.html">10-Data-Model-ER.html</a>.</p>
     <div class="fmap" id="dmap" aria-label="Data map: per-account collections, shared collections, files outside MongoDB"></div>
   </div>
   <div class="panel">
@@ -398,7 +398,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
 <section id="tab-tech">
   <div class="panel">
     <h2><span class="ico" data-i="fastapi"></span>Server modules</h2>
-    <p>16 modules, one per resource, mounted at <code>/api/{name}</code>. They import each other only through <code>__init__.py</code>; <code>job</code>, <code>application</code> and <code>match</code> also run <code>$lookup</code> into other modules' collections (see Findings). <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
+    <p>17 modules, one per resource, mounted at <code>/api/{name}</code>. They import each other only through <code>__init__.py</code>; <code>job</code>, <code>application</code> and <code>match</code> also run <code>$lookup</code> into other modules' collections (see Findings). <code>event/</code> and <code>user/</code> are empty leftovers, not modules.</p>
     <div class="cardgrid">
       <div class="fc k-api"><div class="t">account</div><div class="d">Sign-in, refresh, personal access tokens; CurrentUser for every other router</div><div class="s">accounts · api_tokens</div></div>
       <div class="fc k-api"><div class="t">profile</div><div class="d">My details: profile, experience, education, skills, certifications. Every edit re-chunks the profile</div><div class="s">profile · work_experience · education · skills · certifications</div></div>
@@ -408,6 +408,7 @@ footer{padding:0 16px 24px;color:var(--muted);font-size:12px}
       <div class="fc k-api"><div class="t">career_source</div><div class="d">Companies to scrape and what the last run found</div><div class="s">career_sources</div></div>
       <div class="fc k-api"><div class="t">match</div><div class="d">writeMatch, the review gate, selection, skill gaps</div><div class="s">matches</div></div>
       <div class="fc k-api"><div class="t">resume</div><div class="d">storeResume gate, base resume, PDF on demand, layout check</div><div class="s">resumes · base_resumes</div></div>
+      <div class="fc k-api"><div class="t">tailored_profile</div><div class="d">What each tailored resume says differently from the profile; read by the extension</div><div class="s">tailored_profiles</div></div>
       <div class="fc k-api"><div class="t">template</div><div class="d">The LaTeX design with {{TOKEN}} placeholders</div><div class="s">templates</div></div>
       <div class="fc k-api"><div class="t">application</div><div class="d">Board, shortlist, fill, status, insights, applicant profile, answer bank</div><div class="s">applications · answer_bank · applicant_profile</div></div>
       <div class="fc k-api"><div class="t">resume_chunk</div><div class="d">Chunks and vectors; pending queue; exact-cosine search-many</div><div class="s">resume_chunks</div></div>
@@ -576,6 +577,7 @@ const DMAP = {
       { title: 'Pipeline', icon: 'mongodb', kind: 'db', cards: [
         ['matches', 'matches', 'Score, present / missing / risks, the review gate', '{userId, jobId} unique'],
         ['resumes', 'resumes', 'Every tailored version and the selection behind it', '{userId, jobId, version} unique'],
+        ['tailored_profiles', 'tailored_profiles', 'What each tailored resume says differently from the profile', 'insert only, one per resume'],
         ['applications', 'applications', 'Shortlisted to offer, fills, history, follow-up draft, interview prep', '{userId, jobId} unique'],
         ['base_resumes', 'base_resumes', 'Your default resume, rendered from a template', 'one per account'],
       ] },
@@ -1180,9 +1182,9 @@ function archSVG(pid = 'arch', live = true) {
     tile(330, 520, 'blue', 'chrome', 'Service worker', 'holds the token'),
     tile(140, 620, 'blue', 'typescript', 'Content script', 'every frame · no network'),
     tile(240, 800, 'pink', 'form', 'Job application page', 'Workday · Greenhouse · Lever'),
-    tile(680, 170, 'green', 'fastapi', 'server', ':8000 · 16 modules · JWT'),
+    tile(680, 170, 'green', 'fastapi', 'server', ':8000 · 17 modules · JWT'),
     tile(930, 170, 'gray', 'latex', 'pdflatex', 'PDF on demand'),
-    tile(1180, 170, 'gray', 'mongodb', 'MongoDB', 'local · 21 collections'),
+    tile(1180, 170, 'gray', 'mongodb', 'MongoDB', 'local · 22 collections'),
     tile(930, 330, 'purple', 'mcp', 'MCP server · jobpilot', 'stdio · 11 read-only tools'),
     tile(1180, 330, 'gray', 'term', 'Claude Code', 'MCP client · .mcp.json'),
     tile(680, 520, 'purple', 'bot', 'ai', ':8001 · agents + runs'),
@@ -1247,14 +1249,14 @@ function drawGlance() {
     node(600, 76, 'blue', 'chrome', 'Chrome extension', 'fills, never submits', 'Manifest V3 · TypeScript · React'),
     node(960, 76, 'blue', 'nextjs', 'Dashboard :3000', 'every screen you work in', 'Next.js · React · Redux · Tailwind'),
     node(520, 383, 'purple', 'python', 'ai :8001 + worker', 'agents and runs · no database', 'Python · FastAPI · Taskiq'),
-    node(880, 383, 'green', 'fastapi', 'server :8000', '16 modules · checks every rule', 'Python · FastAPI · Beanie · JWT'),
+    node(880, 383, 'green', 'fastapi', 'server :8000', '17 modules · checks every rule', 'Python · FastAPI · Beanie · JWT'),
     node(1230, 383, 'indigo', 'mcp', 'jobpilot MCP server', 'for Claude Code · read-only', 'FastMCP · stdio'),
     node(136, 159, 'pink', 'web', 'Wikipedia · GitHub', 'facts · question lists', 'interview prep'),
     node(136, 309, 'pink', 'web', 'Career sites', 'discovery only', 'public JSON API'),
     node(136, 459, 'pink', 'web', 'Voyage', 'embeddings only', 'voyage-4-lite · 1024 dims'),
     node(560, 690, 'orange', 'redis', 'Redis', 'run queue · progress', 'Taskiq broker'),
     node(740, 690, 'orange', 'ollama', 'Ollama', 'all generation, local', 'qwen3.5:9b'),
-    node(930, 690, 'teal', 'mongodb', 'MongoDB', '21 collections · local', 'Beanie · PyMongo async'),
+    node(930, 690, 'teal', 'mongodb', 'MongoDB', '22 collections · local', 'Beanie · PyMongo async'),
     node(1190, 690, 'teal', 'latex', 'pdflatex', 'PDF on demand', 'LaTeX · BasicTeX'),
 
     on(530, 269, 'capture · answers'), on(690, 238, 'profile · fill · status'), on(850, 238, 'runs · SSE · tailoring'), on(975, 269, 'REST + JWT'),
@@ -1479,6 +1481,7 @@ const MODS = [
   ['match', 3, 0, 'green', 'matches · review gate', 'selection · skillGaps'],
   ['resume_chunk', 4, 0, 'purple', 'resume_chunks', 'exact cosine search'],
   ['job', 5, 0, 'green', 'jobs (shared)', 'search · expiry · places'],
+  ['tailored_profile', 1, 1, 'green', 'tailored_profiles', 'what a resume changed'],
   ['template', 2, 1, 'blue', 'templates (global)', '{{TOKEN}} placeholders'],
   ['profile', 3, 1, 'blue', '5 profile collections', 'every edit → re-chunk'],
   ['preference', 4, 1, 'blue', 'preferences', 'targets·gates·eligibility'],
@@ -1490,7 +1493,7 @@ const MODS = [
   ['progress', 0, 1, 'indigo', 'no collection · running steps', 'application · job · match'],
 ];
 // [importer, imported, start offset, end offset]: offsets place arcs that run under a row.
-const MODE = [['resume', 'application'], ['resume', 'template'], ['resume', 'match', 0, -36], ['application', 'match'], ['application', 'job', 36, -30],
+const MODE = [['resume', 'application'], ['resume', 'template'], ['resume', 'match', 0, -36], ['resume', 'tailored_profile', -60], ['tailored_profile', 'template'], ['tailored_profile', 'profile'], ['application', 'match'], ['application', 'job', 36, -30],
   ['template', 'profile'], ['match', 'preference'], ['match', 'job', 40, 24], ['profile', 'resume_chunk'], ['profile', 'account', 0, 0], ['preference', 'job']];
 const STATUS_IMPORTS = ['career_source', 'resume', 'application', 'match', 'resume_chunk', 'job'];
 function modSVG(pid = 'mod') {
@@ -1503,6 +1506,7 @@ function modSVG(pid = 'mod') {
     const A = P[a], B = P[b], col = HC(A.hue), ay = A.y + CH / 2, by = B.y + CH / 2;
     if (B.c - A.c === 1) { const x1 = A.x + CW, x2 = B.x - 2, m = (x1 + x2) / 2;
       return line(a, b, ay === by ? `M${x1},${ay} L${x2},${by}` : `M${x1},${ay} C${m},${ay} ${m},${by} ${x2},${by}`, col); }
+    if (A.c === B.c) { const x = A.x + CW / 2 + o1; return line(a, b, `M${x},${A.y + CH} L${x},${B.y - 2}`, col); }
     // Two or more columns apart on one row: an arc under the row, so it never passes behind a card.
     const x1 = A.x + CW / 2 + o1, x2 = B.x + CW / 2 + o2, y0 = A.y + CH, d = 18 + 8 * (B.c - A.c);
     return line(a, b, `M${x1},${y0} C${x1},${y0 + d} ${x2},${y0 + d} ${x2},${y0 + 3}`, col);

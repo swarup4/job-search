@@ -118,6 +118,15 @@ describe("refresh on 401", () => {
 });
 
 describe("error handling", () => {
+    it("reads a resume with no tailored profile as none, and any other failure as a failure", async () => {
+        await writeSession(makeLogin());
+        fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "none" }, 404));
+        await expect(api.getTailoredProfile("r1")).resolves.toBeNull();
+        expect(call(0).url).toBe("http://127.0.0.1:8000/api/tailored-profile/getTailoredProfile/r1");
+        fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "down" }, 500));
+        await expect(api.getTailoredProfile("r1")).rejects.toMatchObject({ status: 500 });
+    });
+
     it("uses FastAPI's string detail and names the failing call", async () => {
         await writeSession(makeLogin());
         fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "Application not found" }, 404));

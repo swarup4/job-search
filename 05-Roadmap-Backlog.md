@@ -31,9 +31,9 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 1. **Use it for real** (`P11-01`), and fix what breaks. Not yet run on real data: the job search
    agent (`P8-01`), interview prep (`P17-20`, `P17-21`), and the extension's tailored resume on a
    live form (`P9-05`).
-2. **Measure** (Phase 10). `P10-11` score about 50 real postings for a baseline, `P10-02` label 20
-   of them, then `P10-10` and `P13-05` set the near-miss threshold and `P14-14` judges Phase 14.
-   `P14-10` only if the numbers ask for it.
+2. **Measure the cost** (Phase 10). `P10-11` score about 50 real postings for a baseline of tokens
+   and time per step. Accuracy is not measured: the labelled set (`P10-02`) and the near-miss
+   measurement (`P10-10`) were left out on 2026-12-29.
 3. **Cover the whole company list** (Phase 12, decided 2026-12-27). The Companies page
    (`P12-48`, `P12-38`, `P12-49`, `P12-39`, `P12-50`, `P12-51`) is built. Next are the platforms left
    in [the eleven stages](#the-eleven-stages), for the 8 companies still pending.
@@ -91,11 +91,11 @@ What is open, in the order to do it (2026-12-27). Everything else open sits in i
 | [7](#8-phase-7--mcp-tool-servers) | MCP tool servers | The tool servers agents reach the world through | ✅ done; `jobpilot_api` MCP server with resume tools, personal tokens and their Settings panel |
 | [8](#9-phase-8--agents--orchestration) | Agents & orchestration | A fixed LangGraph pipeline with approval interrupts | ⛔ graph left out; a job search agent exists as a plain loop, not yet run on real boards |
 | [9](#10-phase-9--application-agent--chrome-extension) | Application agent & Chrome extension | Form autofill in your own browser session | ✅ fills, attaches the tailored resume and captures; the application agent is on hold |
-| [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; CI green; nothing measured yet |
+| [10](#11-phase-10--eval-guardrails--observability) | Eval, guardrails & observability | Evaluation runner, budget tests, guardrail tests | 🚧 runner and budget tests built; CI green; the baseline run is open, labelled accuracy left out |
 | [11](#12-phase-11--daily-use--polish) | Daily use & polish | What only real daily use reveals | 🚧 follow-up drafts built; the rest needs daily use |
 | [12](#13-phase-12--career-page-scraping) | Career-page scraping | Postings pulled straight from company career pages | 🚧 Workday live; Oracle, Greenhouse, Lever, SuccessFactors, the sitemap adapter and the Companies page built; 8 listed companies pending |
-| [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; `P13-05` measurement waits on labels; embeddings moved to Voyage |
-| [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built; cost measured, accuracy waits on labels |
+| [13](#14-phase-13--local-open-source-stack) | Local open-source stack | Everything on one machine, open-source parts only | 🚧 built; the near-miss threshold stays provisional (`P13-05`); embeddings moved to Voyage |
+| [14](#15-phase-14--context-engineering) | Context engineering | Every model call within a fixed budget | 🚧 built; cost measured, accuracy not measured |
 | [15](#16-phase-15--features-on-the-same-contract) | Features on the same contract | A growing answer bank | ✅ done 2026-12-10 |
 | [16](#17-phase-16--a-few-local-users) | A few local users | The app ready for up to five people, each on their own machine | ✅ done 2026-12-10; the fresh-clone check not yet run |
 | [17](#18-phase-17--before-and-after-the-match) | Before and after the match | Gates before scoring, resume checks before sending, outcomes after applying | 🚧 done, except that the interview prep page has not run on a real job |
@@ -733,8 +733,9 @@ embeddings and threshold changed. The rest of the phase stands as built.
     0.448–0.604, unrelated 0.376–0.522, so no threshold separates them. Set to **0.53**
     provisionally: no false hints on the sample, 3 of 8 real near misses kept. Each chunk now
     records its embedding model and a search sees only that model's chunks, so a model change
-    re-embeds on the next run. `P10-10` decides on the labelled set: a strict threshold,
-    another embedding model, or chunks embedded with their role in front (`P14-10`)
+    re-embeds on the next run. `P10-10` was to decide on the labelled set: a strict threshold,
+    another embedding model, or chunks embedded with their role in front (`P14-10`). *Left out
+    2026-12-29, so the threshold stays provisional*
   - ~~Known waste: profile spans are re-embedded per job~~ — **closed by `P6-04`** (2026-09-19).
     The spans now come from the stored chunks, which change when the profile does
 - ✅ `P5-07` Incorporate **only** ticked keywords. The `.tex` never reaches the model — it gets the
@@ -1162,17 +1163,17 @@ them would put "target salary band for search" and "what I told Wells Fargo I ea
 ---
 
 ## 11. Phase 10 — Eval, guardrails & observability
-🚧 **the tools are built; nothing is measured yet.** The phase that turns "it seems to work" into
+🚧 **the tools are built; only the baseline run (`P10-11`) is open.** The phase that turns "it seems to work" into
 something measured. Everything above is unprovable until this exists. Its own runner and the
 per-call usage log stand in for Ragas and Langfuse, and a token budget per prompt fails the
-build. The first numbers need `P10-11` and `P10-02`, which wait on you: a real run and labels. *Absorbs step 1 and
+build. The first numbers need `P10-11`, a real run. Labelled accuracy was left out on 2026-12-29. *Absorbs step 1 and
 most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc 10).*
 
 **Eval**
 - ⛔ `P10-01` Ragas suite: **faithfulness** (the automated no-fabrication check), context
   precision and recall. *Left out (§23): the runner in `P10-08` answers the same questions for
   now. Ragas is open source, so it can come back*
-- 🟡 `P10-02` 🔴 *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
+- ⛔ `P10-02` *(was `EV-02`)* **Labelled set**: 20 of `P10-11`'s postings and 3 profiles, labelled
   for requirements, the four details, present/missing verdicts and true near misses. Grow it
   later; 20 catches a regression. Stored under `ai/eval/data/` in the shape `ai/eval/dataset.py`
   reads, with personal details taken out. `ai/eval/sample/` holds one invented posting to show
@@ -1180,7 +1181,8 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   set: the chosen postings as the pipeline reads them and the profile without name, email,
   phone, links or picture, every label empty. It never overwrites a file. `ai/eval/data/` is
   gitignored, so the set stays on this machine. The other two profiles are edited variants of
-  the first. Waits on `P10-11`'s run for its postings; no labels written yet*
+  the first. No labels were written* *2026-12-29: left out (§23). Scoring accuracy stays
+  unmeasured; the runner and the export tool are kept*
 - ⛔ `P10-03` A **local** judge model, so evaluation does not leak what generation protects.
   *Not needed for now: the runner scores against labels, not a judge, and every model is local
   since `P13-04`*
@@ -1191,15 +1193,16 @@ most of step 4 of the AI roadmap (doc 12), and A1 and A4 of the launch plan (doc
   with the model faked; never run on real data
 - ✅ `P10-09` *(was `EV-06`)* **Budget tests**, `ai/tests/test_budgets.py`: one per prompt builds
   its largest realistic input and fails if any row of the budget table (Phase 14) is exceeded
-- 🟡 `P10-10` 🔴 *(was `EV-07`)* **Near misses in the runner.** A near-miss field in the labelled
+- ⛔ `P10-10` *(was `EV-07`)* **Near misses in the runner.** A near-miss field in the labelled
   set; the runner embeds each missing requirement and the profile's chunks and reports how far
   apart related and unrelated scores sit and what each threshold would flag. Needs only the
   embedding model, no server. Decides `P5-06`'s threshold, `P13-05` and `P14-10`. *2026-11-29:
   built as `python -m eval.near_misses --data … --out …`. `nearMisses` on each verdict lists the
   missing requirements the profile states in other words; chunks are cut as the server cuts
   them; the report gives both groups' spread, a sweep from 0.30 to 0.80 and the lowest
-  threshold with no wrong hint. Tested with the embedder faked; run on real labels once
-  `P10-02` has them*
+  threshold with no wrong hint. Tested with the embedder faked; never run on
+  real labels* *2026-12-29: left out with `P10-02` (§23). `NEAR_MISS_THRESHOLD` stays provisional
+  at 0.45*
 - 🟡 `P10-11` 🔴 *(was `EV-00`)* **Baseline.** Score about 50 real Indian postings against one
   profile and save the per-step summary from `GET /api/llm-usage/summary`, with the model names
   and the machine. *Check:* a saved table of tokens, calls, retries and time per step, and the
@@ -1712,7 +1715,8 @@ measuring half of `P13-05`.
   overrides 0.53 and on `bge-m3` flags nearly every missing requirement — remove it*
   *2026-12-27: the model is now `voyage-4-lite` and the provisional threshold 0.45, so the
   `bge-m3` numbers above are history. Still open: the measurement on real labels. Check that
-  `ai/.env` does not override the threshold*
+  `ai/.env` does not override the threshold* *2026-12-29: `P10-02` and `P10-10` were left out, so
+  0.45 stays provisional*
 
 **Setup**
 - ✅ `P13-06` *(was `OS-07`)* **Run the server suite for the first time on this stack.**
@@ -1748,7 +1752,7 @@ appears in any `.env` template; the CI workflow has run green once (`CC-05`).
 Fewer and smaller calls per posting (four down to two: brief and compare, plus a parse for a
 captured page), cleaned and guarded input, and prompts ordered so the model server can reuse
 their shared start. `P14-14` holds the measured cost. Accuracy, captured pages included, is
-unverified until the labelled set exists (`P10-02`).
+unverified: the labelled set (`P10-02`) was left out on 2026-12-29.
 
 *Was steps 2 and 3 of the AI roadmap (doc 12) and step A3 of the launch plan (doc 10). The ids
 keep the old `CE-` order. A before-number for this phase would need Phase 13 applied on top of
@@ -1824,6 +1828,7 @@ once per profile.
   /resume-chunk/search-many`; since `P13-01` it is one pass over the user's chunks
 - ⬜ `P14-10` 🟡 *(was `CE-10`)* **Embed each chunk with its role and company in front**, storing and
   showing the bare text. Keep it only if `P10-10` shows related and unrelated scores further apart
+  *2026-12-29: `P10-10` was left out, so there is nothing to judge this by*
 - ✅ `P14-11` *(was `CE-11`)* **Postings guarded.** Zero-width and invisible characters and hidden
   elements removed. Lines addressed to an AI are kept but recorded as `brief.flagged`, shown on
   the job details page (`P15-02`)
@@ -1843,7 +1848,7 @@ once per profile.
     about 35%; the brief's system prompt has since grown from 435 to 713 tokens (Phase 17).*
   - *Reuse: every compare from the second posting on had 879 of about 1,330 tokens cached; before,
     one of eight had any. Met. Model time per posting: 60 s → 45 s.*
-  - *Accuracy: open, it needs `P10-02`'s labels. Check "containerization", "cloud platforms" and
+  - *Accuracy: not measured; `P10-02`'s labels were left out on 2026-12-29. Worth a look by hand: "containerization", "cloud platforms" and
     "generative AI" there: present before, missing now, for a profile with Docker, AWS and LLM work*
 - ✅ `P14-15` **Model calls go through LangChain.** `ai/config/llm.py` sends with `ChatOpenAI`; the
   local-only check, token budget, repair turn and usage log are unchanged, and so are the agents.
@@ -2474,6 +2479,9 @@ These come back together when the chat does; the design is kept here so it is no
   keywords, at no token cost
 - **Ragas, Langfuse or Phoenix** (`P10-01`, `P10-07`) — the runner and the usage log answer the
   same questions for now. Both are open source, so they fit D6 if wanted later
+- **A labelled set and the near-miss measurement** (`P10-02`, `P10-10`), on 2026-12-29 — labels must
+  be written by a person, about 20 postings against 3 profiles. Without them scoring accuracy is
+  unmeasured and the near-miss threshold is a provisional value. The tools stay in `ai/eval/`
 - **A code sandbox for the model** — totals come from server endpoints
 - ~~**Company research by web search**~~ — *built 2026-12-27 without a paid API: `P17-19` reads
   Wikipedia. Web search for interview questions (`P17-21`) is optional and needs a Tavily key*

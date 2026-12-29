@@ -12,6 +12,7 @@ import type {
     JobRead,
     LoginResult,
     ScreeningAnswer,
+    TailoredProfile,
     UserProfile,
 } from "@/shared/types";
 
@@ -130,6 +131,16 @@ export async function login(email: string, password: string): Promise<LoginResul
 
 export function getProfile(): Promise<UserProfile> {
     return request<UserProfile>("/profile/getProfile");
+}
+
+/** Null when the resume has none: one tailored before these were kept. */
+export async function getTailoredProfile(resumeId: string): Promise<TailoredProfile | null> {
+    try {
+        return await request<TailoredProfile>(`/tailored-profile/getTailoredProfile/${resumeId}`);
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+    }
 }
 
 export function getApplicant(): Promise<ApplicantProfile> {

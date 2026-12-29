@@ -203,22 +203,38 @@ async function buildContext(tabId: number): Promise<TabContext> {
 
 /** The tailored PDF for a staged application, the base one for an untracked page. Never
  * base in place of tailored: the submission record would name a resume that was not sent. */
-async function resumeFor(applicationId: string | null): Promise<FillData["resume"]> {
-    if (!applicationId) return api.getResumePdf(null);
-    const application = (await api.listStaged()).find((entry) => entry.id === applicationId);
-    if (!application) throw new Error("This application is no longer staged.");
-    return api.getResumePdf(application.jobId);
+async function resumeFor(applicationId: string | null, jobId: string | null): Promise<FillData["resume"]> {
+    if (applicationId && !jobId) throw new Error("This application is no longer staged.");
+    return api.getResumePdf(jobId);
+}
+
+function withOverrides<T extends { id: string }>(entries: T[], overrides: T[]): T[] {
+    return entries.map((entry) => overrides.find((override) => override.id === entry.id) ?? entry);
 }
 
 async function fillData(applicationId: string | null): Promise<FillData> {
-    const [profile, applicant, answerBank] = await Promise.all([
+    const [own, applicant, answerBank, staged] = await Promise.all([
         api.getProfile(),
         api.getApplicant(),
         api.getAnswerBank(),
+        applicationId ? api.listStaged() : [],
     ]);
+    const application = staged.find((entry) => entry.id === applicationId);
+    const jobId = application?.jobId ?? null;
+
+    // The form has to say what the attached resume says.
+    const tailored = application?.resumeId ? await api.getTailoredProfile(application.resumeId) : null;
+    const profile = tailored
+        ? {
+              ...own,
+              work: withOverrides(own.work, tailored.work),
+              skill: withOverrides(own.skill, tailored.skill),
+          }
+        : own;
+
     // No resume, or LaTeX not installed, is a missing attachment — not a
     // reason to abandon the fill.
-    const resume = await resumeFor(applicationId).catch((error: unknown) => {
+    const resume = await resumeFor(applicationId, jobId).catch((error: unknown) => {
         console.error("JobPilot could not load the resume", error);
         return null;
     });
