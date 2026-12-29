@@ -21,7 +21,7 @@ comes in only at the last one:
 | **1. Shared ATS** | The jobs live on Workday, Oracle, Greenhouse, Lever, Eightfold… | One adapter per platform, reused across every company on it | none |
 | **2. Company API** | A branded site calling its own endpoint | A small adapter per company, found once via DevTools → Network | none |
 | **3. JSON-LD / HTML** | Detail pages carry a `JobPosting` block, or the list is server-rendered | One plain fetch per page | none |
-| **4. Render + parse** | None of the above | Playwright renders the page, then roadmap `P3-09`'s `parse_description()` | ~1 call per job |
+| **4. Render + parse** (left out 2026-12-28) | None of the above | Playwright renders the page, then roadmap `P3-09`'s `parse_description()` | ~1 call per job |
 
 **Scraping itself costs nothing.** Every feed below is public and keyless, and Playwright runs
 locally. There is no scraping service, proxy or CAPTCHA solver in this plan.
@@ -114,6 +114,52 @@ but no city in a form that can be relied on.
 Both adapters read job pages with `ai/sources/jobpage.py`. When a page names cities and no country, as
 Fujitsu's do, India is read from the names of its large cities. A date such as 06/05/2026 is left out, because
 nothing says which number is the month.
+
+### Zwayam sites
+
+`ai/sources/zwayam.py` reads Persistent, Cyient, Coforge and ITC Infotech, whose careers sites are the same
+app over one shared search. Its settings are the host and the company's number, which **Find platform**
+reads from the site's own script.
+
+- The search belongs to Zwayam, so the company's own robots.txt is checked first. Happiest Minds uses
+  Zwayam too, but its site refuses crawlers, so it stays Capture only.
+- The search is not narrowed by title: the whole board is read, about ten jobs a page.
+- The search cuts each description off at 300 characters, so each matching job's full text is a second
+  request. A job whose text cannot be read is counted as failed, and is tried again on the next run.
+- Zwayam refuses full-text requests that come quickly, so they are sent one at a time, a second apart. A
+  first run on Persistent takes a few minutes. Later runs only fetch new jobs.
+
+### Avature sites
+
+`ai/sources/avature.py` reads Siemens and Tesco through their own search page. Its settings are the host and the
+site's name in the address (`externaljobs` for Siemens, `careers` for Tesco).
+
+- Each target title is searched as an exact phrase together with your country, and so is each skill.
+- The list shows each job's place, so a job elsewhere is not opened. One that says "Multiple Locations" is.
+- Tesco's job pages carry `JobPosting` data. Siemens' do not, so their labelled fields are read instead.
+- Some Siemens jobs say only "Any Siemens location in the world". They name no country, so they are left out.
+- Avature and SuccessFactors share their search-then-open steps in `ai/sources/search.py`.
+
+### Mercedes-Benz
+
+`ai/sources/beesite.py` reads the search behind `jobs.mercedes-benz.com`, a product called BeeSite. Its only setting is
+the host of that search, `jobs.api.mercedes-benz.com`. **Find platform** does not recognise it.
+
+- Descriptions come with the list, so no job page is opened.
+- The search narrows by country only through its own numbers. India's (390) is known, so India takes two
+  requests. Any other country reads the whole board, 27 requests on 2026-12-28.
+- If India's number ever finds nothing, the whole board is read instead.
+- Each job is listed once per site language, in the same words. One copy is kept.
+
+### Atlassian
+
+`ai/sources/atlassian.py` reads Atlassian's own careers pages and has no settings. **Find platform** does not
+recognise it.
+
+- The list page carries every job and all of its places as data. The text is on the job's own page, so
+  iCIMS, which only handles applications, is never read.
+- Both pages are over 1.5 MB. Only jobs with a wanted title are opened, and your skills are not searched.
+- The pages give no posting date.
 
 ### Testing a board
 
@@ -302,6 +348,11 @@ these two groups and the five ⚠ Workday rows are registered as Capture only, 1
 EXL (Oracle), Walmart (Workday), LTIMindtree (SuccessFactors), Clari (Salesloft's Greenhouse board),
 and Fujitsu and Whatfix (their sitemaps). Eight wait for an adapter: ITC Infotech, Cyient,
 Persistent, Coforge, Siemens, Tesco, Mercedes-Benz and Atlassian. The other 19 are Capture only, 32 in all.
+
+**Update 2026-12-28:** ITC Infotech, Cyient, Persistent and Coforge are scraped through Zwayam,
+Siemens and Tesco through Avature, Mercedes-Benz through its own search, and Atlassian through its own
+pages. That makes 82 scraped, and
+none of the 118 is waiting.
 
 The API answers for all seven, with 684, 4810, 2009, 330, 892, 76 and 123 jobs. The adapter
 would take an afternoon, but the rule is fixed, so they're out until the roadmap's Phase 12 open

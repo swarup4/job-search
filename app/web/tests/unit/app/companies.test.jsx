@@ -189,4 +189,26 @@ describe("Companies", () => {
             })
         );
     });
+
+    it("tests and saves a company whose platform has no settings", async () => {
+        const address = "https://www.atlassian.com/company/careers";
+        listCareerSources.mockResolvedValue([...SOURCES, source("at", "Atlassian", { platform: "atlassian", config: {} })]);
+        testBoard.mockResolvedValue({ fetched: 201, matches: [], otherTitles: [], failed: 0, blocked: false, error: null });
+        await open();
+        await userEvent.click(screen.getByRole("button", { name: "Edit Atlassian" }));
+        await userEvent.click(screen.getByRole("button", { name: "Test" }));
+        await waitFor(() => expect(testBoard).toHaveBeenCalledWith("atlassian", {}));
+
+        await userEvent.clear(screen.getByLabelText("Careers address"));
+        await userEvent.type(screen.getByLabelText("Careers address"), address);
+        await userEvent.click(submit());
+        await waitFor(() =>
+            expect(updateCareerSource).toHaveBeenCalledWith("at", {
+                careersUrl: address,
+                mode: "scrape",
+                platform: "atlassian",
+                config: {},
+            })
+        );
+    });
 });

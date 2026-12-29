@@ -82,7 +82,7 @@ async def events(request: Request, account_id: str, last_event_id: str | None) -
 # --- in the worker ----------------------------------------------------------------
 
 
-@queue.broker.task(task_name="scoring.process")
+@queue.broker.task(task_name="scoring.process", ack_type="when_received")
 async def process(run_id: str, token: str) -> None:
     run = await store.claim(run_id)
     if run is not None:

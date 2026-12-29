@@ -449,7 +449,9 @@ async def test_a_new_run_is_not_deleted_with_the_last_one(
     monkeypatch.setattr(analysis, "enrich", slow)
     second = (await api.post("/enrichment/start", headers=AUTH, json={"jobIds": ["j1"]})).json()
 
-    assert await redis.ttl(enrichment_api.store.current_key) == -1
-    assert await redis.ttl(enrichment_api.store.key(second["id"], "run")) == -1
+    assert await redis.ttl(enrichment_api.store.current_key) > runs.KEEP_FINISHED_SECONDS
+    assert (
+        await redis.ttl(enrichment_api.store.key(second["id"], "run")) > runs.KEEP_FINISHED_SECONDS
+    )
     release.set()
     await finish()

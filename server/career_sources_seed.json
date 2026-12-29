@@ -1181,5 +1181,81 @@
       "host": "whatfix101.hire.trakstar.com"
     },
     "enabled": true
+  },
+  {
+    "name": "Persistent Systems",
+    "careersUrl": "https://careers.persistent.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "careers.persistent.com",
+      "company": "16344"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Cyient",
+    "careersUrl": "https://careers.cyient.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "careers.cyient.com",
+      "company": "15486"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Coforge",
+    "careersUrl": "https://careers.coforge.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "careers.coforge.com",
+      "company": "15173"
+    },
+    "enabled": true
+  },
+  {
+    "name": "ITC Infotech",
+    "careersUrl": "https://jobs.itcinfotech.com/",
+    "platform": "zwayam",
+    "config": {
+      "host": "jobs.itcinfotech.com",
+      "company": "15154"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Siemens",
+    "careersUrl": "https://jobs.siemens.com/externaljobs",
+    "platform": "avature",
+    "config": {
+      "host": "jobs.siemens.com",
+      "site": "externaljobs"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Tesco",
+    "careersUrl": "https://careers.tesco.com/careers",
+    "platform": "avature",
+    "config": {
+      "host": "careers.tesco.com",
+      "site": "careers"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Mercedes-Benz",
+    "careersUrl": "https://jobs.mercedes-benz.com/",
+    "platform": "beesite",
+    "config": {
+      "host": "jobs.api.mercedes-benz.com"
+    },
+    "enabled": true
+  },
+  {
+    "name": "Atlassian",
+    "careersUrl": "https://www.atlassian.com/company/careers/all-jobs",
+    "platform": "atlassian",
+    "config": {},
+    "enabled": true
   }
 ]

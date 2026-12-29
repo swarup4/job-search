@@ -16,16 +16,12 @@ from urllib.parse import urlencode, urljoin
 import httpx
 from bs4 import BeautifulSoup
 
-from config.config import CONFIG
-from sources.base import OTHER_TITLES_KEPT, Filters, Harvest, plain_text
+from sources.base import Filters, Harvest
 from sources.http import Fetcher, RobotsDisallowed
 from sources.jobpage import UNREADABLE, read
+from sources.search import Row, harvest_search, job_id
 
 PAGE_SIZE = 25
-STORED_CHECKS_AT_ONCE = CONFIG["discovery"]["stored_checks_at_once"]
-# Workday's page cap is for a loose search; this one is already narrowed by title and
-# country, so it is followed further.
-PAGES_PER_WORKDAY_PAGE = 4
 
 
 async def fetch(
@@ -36,61 +32,23 @@ async def fetch(
     limit: int | None = None,
 ) -> Harvest:
     host = source["config"]["host"]
-    harvest = Harvest()
-    by_title: dict[str, str] = {}
-    by_skill: dict[str, str] = {}
-    for place in filters.countries or filters.locations:
-        for title in filters.titles:
-            most = filters.workdayMaxPages * PAGES_PER_WORKDAY_PAGE
-            async for rows in _pages(http, host, {"title": title, "locationsearch": place}, most):
-                harvest.fetched += len(rows)
-                for url, found in rows:
-                    if filters.title_wanted(found):
-                        by_title[_id(url)] = url
-                    elif (
-                        len(harvest.otherTitles) < OTHER_TITLES_KEPT
-                        and found not in harvest.otherTitles
-                    ):
-                        harvest.otherTitles.append(found)
-        for skill in filters.skills:
-            terms = {"q": '"' + skill.replace('"', "") + '"', "locationsearch": place}
-            async for rows in _pages(http, host, terms, filters.skillMaxPages):
-                harvest.fetched += len(rows)
-                by_skill.update((_id(url), url) for url, _ in rows)
 
-    # Title matches first, so a limited run spends its budget on the surest ones.
-    ordered = [*by_title.values(), *(url for job, url in by_skill.items() if job not in by_title)]
-    checks = asyncio.Semaphore(STORED_CHECKS_AT_ONCE)
+    def titled(title: str, place: str, most: int) -> AsyncIterator[list[Row]]:
+        return _pages(http, host, {"title": title, "locationsearch": place}, most)
 
-    async def known(url: str) -> bool:
-        async with checks:
-            return await is_stored(url)
+    def skilled(skill: str, place: str, most: int) -> AsyncIterator[list[Row]]:
+        terms = {"q": '"' + skill.replace('"', "") + '"', "locationsearch": place}
+        return _pages(http, host, terms, most)
 
-    stored = await asyncio.gather(*(known(url) for url in ordered))
-    fresh = [url for url, seen in zip(ordered, stored, strict=True) if not seen]
-    harvest.known = len(ordered) - len(fresh)
-    if limit is not None:
-        fresh = fresh[:limit]
-
-    pages = await asyncio.gather(*(http.get_text(url) for url in fresh), return_exceptions=True)
-    for url, page in zip(fresh, pages, strict=True):
-        if isinstance(page, BaseException):
-            harvest.failed += 1
-            continue
-        try:
-            posting = read(page, url, source["name"], _id(url))
-        except UNREADABLE:
-            # One malformed posting costs that posting, not the company's whole harvest.
-            harvest.failed += 1
-            continue
-        if not filters.location_wanted(posting.location, posting.country or ""):
-            continue
-        if _id(url) not in by_title:
-            if not filters.skill_wanted(plain_text(posting.html)):
-                continue
-            harvest.bySkill += 1
-        harvest.postings.append(posting)
-    return harvest
+    return await harvest_search(
+        titled,
+        skilled,
+        lambda page, url: read(page, url, source["name"], job_id(url)),
+        http,
+        is_stored,
+        filters,
+        limit,
+    )
 
 
 async def readable(host: str, http: Fetcher) -> bool:
@@ -102,7 +60,7 @@ async def readable(host: str, http: Fetcher) -> bool:
 
 async def _pages(
     http: Fetcher, host: str, terms: dict[str, str], most: int
-) -> AsyncIterator[list[tuple[str, str]]]:
+) -> AsyncIterator[list[Row]]:
     for page in range(most):
         rows = await _search(http, host, terms, page * PAGE_SIZE)
         if rows:
@@ -111,9 +69,7 @@ async def _pages(
             return
 
 
-async def _search(
-    http: Fetcher, host: str, terms: dict[str, str], start: int
-) -> list[tuple[str, str]]:
+async def _search(http: Fetcher, host: str, terms: dict[str, str], start: int) -> list[Row]:
     """Each row's address and title."""
     order = {"sortColumn": "referencedate", "sortDirection": "desc", "startrow": str(start)}
     base = f"https://{host}/search/"
@@ -123,14 +79,10 @@ async def _search(
         raise ValueError("this site has no SuccessFactors search page")
     links = [row.select_one("a.jobTitle-link") for row in soup.select("tr.data-row")]
     return [
-        (urljoin(base, str(link["href"])), " ".join(link.get_text().split()))
+        Row(urljoin(base, str(link["href"])), " ".join(link.get_text().split()))
         for link in links
         if link is not None
     ]
-
-
-def _id(url: str) -> str:
-    return url.rstrip("/").rpartition("/")[2]
 
 
 if __name__ == "__main__":

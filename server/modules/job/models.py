@@ -261,6 +261,9 @@ class JobSearch(BaseModel):
     company: str | None = None
     location: str | None = None
     title: str | None = None
+    # Your years: the job asks for no more, and its range, if it has one, reaches them. A
+    # job that states no figure never matches.
+    experience: int | None = Field(default=None, ge=0, le=50)
     # Posted (or, when the board gave no date, found) within this many days.
     postedWithin: int | None = Field(default=None, ge=1, le=365)
     limit: int = Field(default=20, ge=1, le=100)

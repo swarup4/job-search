@@ -11,6 +11,7 @@ from sources import successfactors
 from sources.base import Filters, Harvest
 from sources.detect import detect
 from sources.http import Fetcher
+from sources.search import PAGES_PER_WORKDAY_PAGE
 
 HOST = "careers.acme.com"
 FILTERS = Filters(
@@ -88,7 +89,7 @@ async def test_reads_every_page_of_a_search_up_to_the_cap() -> None:
         return everything[start : start + 25]
 
     harvest, seen = await pull(search, {})
-    assert harvest.fetched == 100 and len(seen) == successfactors.PAGES_PER_WORKDAY_PAGE
+    assert harvest.fetched == 100 and len(seen) == PAGES_PER_WORKDAY_PAGE
     del everything[30:]
     assert (await pull(search, {}))[0].fetched == 30
 

@@ -5225,6 +5225,19 @@
             ],
             "title": "Title"
           },
+          "experience": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience"
+          },
           "postedWithin": {
             "anyOf": [
               {
@@ -5641,7 +5654,11 @@
           "lever",
           "oracle",
           "sitemap",
-          "successfactors"
+          "successfactors",
+          "zwayam",
+          "avature",
+          "beesite",
+          "atlassian"
         ],
         "title": "Platform",
         "description": "Which adapter in `ai/sources/` reads this company. A value is added when its\nadapter lands, so nothing can be registered that no code can pull."
